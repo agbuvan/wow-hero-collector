@@ -1,12 +1,12 @@
 # Heroes of Honor
 
-Free browser hero-collector (repo: `wow-hero-collector`). Summon original champions, build a **5-hero** front/back party, and grind forever across **classic-style zone campaigns** (dozens of quests per zone) with **full auto + tap-to-skill** combat. Gold, XP, gear, and crafting materials come from quest clears and farm runs — leveling to 80 is intentionally slow. No stamina gate; enemy difficulty vs party readiness gates progress. No idle offline chest. Progress saves in `localStorage` — no account or paywall for MVP.
+Free browser hero-collector (repo: `wow-hero-collector`). Summon original champions, build a **5-hero** front/back party, and grind forever across **classic-style zone campaigns** (dozens of quests per zone) and **relic dungeons** with **full auto + tap-to-skill** combat. Gold, XP, gear, and crafting materials come from quest clears, farm runs, and dungeon delves — leveling to 80 is intentionally slow. Craft and enchant at the Forge. No stamina gate; enemy difficulty vs party readiness gates progress. No idle offline chest. Progress saves in `localStorage` — no account or paywall for MVP.
 
 ## Stack
 
 - Next.js App Router + TypeScript + Tailwind
 - Pure TS battle engine (deterministic seeded RNG)
-- Client-only save (`hoh-save-v1`)
+- Client-only save (`hoh-save-v14`)
 
 ## Develop
 
@@ -33,7 +33,9 @@ Open [http://localhost:3000](http://localhost:3000).
 | `/play/roster` | Hero roster |
 | `/play/team` | 5-slot formation |
 | `/play/campaign` | Forever leveling zones + farm mats |
-| `/play/battle/[stageId]` | Auto + tap-to-skill battle |
+| `/play/dungeons` | Relic dungeons (level/GS gated, rare BiS) |
+| `/play/forge` | Craft gear · enchant existing pieces |
+| `/play/battle/[stageId]` | Auto + tap-to-skill battle (zones or dungeons) |
 
 ## IP
 

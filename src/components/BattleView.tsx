@@ -3,23 +3,26 @@
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { isDungeonId } from "@/content/dungeons";
 import { HERO_BY_ID } from "@/content/heroes";
 import { SKILL_BY_ID } from "@/content/skills";
-import { STAGE_BY_ID } from "@/content/stages";
 import {
   battleTick,
   castPlayerSkill,
   createBattle,
   getReadyPlayer,
+  resolveEncounter,
   setBattleAuto,
   setBattleSpeed,
 } from "@/game/battle";
+import { canEnterDungeon } from "@/game/progress";
 import type { BattleState, VictoryRewardSummary } from "@/game/types";
 import { useGame } from "./GameProvider";
 
 export function BattleView({ stageId }: { stageId: string }) {
   const { progress, recordVictory, canBattle } = useGame();
-  const stage = STAGE_BY_ID[stageId];
+  const encounter = resolveEncounter(stageId);
+  const dungeon = isDungeonId(stageId);
   const [battle, setBattle] = useState<BattleState | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [rewarded, setRewarded] = useState(false);
@@ -29,13 +32,20 @@ export function BattleView({ stageId }: { stageId: string }) {
   useEffect(() => {
     if (started.current) return;
     started.current = true;
-    if (!stage) {
-      setError("Unknown stage");
+    if (!encounter) {
+      setError("Unknown encounter");
       return;
     }
     if (!canBattle) {
       setError("Assign at least one hero in Team Builder");
       return;
+    }
+    if (dungeon) {
+      const gate = canEnterDungeon(progress, stageId);
+      if (!gate.ok) {
+        setError(gate.error);
+        return;
+      }
     }
     try {
       const b = createBattle({
@@ -75,18 +85,21 @@ export function BattleView({ stageId }: { stageId: string }) {
     setRewarded(true);
   }, [battle, rewarded, recordVictory, stageId]);
 
+  const backHref = dungeon ? "/play/dungeons" : "/play/campaign";
+  const backLabel = dungeon ? "Dungeons" : "Zones";
+
   if (error) {
     return (
       <div className="battle-panel">
         <p className="error">{error}</p>
-        <Link href="/play/campaign" className="lof-btn ghost">
-          Back to Campaign
+        <Link href={backHref} className="lof-btn ghost">
+          Back to {backLabel}
         </Link>
       </div>
     );
   }
 
-  if (!battle || !stage) {
+  if (!battle || !encounter) {
     return <p className="muted">Preparing battle…</p>;
   }
 
@@ -99,8 +112,8 @@ export function BattleView({ stageId }: { stageId: string }) {
     <div className="battle-panel">
       <div className="battle-top">
         <div>
-          <p className="eyebrow">{stage.regionName}</p>
-          <h1>{stage.name}</h1>
+          <p className="eyebrow">{encounter.regionName}</p>
+          <h1>{encounter.name}</h1>
         </div>
         <div className="battle-controls">
           <button
@@ -200,22 +213,51 @@ export function BattleView({ stageId }: { stageId: string }) {
           <h2>{battle.winner === "player" ? "Victory" : "Defeat"}</h2>
           {battle.winner === "player" && rewards && (
             <div className="battle-reward-breakdown">
-              {rewards.questClear ? (
-                <p>
-                  Quest clear · +{rewards.questGold}g · +{rewards.questXp} XP
-                  {rewards.questShards
-                    ? ` · +${rewards.questShards} shards`
-                    : ""}
-                </p>
+              {dungeon ? (
+                <>
+                  {rewards.questClear ? (
+                    <p>
+                      First clear · +{rewards.questGold}g · +{rewards.questXp}{" "}
+                      XP
+                      {rewards.questShards
+                        ? ` · +${rewards.questShards} shards`
+                        : ""}
+                    </p>
+                  ) : (
+                    <p className="muted">Repeat farm — chase rare BiS drops</p>
+                  )}
+                  <p>
+                    Farm · +{rewards.farmXp} XP · bounty +{rewards.killGold}g
+                  </p>
+                  {rewards.lootNames && rewards.lootNames.length > 0 ? (
+                    <p>
+                      Loot · {rewards.lootNames.join(" · ")}
+                    </p>
+                  ) : (
+                    <p className="muted">No gear this run — try again</p>
+                  )}
+                </>
               ) : (
-                <p className="muted">Area cleared — forever farm run</p>
+                <>
+                  {rewards.questClear ? (
+                    <p>
+                      Quest clear · +{rewards.questGold}g · +{rewards.questXp}{" "}
+                      XP
+                      {rewards.questShards
+                        ? ` · +${rewards.questShards} shards`
+                        : ""}
+                    </p>
+                  ) : (
+                    <p className="muted">Area cleared — forever farm run</p>
+                  )}
+                  <p>
+                    Farm · +{rewards.farmXp} XP · bounty +{rewards.killGold}g
+                    {rewards.lootCount > 0
+                      ? ` · ${rewards.lootCount} gear drop${rewards.lootCount === 1 ? "" : "s"}`
+                      : ""}
+                  </p>
+                </>
               )}
-              <p>
-                Farm · +{rewards.farmXp} XP · bounty +{rewards.killGold}g
-                {rewards.lootCount > 0
-                  ? ` · ${rewards.lootCount} gear drop${rewards.lootCount === 1 ? "" : "s"}`
-                  : ""}
-              </p>
               {rewards.materials.length > 0 && (
                 <p>
                   Materials ·{" "}
@@ -232,8 +274,19 @@ export function BattleView({ stageId }: { stageId: string }) {
             </div>
           )}
           <div className="battle-result-actions">
-            <Link href="/play/campaign" className="lof-btn">
-              Zones
+            {dungeon && battle.winner === "player" && (
+              <button
+                type="button"
+                className="lof-btn primary"
+                onClick={() => {
+                  window.location.assign(`/play/battle/${stageId}`);
+                }}
+              >
+                Run again
+              </button>
+            )}
+            <Link href={backHref} className="lof-btn">
+              {backLabel}
             </Link>
             <Link href="/play" className="lof-btn ghost">
               Bastion
@@ -272,7 +325,12 @@ function UnitCard({
             alt=""
             width={160}
             height={100}
-            style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "center 18%" }}
+            style={{
+              width: "100%",
+              height: "100%",
+              objectFit: "cover",
+              objectPosition: "center 18%",
+            }}
           />
         ) : (
           <div className="unit-glyph" style={{ padding: "0.75rem" }}>

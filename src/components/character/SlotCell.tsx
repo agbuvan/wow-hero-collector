@@ -2,7 +2,7 @@
 
 import { useGame } from "@/components/GameProvider";
 import { ITEM_BY_ID } from "@/content/items";
-import { SLOT_LABEL, itemByInstance } from "@/game/gear";
+import { SLOT_LABEL, itemByInstance, ownedItemPower } from "@/game/gear";
 import type { EquipSlot } from "@/game/types";
 
 export function SlotCell({
@@ -19,6 +19,8 @@ export function SlotCell({
   const { progress } = useGame();
   const worn = itemByInstance(progress.inventory, equippedId);
   const wornDef = worn ? ITEM_BY_ID[worn.itemId] : null;
+  const power = worn ? ownedItemPower(worn) : 0;
+  const enchant = worn?.enchantLevel ?? 0;
   const label = SLOT_LABEL[slot];
 
   return (
@@ -35,15 +37,18 @@ export function SlotCell({
       aria-label={`${label}${wornDef ? `: ${wornDef.name}` : " empty"}`}
       title={
         wornDef
-          ? `${label}: ${wornDef.name} (+${wornDef.power} GS)`
+          ? `${label}: ${wornDef.name}${enchant > 0 ? ` +${enchant}` : ""} (+${power} GS)`
           : `${label}: empty`
       }
     >
       <span className="char-slot-label">{label}</span>
       {wornDef ? (
         <>
-          <span className="char-slot-name">{wornDef.name}</span>
-          <span className="char-slot-power">+{wornDef.power}</span>
+          <span className="char-slot-name">
+            {wornDef.name}
+            {enchant > 0 ? ` +${enchant}` : ""}
+          </span>
+          <span className="char-slot-power">+{power}</span>
         </>
       ) : (
         <span className="char-slot-placeholder">—</span>

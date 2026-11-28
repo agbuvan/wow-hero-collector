@@ -173,6 +173,8 @@ export interface ItemDef {
 export interface OwnedItem {
   instanceId: string;
   itemId: string;
+  /** Enchant ranks applied at the forge (0–MAX_ENCHANT_LEVEL). */
+  enchantLevel?: number;
 }
 
 export type MaterialKind = "cloth" | "ore" | "leather" | "herb" | "essence";
@@ -269,6 +271,11 @@ export interface StageProgress {
   cleared: boolean;
 }
 
+export interface DungeonProgress {
+  clears: number;
+  bestStars: number;
+}
+
 export interface PlayerProgress {
   version: number;
   gold: number;
@@ -279,6 +286,8 @@ export interface PlayerProgress {
   materials: Record<string, number>;
   team: TeamSlot[];
   stages: Record<string, StageProgress>;
+  /** Relic dungeon clear counters. */
+  dungeons: Record<string, DungeonProgress>;
   summonPity: number;
   createdAt: number;
 }
@@ -296,6 +305,66 @@ export interface VictoryRewardSummary {
   shards: number;
   lootCount: number;
   materials: MaterialGain[];
+  /** Item names dropped (dungeon loot labels). */
+  lootNames?: string[];
+  /** True when this was a dungeon clear. */
+  dungeon?: boolean;
+  dungeonName?: string;
+}
+
+export interface DungeonLootEntry {
+  itemId: string;
+  /** Independent roll chance on victory (0–1). */
+  chance: number;
+  /** "common" filler, "rare" strong, "bis" signature chase. */
+  band: "common" | "rare" | "bis";
+}
+
+export interface DungeonDef {
+  id: string;
+  name: string;
+  blurb: string;
+  /** Flavor wing / wing label. */
+  wing: string;
+  /** Recommended average party level. */
+  recommendedLevel: number;
+  /** Recommended total party gear score (sum of equipped GS). */
+  recommendedGearScore: number;
+  /** Soft unlock — earlier dungeon must have ≥1 clear (optional). */
+  requiresDungeonId?: string;
+  enemies: StageEnemy[];
+  /** Scarce first-clear purse. */
+  firstClear: { gold: number; xp: number; shards?: number };
+  /** Tiny forever-farm XP per clear. */
+  farmXp: number;
+  loot: DungeonLootEntry[];
+  /** Optional dungeon-only mat table. */
+  materials: MaterialDropDef[];
+}
+
+export interface CraftIngredient {
+  materialId: string;
+  amount: number;
+}
+
+export interface CraftRecipeDef {
+  id: string;
+  name: string;
+  blurb: string;
+  itemId: string;
+  goldCost: number;
+  materials: CraftIngredient[];
+  /** Zone stage that must be cleared to unlock (optional). */
+  requiresStageId?: string;
+  /** Dungeon that must be cleared once (optional). */
+  requiresDungeonId?: string;
+}
+
+export interface EnchantCostDef {
+  /** Enchant rank being applied (1…MAX). */
+  rank: number;
+  goldCost: number;
+  materials: CraftIngredient[];
 }
 
 export type BattleSide = "player" | "enemy";
@@ -347,6 +416,8 @@ export type BattleEvent =
   | { type: "defeat" }
   | { type: "log"; text: string };
 
+export type EncounterKind = "stage" | "dungeon";
+
 export interface BattleState {
   seed: number;
   units: BattleUnit[];
@@ -356,5 +427,7 @@ export interface BattleState {
   finished: boolean;
   winner: BattleSide | null;
   log: BattleEvent[];
+  /** Campaign stage id or dungeon id. */
   stageId: string;
+  encounterKind: EncounterKind;
 }

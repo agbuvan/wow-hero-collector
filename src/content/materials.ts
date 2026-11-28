@@ -185,6 +185,64 @@ export const MATERIALS: MaterialDef[] = [
     tier: 8,
     blurb: "Petals that store starlight for craft.",
   },
+
+  // Dungeon essences — rare forge reagents
+  {
+    id: "crypt-dust",
+    name: "Crypt Dust",
+    kind: "essence",
+    tier: 2,
+    blurb: "Ash from Willowdeep coffers — sparks weak enchants.",
+  },
+  {
+    id: "boglight-ichor",
+    name: "Boglight Ichor",
+    kind: "essence",
+    tier: 3,
+    blurb: "Glowing marsh ichor for mid-tier tempering.",
+  },
+  {
+    id: "cinder-core",
+    name: "Cinder Core",
+    kind: "essence",
+    tier: 4,
+    blurb: "Smoldering heartstone from Cinderhold depths.",
+  },
+  {
+    id: "mist-pearl",
+    name: "Mist Pearl",
+    kind: "essence",
+    tier: 5,
+    blurb: "Fog-sealed pearl prized by Mistshore enchanters.",
+  },
+  {
+    id: "briar-heart",
+    name: "Briar Heart",
+    kind: "essence",
+    tier: 6,
+    blurb: "Living knotwood from Briarheart Spire.",
+  },
+  {
+    id: "maw-ember",
+    name: "Maw Ember",
+    kind: "essence",
+    tier: 7,
+    blurb: "Ever-hot ember plucked from the Basalt Maw.",
+  },
+  {
+    id: "oath-sigil",
+    name: "Oath Sigil",
+    kind: "essence",
+    tier: 8,
+    blurb: "Broken oath-mark from Oathbreaker Keep vaults.",
+  },
+  {
+    id: "starfall-fragment",
+    name: "Starfall Fragment",
+    kind: "essence",
+    tier: 9,
+    blurb: "Shard of fallen starlight — endgame forge fuel.",
+  },
 ];
 
 export const MATERIAL_BY_ID = Object.fromEntries(

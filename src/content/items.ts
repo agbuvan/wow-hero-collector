@@ -200,6 +200,67 @@ export const ITEMS: ItemDef[] = [
   jewelry("tide-idol", "Tide Idol", "trinket2", 21),
   jewelry("void-relic", "Void Relic", "trinket2", 45),
   jewelry("honor-seal", "Honor Seal", "trinket2", 70),
+
+  // —— Dungeon & craft gear (stronger than outdoor commons) ——
+  // Willowdeep Crypt
+  weapon("crypt-cleaver", "Crypt Cleaver", "mainHand", 42, "sword"),
+  armor("crypt-hauberk", "Crypt Hauberk", "chest", 38, "mail"),
+  jewelry("willow-seal", "Willow Seal", "finger1", 36),
+  weapon("deepwarden-brand", "Deepwarden Brand", "mainHand", 88, "brand"),
+
+  // Boglight Catacombs
+  weapon("boglight-pike", "Boglight Pike", "mainHand", 58, "spear"),
+  armor("fen-carapace", "Fen Carapace", "chest", 52, "leather"),
+  jewelry("cairn-loop", "Cairn Loop", "finger2", 48),
+  armor("bog-sovereign-mail", "Bog Sovereign Mail", "chest", 118, "mail"),
+
+  // Cinderhold Depths
+  weapon("cinder-maul", "Cinder Maul", "mainHand", 74, "mace"),
+  armor("ashforge-plate", "Ashforge Plate", "chest", 68, "plate"),
+  jewelry("ember-collar", "Ember Collar", "neck", 62),
+  weapon("holdfire-glaive", "Holdfire Glaive", "mainHand", 132, "glaive"),
+
+  // Mistshore Vault
+  weapon("fogcutter", "Fogcutter", "mainHand", 90, "rapier"),
+  armor("brineweave-vest", "Brineweave Vest", "chest", 84, "leather"),
+  jewelry("vault-pearl", "Vault Pearl", "trinket1", 78),
+  weapon("mistlord-scepter", "Mistlord Scepter", "mainHand", 148, "scepter"),
+
+  // Briarheart Spire
+  weapon("thornlance", "Thornlance", "mainHand", 108, "spear"),
+  armor("heartwood-mail", "Heartwood Mail", "chest", 100, "mail"),
+  jewelry("spire-briar", "Spire Briar", "trinket2", 92),
+  armor("briarheart-aegis", "Briarheart Aegis", "chest", 168, "plate"),
+
+  // Basalt Maw
+  weapon("maw-axe", "Maw Axe", "mainHand", 124, "axe"),
+  armor("basalt-greaves", "Basalt Greaves", "legs", 96, "plate"),
+  jewelry("magma-signet", "Magma Signet", "finger1", 108),
+  weapon("worldscar-edge", "Worldscar Edge", "mainHand", 186, "sword"),
+
+  // Oathbreaker Keep
+  weapon("oathbreaker-blade", "Oathbreaker Blade", "mainHand", 142, "sword"),
+  armor("reliquary-cuirass", "Reliquary Cuirass", "chest", 130, "plate"),
+  jewelry("broken-vow", "Broken Vow", "neck", 120),
+  weapon("keeper-judgement", "Keeper's Judgement", "mainHand", 210, "mace"),
+
+  // Starfall Sanctum
+  weapon("starfall-bow", "Starfall Bow", "mainHand", 160, "bow"),
+  armor("astral-plate", "Astral Plate", "chest", 150, "plate"),
+  jewelry("sanctum-orbit", "Sanctum Orbit", "trinket1", 140),
+  weapon("eternity-brand", "Eternity Brand", "mainHand", 240, "brand"),
+
+  // Crafted sets (zone mats → mid-tier legal gear)
+  armor("linen-cowl", "Linen Cowl", "head", 22, "cloth"),
+  armor("hide-jerkin", "Hide Jerkin", "chest", 34, "leather"),
+  armor("reed-mail", "Reed Mail", "chest", 44, "mail"),
+  weapon("ember-tempered-blade", "Ember-Tempered Blade", "mainHand", 66, "sword"),
+  armor("tide-stitched-robe", "Tide-Stitched Robe", "chest", 78, "cloth"),
+  armor("thornweave-leggings", "Thornweave Leggings", "legs", 72, "leather"),
+  weapon("peakforge-axe", "Peakforge Axe", "mainHand", 96, "axe"),
+  armor("oathbound-helm", "Oathbound Helm", "head", 88, "plate"),
+  weapon("starloom-staff", "Starloom Staff", "mainHand", 118, "staff"),
+  jewelry("enchanted-focus-ring", "Focus Ring", "finger2", 54),
 ];
 
 export const ITEM_BY_ID = Object.fromEntries(

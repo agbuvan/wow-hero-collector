@@ -11,9 +11,12 @@ import {
   type ReactNode,
 } from "react";
 import { SUMMON_COST } from "@/content/constants";
+import { isDungeonId } from "@/content/dungeons";
+import { craftItem, enchantItem } from "@/game/craft";
 import { loadProgress, resetProgress, saveProgress } from "@/game/persistence";
 import {
   applyBattleVictory,
+  applyDungeonVictory,
   ascendWithDuplicate,
   equipItem,
   teamIsValid,
@@ -51,6 +54,8 @@ type GameContextValue = {
     sacrificeInstanceId: string,
   ) => { error?: string };
   unlockNode: (heroInstanceId: string, nodeId: string) => { error?: string };
+  craft: (recipeId: string) => { error?: string };
+  enchant: (itemInstanceId: string) => { error?: string };
   reset: () => void;
   canBattle: boolean;
 };
@@ -143,7 +148,9 @@ export function GameProvider({ children }: { children: ReactNode }) {
       let summary: VictoryRewardSummary | null = null;
       setProgressState((p) => {
         if (!p) return p;
-        const result = applyBattleVictory(p, stageId, survivingIds);
+        const result = isDungeonId(stageId)
+          ? applyDungeonVictory(p, stageId, survivingIds)
+          : applyBattleVictory(p, stageId, survivingIds);
         summary = result.rewards;
         return result.progress;
       });
@@ -211,6 +218,34 @@ export function GameProvider({ children }: { children: ReactNode }) {
     [],
   );
 
+  const craft = useCallback((recipeId: string) => {
+    let error: string | undefined;
+    setProgressState((p) => {
+      if (!p) return p;
+      const next = craftItem(p, recipeId);
+      if ("error" in next) {
+        error = next.error;
+        return p;
+      }
+      return next;
+    });
+    return error ? { error } : {};
+  }, []);
+
+  const enchant = useCallback((itemInstanceId: string) => {
+    let error: string | undefined;
+    setProgressState((p) => {
+      if (!p) return p;
+      const next = enchantItem(p, itemInstanceId);
+      if ("error" in next) {
+        error = next.error;
+        return p;
+      }
+      return next;
+    });
+    return error ? { error } : {};
+  }, []);
+
   const reset = useCallback(() => {
     setProgressState(resetProgress());
   }, []);
@@ -228,6 +263,8 @@ export function GameProvider({ children }: { children: ReactNode }) {
       equip,
       ascend,
       unlockNode,
+      craft,
+      enchant,
       reset,
       canBattle: teamIsValid(progress),
     };
@@ -242,6 +279,8 @@ export function GameProvider({ children }: { children: ReactNode }) {
     equip,
     ascend,
     unlockNode,
+    craft,
+    enchant,
     reset,
   ]);
 

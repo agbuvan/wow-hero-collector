@@ -1,5 +1,5 @@
-export const SAVE_VERSION = 13;
-export const SAVE_KEY = "hoh-save-v13";
+export const SAVE_VERSION = 14;
+export const SAVE_KEY = "hoh-save-v14";
 export const GAME_TITLE = "Heroes of Honor";
 export const GAME_TAGLINE = "Summon legends. Become eternal.";
 
@@ -41,3 +41,17 @@ export const VICTORY_ITEM_DROP_CHANCE = 0.4;
 
 /** Extra chance to roll a zone crafting material on victory */
 export const VICTORY_MATERIAL_BONUS_CHANCE = 0.15;
+
+/** Max enchant ranks on a single owned item. */
+export const MAX_ENCHANT_LEVEL = 6;
+
+/** Power multiplier per enchant rank (stacking). Rank 6 ≈ +60%. */
+export const ENCHANT_POWER_PER_RANK = 0.1;
+
+/**
+ * Dungeon loot philosophy: rare BiS-ish pieces so repeats matter.
+ * Common filler ~22%, rare ~10%, signature BiS ~4% per clear (independent rolls).
+ */
+export const DUNGEON_COMMON_DROP_CHANCE = 0.22;
+export const DUNGEON_RARE_DROP_CHANCE = 0.1;
+export const DUNGEON_BIS_DROP_CHANCE = 0.04;

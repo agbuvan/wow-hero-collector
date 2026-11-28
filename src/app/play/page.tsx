@@ -92,8 +92,8 @@ export default function BastionPage() {
         <div className="panel">
           <h2>Crafting satchel</h2>
           <p>
-            Farm specific areas for cloth, ore, leather, herbs, and essences.
-            Mats stack by zone — more on the campaign trails.
+            Farm zones and dungeons for cloth, ore, leather, herbs, and
+            essences — then craft or enchant at the Forge.
           </p>
           {topMats.length === 0 ? (
             <p className="muted">No materials yet — clear a zone area.</p>
@@ -113,9 +113,14 @@ export default function BastionPage() {
               ))}
             </div>
           )}
-          <Link href="/play/campaign" className="lof-btn ghost compact">
-            Farm for mats
-          </Link>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: "0.5rem" }}>
+            <Link href="/play/forge" className="lof-btn primary compact">
+              Open forge
+            </Link>
+            <Link href="/play/campaign" className="lof-btn ghost compact">
+              Farm zones
+            </Link>
+          </div>
         </div>
         <div className="panel">
           <h2>Venture forth</h2>
@@ -137,6 +142,14 @@ export default function BastionPage() {
               <span>
                 {REGIONS.length} zones · {cleared}/{CAMPAIGN_STAGE_COUNT} cleared
               </span>
+            </Link>
+            <Link href="/play/dungeons" className="hub-link">
+              <strong>Relic Dungeons</strong>
+              <span>Farm rare BiS gear — gated by level & GS</span>
+            </Link>
+            <Link href="/play/forge" className="hub-link">
+              <strong>Forge</strong>
+              <span>Craft gear · enchant for more power</span>
             </Link>
             <Link href="/play/roster" className="hub-link">
               <strong>Roster</strong>
