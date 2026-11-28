@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useMemo, useState } from "react";
 import { useGame } from "@/components/GameProvider";
 import { MATERIAL_BY_ID } from "@/content/materials";
 import {
@@ -22,15 +23,37 @@ export default function CampaignPage() {
         )
       : 1;
 
+  const defaultOpenId = useMemo(() => {
+    const next = STAGES.find((s) => !progress.stages[s.id]?.cleared);
+    if (next) return next.regionId;
+    const recommended = REGIONS.find(
+      (r) =>
+        partyLevel >= r.levelMin - 2 && partyLevel <= r.levelMax + 4,
+    );
+    return recommended?.id ?? REGIONS[0]?.id ?? null;
+  }, [progress.stages, partyLevel]);
+
+  const [openZones, setOpenZones] = useState<Record<string, boolean> | null>(
+    null,
+  );
+  const resolvedOpen = openZones ?? (defaultOpenId ? { [defaultOpenId]: true } : {});
+
+  const toggleZone = (id: string) => {
+    setOpenZones((prev) => {
+      const base = prev ?? (defaultOpenId ? { [defaultOpenId]: true } : {});
+      return { ...base, [id]: !base[id] };
+    });
+  };
+
   return (
     <div>
       <p className="eyebrow">Forever leveling zones</p>
       <h1 className="page-title">Campaign Trails</h1>
       <p className="page-lead">
-        Classic forever zones with original names — clear each area once for a
-        slim quest purse, then grind forever for XP, gold, gear, and crafting
-        materials. Level 80 is a long road. Party avg Lv {partyLevel} ·{" "}
-        {cleared}/{CAMPAIGN_STAGE_COUNT} areas cleared.
+        Classic forever zones with original names — dozens of one-time quests
+        per zone, then farm forever for sparse XP, gold, gear, and crafting
+        materials. Progress is gated by enemy strength, not stamina. Party avg
+        Lv {partyLevel} · {cleared}/{CAMPAIGN_STAGE_COUNT} quests cleared.
       </p>
 
       {!canBattle && (
@@ -52,106 +75,134 @@ export default function CampaignPage() {
         const inBand =
           partyLevel >= region.levelMin - 2 &&
           partyLevel <= region.levelMax + 4;
+        const open = !!resolvedOpen[region.id];
         return (
           <section
             key={region.id}
             className={`panel zone-panel ${unlockedHere ? "" : "zone-locked"}`}
           >
-            <div className="zone-header">
+            <button
+              type="button"
+              className="zone-header zone-toggle"
+              aria-expanded={open}
+              onClick={() => toggleZone(region.id)}
+            >
               <div>
                 <p className="eyebrow" style={{ marginBottom: "0.2rem" }}>
                   Lv {region.levelMin}–{region.levelMax}
-                  {inBand ? " · recommended" : ""}
+                  {inBand ? " · recommended" : ""} · {stages.length} quests
                 </p>
                 <h2 style={{ marginBottom: "0.25rem" }}>{region.name}</h2>
                 <p className="muted" style={{ margin: 0 }}>
                   {region.blurb}
                 </p>
               </div>
-              <div className="zone-cleared muted">
-                {zoneCleared}/{stages.length} cleared
+              <div className="zone-header-meta">
+                <span className="zone-cleared muted">
+                  {zoneCleared}/{stages.length} cleared
+                </span>
+                <span className="zone-chevron" aria-hidden>
+                  {open ? "▾" : "▸"}
+                </span>
               </div>
-            </div>
+            </button>
 
-            <div className="zone-mats" aria-label={`${region.name} materials`}>
-              {region.materialIds.map((id) => {
-                const mat = MATERIAL_BY_ID[id];
-                if (!mat) return null;
-                const owned = progress.materials?.[id] ?? 0;
-                return (
-                  <span key={id} className="mat-chip" title={mat.blurb}>
-                    <span className="mat-chip-name">{mat.name}</span>
-                    <span className="mat-chip-count">×{owned}</span>
-                  </span>
-                );
-              })}
-            </div>
+            {open && (
+              <>
+                <div
+                  className="zone-mats"
+                  aria-label={`${region.name} materials`}
+                >
+                  {region.materialIds.map((id) => {
+                    const mat = MATERIAL_BY_ID[id];
+                    if (!mat) return null;
+                    const owned = progress.materials?.[id] ?? 0;
+                    return (
+                      <span key={id} className="mat-chip" title={mat.blurb}>
+                        <span className="mat-chip-name">{mat.name}</span>
+                        <span className="mat-chip-count">×{owned}</span>
+                      </span>
+                    );
+                  })}
+                </div>
 
-            <div className="stage-list">
-              {stages.map((stage) => {
-                const unlocked = isStageUnlocked(progress, stage.id);
-                const st = progress.stages[stage.id];
-                const stars = st?.stars ?? 0;
-                const done = !!st?.cleared;
-                const bounty = killGoldForStage(stage.id);
-                const primaryMat =
-                  MATERIAL_BY_ID[stage.farmMaterials[0]?.materialId ?? ""];
-                return (
-                  <div
-                    key={stage.id}
-                    className={`stage-row ${unlocked ? "" : "locked"}`}
-                  >
-                    <div>
-                      <strong>
-                        <span className="farm-tag">{stage.farmTag}</span>{" "}
-                        {stage.name}
-                      </strong>
-                      <div className="muted" style={{ fontSize: "0.85rem" }}>
-                        Stamina {stage.staminaCost} · farm +{stage.farmXp} XP ·
-                        bounty ~{bounty}g
-                        {primaryMat ? ` · ${primaryMat.name}` : ""}
-                        {done ? (
-                          <> · Cleared</>
+                <div className="stage-list">
+                  {stages.map((stage) => {
+                    const unlocked = isStageUnlocked(progress, stage.id);
+                    const st = progress.stages[stage.id];
+                    const stars = st?.stars ?? 0;
+                    const done = !!st?.cleared;
+                    const bounty = killGoldForStage(stage.id);
+                    const primaryMat =
+                      MATERIAL_BY_ID[stage.farmMaterials[0]?.materialId ?? ""];
+                    const enemyLv = Math.max(
+                      ...stage.enemies.map((e) => e.level),
+                    );
+                    return (
+                      <div
+                        key={stage.id}
+                        className={`stage-row ${unlocked ? "" : "locked"}`}
+                      >
+                        <div>
+                          <strong>
+                            <span className="farm-tag">{stage.farmTag}</span>{" "}
+                            {stage.name}
+                            {stage.difficulty === "hard" ? (
+                              <span className="farm-tag hard-tag">Hard</span>
+                            ) : null}
+                          </strong>
+                          <div
+                            className="muted"
+                            style={{ fontSize: "0.85rem" }}
+                          >
+                            Enemy Lv {enemyLv} · farm +{stage.farmXp} XP ·
+                            bounty ~{bounty}g
+                            {primaryMat ? ` · ${primaryMat.name}` : ""}
+                            {done ? (
+                              <> · Cleared</>
+                            ) : (
+                              <>
+                                {" "}
+                                · Clear purse +{stage.rewards.gold}g / +
+                                {stage.rewards.xp} XP
+                                {stage.rewards.shards
+                                  ? ` / +${stage.rewards.shards} shards`
+                                  : ""}
+                              </>
+                            )}
+                            {stars > 0 && (
+                              <span className="stars">
+                                {" "}
+                                · {"★".repeat(stars)}
+                                {"☆".repeat(3 - stars)}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                        {unlocked ? (
+                          <Link
+                            href={`/play/battle/${stage.id}`}
+                            className="lof-btn compact"
+                          >
+                            {done ? "Farm" : "Accept"}
+                          </Link>
                         ) : (
-                          <>
-                            {" "}
-                            · Clear purse +{stage.rewards.gold}g / +
-                            {stage.rewards.xp} XP
-                            {stage.rewards.shards
-                              ? ` / +${stage.rewards.shards} shards`
-                              : ""}
-                          </>
-                        )}
-                        {stars > 0 && (
-                          <span className="stars">
-                            {" "}
-                            · {"★".repeat(stars)}
-                            {"☆".repeat(3 - stars)}
-                          </span>
+                          <span className="muted">Locked</span>
                         )}
                       </div>
-                    </div>
-                    {unlocked ? (
-                      <Link
-                        href={`/play/battle/${stage.id}`}
-                        className="lof-btn compact"
-                      >
-                        {done ? "Farm" : "Accept"}
-                      </Link>
-                    ) : (
-                      <span className="muted">Locked</span>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
+                    );
+                  })}
+                </div>
+              </>
+            )}
           </section>
         );
       })}
 
       <p className="muted" style={{ fontSize: "0.85rem" }}>
-        Unlock areas in order across {STAGES.length} farms · materials stack in
-        your Bastion satchel.
+        Unlock quests in order across {STAGES.length} trails · materials stack
+        in your Bastion satchel. Undergeared parties will struggle — level,
+        gear, stars, and skill trees are the gate.
       </p>
     </div>
   );

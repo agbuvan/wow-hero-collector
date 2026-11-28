@@ -1,7 +1,7 @@
 "use client";
 
 import { SAVE_KEY, SAVE_VERSION } from "@/content/constants";
-import { createNewProgress, refreshStamina } from "./progress";
+import { createNewProgress } from "./progress";
 import type { PlayerProgress } from "./types";
 
 export function loadProgress(): PlayerProgress {
@@ -13,7 +13,7 @@ export function loadProgress(): PlayerProgress {
     if (!parsed || parsed.version !== SAVE_VERSION) {
       return createNewProgress();
     }
-    return refreshStamina(parsed);
+    return parsed;
   } catch {
     return createNewProgress();
   }

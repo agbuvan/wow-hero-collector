@@ -148,6 +148,9 @@ export function createBattle(opts: {
       heroId: e.heroId,
       level: e.level,
       row: (DEFAULT_TEAM_ROWS[i] ?? "back") as Row,
+      // Prefer content-tuned GS; fallback is intentionally beefy vs bare kits.
+      gearScore: e.gearScore ?? Math.round(e.level * 32),
+      stars: e.stars ?? 1,
     }),
   );
 
