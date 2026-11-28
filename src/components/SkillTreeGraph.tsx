@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   canUnlockNode,
   describeNodeEffect,
@@ -125,6 +126,9 @@ export function SkillTreeGraph({
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [hoverId, setHoverId] = useState<string | null>(null);
   const [burstId, setBurstId] = useState<string | null>(null);
+  const [sheetMode, setSheetMode] = useState(false);
+  const [mounted, setMounted] = useState(false);
+  const detailsRef = useRef<HTMLElement | null>(null);
 
   // Selection sticks; hover only previews when nothing is selected.
   const focusId = selectedId ?? hoverId;
@@ -135,13 +139,34 @@ export function SkillTreeGraph({
     null;
 
   useEffect(() => {
+    setMounted(true);
+    const mq = window.matchMedia("(max-width: 860px)");
+    const sync = () => setSheetMode(mq.matches);
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
+  }, []);
+
+  useEffect(() => {
     if (selectedId && !tree.nodes.some((n) => n.id === selectedId)) {
       setSelectedId(null);
     }
   }, [tree.nodes, selectedId]);
 
-  function learnNode(nodeId: string) {
+  function selectNode(nodeId: string) {
     setSelectedId(nodeId);
+    if (!sheetMode) {
+      window.requestAnimationFrame(() => {
+        detailsRef.current?.scrollIntoView({
+          behavior: "smooth",
+          block: "nearest",
+        });
+      });
+    }
+  }
+
+  function learnNode(nodeId: string) {
+    selectNode(nodeId);
     setBurstId(nodeId);
     onUnlock(nodeId);
     window.setTimeout(() => {
@@ -150,7 +175,9 @@ export function SkillTreeGraph({
   }
 
   return (
-    <div className="st-layout">
+    <div
+      className={`st-layout${selectedId ? " has-selection" : ""}`}
+    >
       <div className="skill-graph-wrap forever">
         <div className="skill-graph-columns" aria-hidden>
           {tree.columns.map((c) => (
@@ -237,7 +264,7 @@ export function SkillTreeGraph({
                   onMouseLeave={() =>
                     setHoverId((id) => (id === node.id ? null : id))
                   }
-                  onClick={() => setSelectedId(node.id)}
+                  onClick={() => selectNode(node.id)}
                   style={{ cursor: "pointer" }}
                 >
                   {burstId === node.id && (
@@ -333,80 +360,93 @@ export function SkillTreeGraph({
         </div>
       </div>
 
-      {focusNode && (
-        <aside className="st-details" aria-live="polite">
-          <div
-            key={selectedId ?? `preview-${focusNode.id}`}
-            className={selectedId ? "st-details-swap" : undefined}
-          >
-            <div className="st-details-head">
-              <div className={`st-details-icon kind-${focusNode.kind}`}>
-                <KindIcon kind={focusNode.kind} size={28} />
-              </div>
-              <div className="st-details-titles">
-                <p className="eyebrow">{nodeKindLabel(focusNode.kind)}</p>
-                <h3>{focusNode.name}</h3>
-                <RankPips
-                  rank={nodeRank(hero, focusNode.id)}
-                  maxRank={focusNode.maxRank}
-                />
-              </div>
-            </div>
-
-            <div className="st-details-block">
-              <p className="st-details-label">Effect</p>
-              <p className="st-details-tech">
-                {describeNodeEffect(
-                  focusNode,
-                  Math.max(1, nodeRank(hero, focusNode.id) || 1),
-                )}
-              </p>
-            </div>
-
-            <div className="st-details-meta">
-              <span>
-                Cost <strong>{focusNode.cost}</strong>
-              </span>
-              <span>
-                Rank{" "}
-                <strong>
-                  {nodeRank(hero, focusNode.id)}/{focusNode.maxRank}
-                </strong>
-              </span>
-              {(focusNode.pointsRequired ?? 0) > 0 && (
-                <span>
-                  Requires <strong>{focusNode.pointsRequired}</strong> spent
-                </span>
-              )}
-            </div>
-          </div>
-
-          {(() => {
-            const rank = nodeRank(hero, focusNode.id);
-            const check = canUnlockNode(hero, focusNode.id);
-            if (rank >= focusNode.maxRank) {
-              return (
-                <p className="st-details-status">Max rank learned</p>
-              );
-            }
-            return (
-              <button
-                type="button"
-                className="lof-btn st-details-learn"
-                disabled={!check.ok}
-                title={check.ok ? undefined : check.reason}
-                onClick={() => learnNode(focusNode.id)}
+      {focusNode &&
+        (() => {
+          const rank = nodeRank(hero, focusNode.id);
+          const check = canUnlockNode(hero, focusNode.id);
+          const details = (
+            <aside
+              ref={detailsRef}
+              className={[
+                "st-details",
+                sheetMode ? "st-details-sheet" : "",
+                selectedId ? "is-selected" : "is-preview",
+              ]
+                .filter(Boolean)
+                .join(" ")}
+              aria-live="polite"
+            >
+              <div
+                key={selectedId ?? `preview-${focusNode.id}`}
+                className={selectedId ? "st-details-swap" : undefined}
               >
-                {check.ok
-                  ? rank > 0
-                    ? `Rank up · ${focusNode.cost} pt`
-                    : `Learn · ${focusNode.cost} pt`
-                  : check.reason ?? "Locked"}
-              </button>
-            );
-          })()}
-        </aside>
-      )}
+                <div className="st-details-head">
+                  <div className={`st-details-icon kind-${focusNode.kind}`}>
+                    <KindIcon kind={focusNode.kind} size={28} />
+                  </div>
+                  <div className="st-details-titles">
+                    <p className="eyebrow">{nodeKindLabel(focusNode.kind)}</p>
+                    <h3>{focusNode.name}</h3>
+                    <RankPips
+                      rank={rank}
+                      maxRank={focusNode.maxRank}
+                    />
+                  </div>
+                </div>
+
+                <div className="st-details-block">
+                  <p className="st-details-label">Effect</p>
+                  <p className="st-details-tech">
+                    {describeNodeEffect(
+                      focusNode,
+                      Math.max(1, rank || 1),
+                    )}
+                  </p>
+                </div>
+
+                <div className="st-details-meta">
+                  <span>
+                    Cost <strong>{focusNode.cost}</strong>
+                  </span>
+                  <span>
+                    Rank{" "}
+                    <strong>
+                      {rank}/{focusNode.maxRank}
+                    </strong>
+                  </span>
+                  {(focusNode.pointsRequired ?? 0) > 0 && (
+                    <span>
+                      Requires <strong>{focusNode.pointsRequired}</strong> spent
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              {rank >= focusNode.maxRank ? (
+                <p className="st-details-status">Max rank learned</p>
+              ) : (
+                <button
+                  type="button"
+                  className="lof-btn st-details-learn"
+                  disabled={!check.ok}
+                  title={check.ok ? undefined : check.reason}
+                  onClick={() => learnNode(focusNode.id)}
+                >
+                  {check.ok
+                    ? rank > 0
+                      ? `Rank up · ${focusNode.cost} pt`
+                      : `Learn · ${focusNode.cost} pt`
+                    : check.reason ?? "Locked"}
+                </button>
+              )}
+            </aside>
+          );
+
+          if (sheetMode && mounted) {
+            return createPortal(details, document.body);
+          }
+          return details;
+        })()}
     </div>
   );
 }

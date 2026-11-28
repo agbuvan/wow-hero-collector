@@ -1604,17 +1604,17 @@ input {
 }
 
 .char-screen.char-enter {
+  /* Opacity-only: a lingering transform would trap position:fixed descendants
+     (skill-tree details sheet) inside the character screen instead of the viewport. */
   animation: char-screen-in 0.4s ease both;
 }
 
 @keyframes char-screen-in {
   from {
     opacity: 0;
-    transform: translateY(8px);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
   }
 }
 
@@ -1797,18 +1797,43 @@ input {
 }
 
 .char-tree-page-graph {
-  min-height: min(70vh, 720px);
+  min-height: min(48vh, 520px);
+  max-height: min(calc(100dvh - 12rem), 640px);
   border: 1px solid rgba(212, 168, 75, 0.28);
   background: rgba(5, 7, 12, 0.55);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
 }
 
 .char-tree-page-graph .st-layout {
-  min-height: min(68vh, 700px);
+  flex: 1;
+  min-height: 0;
+  height: 100%;
 }
 
 .char-tree-page-graph .skill-graph-wrap.forever {
   max-height: none;
-  height: min(68vh, 700px);
+  height: 100%;
+  min-height: 0;
+}
+
+@media (min-width: 861px) {
+  .char-tree-page-graph .st-details {
+    max-height: 100%;
+  }
+
+  .char-tree-page-graph .st-details-learn,
+  .char-tree-page-graph .st-details-status {
+    position: sticky;
+    bottom: 0;
+    background: linear-gradient(
+      180deg,
+      rgba(8, 10, 16, 0),
+      rgba(8, 10, 16, 0.96) 28%
+    );
+    padding-top: 0.55rem;
+  }
 }
 
 .char-topbar {
@@ -2634,6 +2659,13 @@ input {
   scrollbar-color: rgba(212, 168, 75, 0.4) transparent;
 }
 
+.st-details.is-selected {
+  border-color: rgba(212, 168, 75, 0.7);
+  box-shadow:
+    0 0 0 1px rgba(212, 168, 75, 0.18),
+    0 12px 28px rgba(0, 0, 0, 0.35);
+}
+
 .st-details-swap {
   display: flex;
   flex-direction: column;
@@ -2645,6 +2677,13 @@ input {
   display: flex;
   gap: 0.7rem;
   align-items: flex-start;
+  flex-shrink: 0;
+}
+
+.st-details-swap > .st-details-block,
+.st-details-swap > .st-details-meta {
+  position: relative;
+  z-index: 0;
 }
 
 .st-details-icon {
@@ -2748,7 +2787,12 @@ input {
 .st-details-learn {
   width: 100%;
   margin-top: auto;
-  transition: transform 0.15s ease, background 0.15s ease;
+  flex-shrink: 0;
+  transition: transform 0.15s ease, background 0.15s ease, box-shadow 0.2s ease;
+}
+
+.st-details.is-selected .st-details-learn:not(:disabled) {
+  animation: st-learn-pulse 0.55s ease both;
 }
 
 .st-details-learn:not(:disabled):active {
@@ -2758,6 +2802,12 @@ input {
 .st-details-learn:disabled {
   opacity: 0.55;
   cursor: not-allowed;
+}
+
+@keyframes st-learn-pulse {
+  0% { box-shadow: 0 0 0 0 rgba(212, 168, 75, 0); }
+  40% { box-shadow: 0 0 0 3px rgba(212, 168, 75, 0.35); }
+  100% { box-shadow: 0 0 0 0 rgba(212, 168, 75, 0); }
 }
 
 .st-details-status {
@@ -2909,8 +2959,11 @@ input {
   .st-node.selected .st-node-disc,
   .st-node.burst .st-node-disc,
   .st-node-burst-ring,
-  .st-rank-pip.filled {
+  .st-rank-pip.filled,
+  .char-tree-page-graph .st-details,
+  .char-tree-page-graph .st-details.is-selected {
     animation: none !important;
+    transform: none !important;
   }
 
   .skill-tree-modal.is-open .skill-tree-modal-backdrop,
@@ -2921,8 +2974,10 @@ input {
 
   .st-node-disc,
   .st-details-learn,
-  .st-rank-pip {
+  .st-rank-pip,
+  .st-details.is-selected .st-details-learn:not(:disabled) {
     transition: none !important;
+    animation: none !important;
   }
 }
 
@@ -2950,15 +3005,90 @@ input {
 @media (max-width: 860px) {
   .st-layout {
     grid-template-columns: 1fr;
-    grid-template-rows: minmax(42vh, 1fr) auto;
+    grid-template-rows: auto;
   }
 
-  .st-details {
-    max-height: 38vh;
+  .char-tree-page-graph {
+    min-height: 0;
+    max-height: none;
+    /* room for fixed details sheet + bottom nav */
+    padding-bottom: calc(13.5rem + env(safe-area-inset-bottom, 0px));
+    overflow: visible;
+  }
+
+  .char-tree-page-graph .st-layout {
+    min-height: 0;
+    display: block;
+  }
+
+  .char-tree-page-graph .skill-graph-wrap.forever {
+    height: min(52vh, 420px);
+  }
+
+  .st-details.st-details-sheet {
+    gap: 0.5rem;
+    padding: 0.7rem 0.75rem 0.75rem;
+  }
+
+  .st-details.st-details-sheet .st-details-icon {
+    width: 42px;
+    height: 42px;
+  }
+
+  .st-details.st-details-sheet .st-details-titles h3 {
+    font-size: 0.95rem;
+    margin: 0.05rem 0 0.2rem;
+  }
+
+  .st-details.st-details-sheet .st-details-tech {
+    font-size: 0.82rem;
+    line-height: 1.35;
+  }
+
+  .char-tree-page-graph .st-details,
+  .st-details.st-details-sheet {
+    /* Fixed sheet above destination nav — always on-screen with Learn */
+    position: fixed;
+    left: 0.45rem;
+    right: 0.45rem;
+    bottom: calc(4.75rem + env(safe-area-inset-bottom, 0px));
+    z-index: 40;
+    width: auto;
+    max-height: min(36vh, 14.5rem);
+    border: 1px solid rgba(212, 168, 75, 0.55);
+    box-shadow: 0 -12px 36px rgba(0, 0, 0, 0.55);
+    animation: st-sheet-in 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .char-tree-page-graph .st-details.is-selected,
+  .st-details.st-details-sheet.is-selected {
+    animation: st-sheet-pop 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
   }
 
   .skill-graph.classic {
     min-width: 460px;
+  }
+}
+
+@keyframes st-sheet-in {
+  from {
+    opacity: 0.4;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes st-sheet-pop {
+  0% {
+    opacity: 0.85;
+    transform: translateY(10px) scale(0.985);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
   }
 }
 
