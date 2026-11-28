@@ -1644,33 +1644,32 @@ input {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  z-index: 6;
+  z-index: 12;
   overflow: visible;
 }
 
 .battle-projectile {
   position: absolute;
-  left: 0;
-  top: 0;
-  width: 14px;
-  height: 14px;
-  margin: -7px 0 0 -7px;
+  width: 16px;
+  height: 16px;
+  margin: -8px 0 0 -8px;
   border-radius: 50%;
-  animation: battle-projectile-fly var(--travel, 420ms) linear both;
+  animation: battle-projectile-fly var(--travel, 480ms) linear both;
   box-shadow:
-    0 0 10px currentColor,
-    0 0 22px color-mix(in srgb, currentColor 55%, transparent);
-  z-index: 7;
+    0 0 12px currentColor,
+    0 0 26px color-mix(in srgb, currentColor 60%, transparent);
+  z-index: 8;
   will-change: transform, opacity;
+  pointer-events: none;
 }
 
 .battle-projectile::after {
   content: "";
   position: absolute;
-  inset: -6px;
+  inset: -8px;
   border-radius: 50%;
   background: radial-gradient(circle, currentColor 0%, transparent 70%);
-  opacity: 0.45;
+  opacity: 0.5;
 }
 
 .battle-projectile-damage {
@@ -1688,15 +1687,15 @@ input {
 
 @keyframes battle-projectile-fly {
   from {
-    transform: translate(var(--x1), var(--y1)) scale(0.55);
-    opacity: 0.35;
+    transform: translate(0, 0) scale(0.6);
+    opacity: 0.4;
   }
-  12% {
+  10% {
     opacity: 1;
   }
   to {
-    transform: translate(var(--x2), var(--y2)) scale(1.15);
-    opacity: 0.9;
+    transform: translate(var(--dx), var(--dy)) scale(1.2);
+    opacity: 0.95;
   }
 }
 

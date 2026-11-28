@@ -153,10 +153,10 @@ export function BattleView({ stageId }: { stageId: string }) {
     const field = fieldRef.current;
     if (!field || events.length === 0) return;
 
-    const castMs = Math.max(280, 560 / speed);
-    const travelMs = Math.max(200, 480 / speed);
-    const hitMs = Math.max(300, 600 / speed);
-    const floatMs = Math.max(850, 1300 / speed);
+    const castMs = Math.max(300, 600 / speed);
+    const travelMs = Math.max(260, 560 / speed);
+    const hitMs = Math.max(320, 640 / speed);
+    const floatMs = Math.max(900, 1400 / speed);
 
     const casters = new Set<string>();
     const impacts: Array<{
@@ -383,23 +383,6 @@ export function BattleView({ stageId }: { stageId: string }) {
       </div>
 
       <div className="battle-field" ref={fieldRef}>
-        <div className="battle-fx-layer" aria-hidden>
-          {projectiles.map((p) => (
-            <span
-              key={p.id}
-              className={`battle-projectile battle-projectile-${p.kind}`}
-              style={
-                {
-                  "--x1": `${p.x1}px`,
-                  "--y1": `${p.y1}px`,
-                  "--x2": `${p.x2}px`,
-                  "--y2": `${p.y2}px`,
-                  "--travel": `${p.durationMs}ms`,
-                } as CSSProperties
-              }
-            />
-          ))}
-        </div>
         <div className="battle-side enemy">
           <h2>Foes</h2>
           <div className="battle-row">
@@ -429,6 +412,23 @@ export function BattleView({ stageId }: { stageId: string }) {
               />
             ))}
           </div>
+        </div>
+        <div className="battle-fx-layer" aria-hidden>
+          {projectiles.map((p) => (
+            <span
+              key={p.id}
+              className={`battle-projectile battle-projectile-${p.kind}`}
+              style={
+                {
+                  left: p.x1,
+                  top: p.y1,
+                  "--dx": `${p.x2 - p.x1}px`,
+                  "--dy": `${p.y2 - p.y1}px`,
+                  "--travel": `${p.durationMs}ms`,
+                } as CSSProperties
+              }
+            />
+          ))}
         </div>
       </div>
 
@@ -686,7 +686,7 @@ function UnitCard({
               .join(" ")}
             style={{ marginLeft: `${(i % 3) * 10 - 10}px` }}
           >
-            {f.kind === "heal" ? `+${f.amount}` : `-${f.amount}`}
+            {f.kind === "heal" ? `+${Math.abs(f.amount)}` : `−${Math.abs(f.amount)}`}
           </span>
         ))}
       </div>
