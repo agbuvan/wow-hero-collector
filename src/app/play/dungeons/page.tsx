@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useGame } from "@/components/GameProvider";
 import { DUNGEONS } from "@/content/dungeons";
+import { ENEMY_BY_ID } from "@/content/enemies";
 import { ITEM_BY_ID } from "@/content/items";
 import {
   DUNGEON_BIS_DROP_CHANCE,
@@ -106,7 +107,10 @@ export default function DungeonsPage() {
                     {readiness.clears > 0 ? "Farm again" : "Enter dungeon"}
                   </strong>
                   <p className="muted" style={{ margin: "0.2rem 0 0" }}>
-                    {dungeon.enemies.length} foes · boss above outdoor power
+                    {dungeon.enemies.length} foes ·{" "}
+                    {dungeon.enemies
+                      .map((e) => ENEMY_BY_ID[e.enemyId]?.name ?? e.enemyId)
+                      .join(", ")}
                   </p>
                 </div>
                 {canFight ? (

@@ -209,8 +209,40 @@ export interface FactionDef {
   color: string;
 }
 
+/** Non-hero combatant — unique per zone/dungeon, never a roster clone. */
+export interface EnemyDef {
+  id: string;
+  name: string;
+  /** Zone or dungeon this foe belongs to. */
+  homeId: string;
+  kind: EnemyKind;
+  essence: Essence;
+  role: Role;
+  baseHp: number;
+  baseAtk: number;
+  baseDef: number;
+  baseSpd: number;
+  skills: [string, string];
+  accent: string;
+  /** Short art key shown when no portrait. */
+  glyph: string;
+  /** Optional portrait path under /public. */
+  portrait?: string;
+  /** True for dungeon end-of-pack bosses. */
+  boss?: boolean;
+}
+
+export type EnemyKind =
+  | "beast"
+  | "humanoid"
+  | "elemental"
+  | "undead"
+  | "construct"
+  | "aberration"
+  | "dragonkin";
+
 export interface StageEnemy {
-  heroId: string;
+  enemyId: string;
   level: number;
   /** Tuned GS so on-band/undergeared parties feel pressure. */
   gearScore?: number;
@@ -430,7 +462,10 @@ export type BattleSide = "player" | "enemy";
 export interface BattleUnit {
   uid: string;
   side: BattleSide;
+  /** Player roster hero id; empty string for enemy units. */
   heroId: string;
+  /** Enemy content id when side is enemy. */
+  enemyId?: string;
   instanceId?: string;
   name: string;
   essence: Essence;
@@ -450,6 +485,8 @@ export interface BattleUnit {
   alive: boolean;
   accent: string;
   glyph: string;
+  /** Resolved portrait path (hero or enemy art key). */
+  portrait?: string;
 }
 
 export type BattleEvent =

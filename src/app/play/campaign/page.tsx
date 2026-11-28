@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useGame } from "@/components/GameProvider";
+import { ENEMIES_BY_HOME, ENEMY_BY_ID } from "@/content/enemies";
 import { MATERIAL_BY_ID } from "@/content/materials";
 import {
   CAMPAIGN_STAGE_COUNT,
@@ -310,6 +311,11 @@ function GrindRow({
   const outOfBand =
     partyLevel < levelMin - 2 || partyLevel > levelMax + 4;
   const primaryMat = MATERIAL_BY_ID[spot.farmMaterials[0]?.materialId ?? ""];
+  const wildlife = (ENEMIES_BY_HOME[spot.regionId] ?? [])
+    .filter((e) => !e.boss)
+    .slice(0, 3)
+    .map((e) => e.name)
+    .join(", ");
   return (
     <div className="stage-row grind-row">
       <div>
@@ -321,6 +327,13 @@ function GrindRow({
           {primaryMat ? ` · ${primaryMat.name}` : ""}
           {outOfBand ? (
             <> · Level band {levelMin}–{levelMax} recommended</>
+          ) : null}
+          {wildlife ? (
+            <>
+              <br />
+              Wildlife · {wildlife}
+              {(ENEMIES_BY_HOME[spot.regionId]?.length ?? 0) > 3 ? "…" : ""}
+            </>
           ) : null}
         </div>
       </div>
@@ -486,6 +499,12 @@ function QuestSheet({
             Enemy Lv {enemyLv} · kill bounty ~{bounty}g
             {primaryMat ? ` · chance at ${primaryMat.name}` : ""}
             {stage.difficulty === "hard" ? " · Hard pack" : ""}
+          </p>
+          <p className="muted" style={{ fontSize: "0.85rem", marginBottom: 0 }}>
+            Foes ·{" "}
+            {stage.enemies
+              .map((e) => ENEMY_BY_ID[e.enemyId]?.name ?? e.enemyId)
+              .join(", ")}
           </p>
           <p className="muted" style={{ fontSize: "0.85rem" }}>
             One-time only — completing marks this quest done forever.
