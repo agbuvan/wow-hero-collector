@@ -84,7 +84,7 @@ export function createNewProgress(now = Date.now()): PlayerProgress {
 
   return {
     version: SAVE_VERSION,
-    gold: 200,
+    gold: 80,
     shards: 5,
     stamina: STAMINA_MAX,
     staminaUpdatedAt: now,
@@ -96,6 +96,14 @@ export function createNewProgress(now = Date.now()): PlayerProgress {
     summonPity: 0,
     createdAt: now,
   };
+}
+
+/** Split total XP across survivors without dropping remainder to zero. */
+function splitXp(total: number, count: number): number[] {
+  if (count <= 0 || total <= 0) return [];
+  const base = Math.floor(total / count);
+  const rem = total % count;
+  return Array.from({ length: count }, (_, i) => base + (i < rem ? 1 : 0));
 }
 
 /** Soft gold from defeated foes on a stage. */
@@ -206,10 +214,14 @@ export function applyBattleVictory(
   };
 
   if (xp > 0 && survivingInstanceIds.length) {
-    const xpEach = Math.floor(xp / survivingInstanceIds.length);
-    next.heroes = next.heroes.map((h) =>
-      survivingInstanceIds.includes(h.instanceId) ? applyXp(h, xpEach) : h,
+    const shares = splitXp(xp, survivingInstanceIds.length);
+    const xpById = new Map(
+      survivingInstanceIds.map((id, i) => [id, shares[i] ?? 0]),
     );
+    next.heroes = next.heroes.map((h) => {
+      const gain = xpById.get(h.instanceId) ?? 0;
+      return gain > 0 ? applyXp(h, gain) : h;
+    });
   }
 
   const rng = createRng(

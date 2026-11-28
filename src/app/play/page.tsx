@@ -57,9 +57,9 @@ export default function BastionPage() {
         <div className="panel">
           <h2>Zone board</h2>
           <p>
-            Campaigns are forever leveling zones. First clear pays the quest
-            purse; every farm run pays bounty gold, farm XP, gear chance, and
-            area crafting mats.
+            Campaigns are forever leveling zones. First clear pays a slim quest
+            purse; every farm run pays sparse bounty gold, farm XP, gear chance,
+            and area crafting mats. Expect a long grind to 80.
           </p>
           <div className="hub-stat-row">
             <span>

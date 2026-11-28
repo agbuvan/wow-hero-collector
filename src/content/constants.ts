@@ -19,14 +19,25 @@ export const STARTER_HERO_IDS = [
 export const SUMMON_COST = 1;
 
 /** Soft gold from defeating foes (quests still grant the stage clear purse). */
-export const KILL_GOLD_BASE = 6;
-export const KILL_GOLD_PER_LEVEL = 10;
+export const KILL_GOLD_BASE = 2;
+export const KILL_GOLD_PER_LEVEL = 2;
 
-/** XP to next level ≈ BASE + PER_LEVEL·L + QUAD·L² (gentle climb to 80). */
-export const LEVEL_XP_BASE = 35;
-export const LEVEL_XP_PER_LEVEL = 18;
-export const LEVEL_XP_QUAD = 0.35;
+/**
+ * XP to next level ≈ BASE + PER_LEVEL·L + QUAD·L².
+ * Tuned for a long grind to 80 (~1M XP total; late levels dominate).
+ */
+export const LEVEL_XP_BASE = 80;
+export const LEVEL_XP_PER_LEVEL = 40;
+export const LEVEL_XP_QUAD = 5.5;
 export const MAX_HERO_LEVEL = 80;
+
+/**
+ * Applied when baking zone stage rewards from design seeds.
+ * Keeps clear purses and forever-farm XP sparse vs the steep curve.
+ */
+export const CLEAR_GOLD_SCALE = 0.4;
+export const CLEAR_XP_SCALE = 0.28;
+export const FARM_XP_SCALE = 0.32;
 
 /** Chance each survivor drops a gear item on victory */
 export const VICTORY_ITEM_DROP_CHANCE = 0.4;
