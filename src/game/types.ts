@@ -224,11 +224,6 @@ export interface StageProgress {
   cleared: boolean;
 }
 
-export interface IdleChestState {
-  lastClaimAt: number;
-  lastAccrualAt: number;
-}
-
 export interface PlayerProgress {
   version: number;
   gold: number;
@@ -239,9 +234,21 @@ export interface PlayerProgress {
   inventory: OwnedItem[];
   team: TeamSlot[];
   stages: Record<string, StageProgress>;
-  idle: IdleChestState;
   summonPity: number;
   createdAt: number;
+}
+
+/** Breakdown of soft currency / XP from a campaign victory. */
+export interface VictoryRewardSummary {
+  questClear: boolean;
+  questGold: number;
+  questXp: number;
+  questShards: number;
+  killGold: number;
+  gold: number;
+  xp: number;
+  shards: number;
+  lootCount: number;
 }
 
 export type BattleSide = "player" | "enemy";

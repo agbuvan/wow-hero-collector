@@ -2,12 +2,14 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { IdleChest } from "@/components/IdleChest";
 import { useGame } from "@/components/GameProvider";
-import { GAME_TITLE } from "@/content/constants";
+import { CAMPAIGN_STAGE_COUNT, GAME_TITLE } from "@/content/constants";
+import { STAGES } from "@/content/stages";
 
 export default function BastionPage() {
   const { progress, reset, canBattle } = useGame();
+  const cleared = Object.values(progress.stages).filter((s) => s.cleared).length;
+  const nextQuest = STAGES.find((s) => !progress.stages[s.id]?.cleared) ?? null;
 
   return (
     <div>
@@ -26,15 +28,45 @@ export default function BastionPage() {
             {GAME_TITLE}
           </h1>
           <p className="page-lead" style={{ marginBottom: 0 }}>
-            Your stronghold. Claim idle rewards, summon heroes, set a five-hero
-            formation, and push the ten-stage campaign.
+            Your stronghold. Summon champions, set a five-hero formation, and
+            clear campaign quests for gold, loot, and XP — earned in the field,
+            not while idle.
           </p>
         </div>
       </div>
 
       <div className="hub-grid">
         <div className="panel">
-          <IdleChest />
+          <h2>Quest board</h2>
+          <p>
+            Each campaign stage is a quest. First clear pays the purse (gold,
+            XP, shards). Every victory also pays bounty gold for foes slain,
+            plus a chance at relic loot.
+          </p>
+          <div className="hub-stat-row">
+            <span>
+              {cleared}/{CAMPAIGN_STAGE_COUNT} quests cleared
+            </span>
+            <span>{progress.gold} gold</span>
+            <span>{progress.shards} shards</span>
+          </div>
+          {nextQuest ? (
+            <p className="muted" style={{ marginTop: 0 }}>
+              Next quest:{" "}
+              <strong>
+                {nextQuest.index}. {nextQuest.name}
+              </strong>{" "}
+              · clear purse +{nextQuest.rewards.gold}g / +{nextQuest.rewards.xp}{" "}
+              XP
+            </p>
+          ) : (
+            <p className="muted" style={{ marginTop: 0 }}>
+              Campaign complete — replay stages for bounty gold and loot.
+            </p>
+          )}
+          <Link href="/play/campaign" className="lof-btn primary">
+            Open campaign
+          </Link>
         </div>
         <div className="panel">
           <h2>Venture forth</h2>
@@ -52,8 +84,10 @@ export default function BastionPage() {
               </span>
             </Link>
             <Link href="/play/campaign" className="hub-link">
-              <strong>Campaign</strong>
-              <span>10 stages · Ashen Marches to Mistshore</span>
+              <strong>Campaign Quests</strong>
+              <span>
+                {cleared}/{CAMPAIGN_STAGE_COUNT} cleared · one-time purses
+              </span>
             </Link>
             <Link href="/play/roster" className="hub-link">
               <strong>Roster</strong>

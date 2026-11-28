@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useGame } from "@/components/GameProvider";
 import { STAGES, REGIONS } from "@/content/stages";
-import { isStageUnlocked } from "@/game/progress";
+import { isStageUnlocked, killGoldForStage } from "@/game/progress";
 import { CAMPAIGN_STAGE_COUNT } from "@/content/constants";
 
 export default function CampaignPage() {
@@ -12,11 +12,12 @@ export default function CampaignPage() {
 
   return (
     <div>
-      <p className="eyebrow">Campaign</p>
+      <p className="eyebrow">Campaign quests</p>
       <h1 className="page-title">Ashen Marches → Mistshore</h1>
       <p className="page-lead">
-        Ten stages of original fantasy conquest. {cleared}/{CAMPAIGN_STAGE_COUNT}{" "}
-        cleared. Full auto with tap-to-skill when you want the spotlight.
+        Ten quests of original fantasy conquest. {cleared}/{CAMPAIGN_STAGE_COUNT}{" "}
+        cleared. First clear pays the quest purse (gold, XP, shards). Slay foes
+        for bounty gold every run — loot drops on victory.
       </p>
 
       {!canBattle && (
@@ -40,6 +41,8 @@ export default function CampaignPage() {
                 const unlocked = isStageUnlocked(progress, stage.id);
                 const st = progress.stages[stage.id];
                 const stars = st?.stars ?? 0;
+                const done = !!st?.cleared;
+                const bounty = killGoldForStage(stage.id);
                 return (
                   <div
                     key={stage.id}
@@ -47,10 +50,26 @@ export default function CampaignPage() {
                   >
                     <div>
                       <strong>
-                        {stage.index}. {stage.name}
+                        Quest {stage.index}. {stage.name}
                       </strong>
                       <div className="muted" style={{ fontSize: "0.85rem" }}>
-                        Stamina {stage.staminaCost} · +{stage.rewards.gold} gold
+                        Stamina {stage.staminaCost}
+                        {done ? (
+                          <>
+                            {" "}
+                            · Cleared · bounty ~{bounty}g
+                          </>
+                        ) : (
+                          <>
+                            {" "}
+                            · Clear purse +{stage.rewards.gold}g / +
+                            {stage.rewards.xp} XP
+                            {stage.rewards.shards
+                              ? ` / +${stage.rewards.shards} shards`
+                              : ""}{" "}
+                            · bounty ~{bounty}g
+                          </>
+                        )}
                         {stars > 0 && (
                           <span className="stars">
                             {" "}
@@ -65,7 +84,7 @@ export default function CampaignPage() {
                         href={`/play/battle/${stage.id}`}
                         className="lof-btn compact"
                       >
-                        Fight
+                        {done ? "Replay" : "Accept"}
                       </Link>
                     ) : (
                       <span className="muted">Locked</span>
