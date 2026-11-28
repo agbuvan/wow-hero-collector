@@ -10,7 +10,25 @@ export type GearTier = "uncommon" | "rare" | "epic" | "legendary";
 export type Role = "tank" | "damage" | "support";
 export type Row = "front" | "back";
 export type Difficulty = "normal" | "hard";
-export type EquipSlot = "weapon" | "armor" | "accessory";
+
+/** Character-pane slots (WoW-style paper doll). */
+export type EquipSlot =
+  | "head"
+  | "neck"
+  | "shoulders"
+  | "back"
+  | "chest"
+  | "wrists"
+  | "hands"
+  | "waist"
+  | "legs"
+  | "feet"
+  | "finger1"
+  | "finger2"
+  | "trinket1"
+  | "trinket2"
+  | "mainHand"
+  | "offHand";
 
 export interface SkillDef {
   id: string;
@@ -84,11 +102,7 @@ export interface StageDef {
   rewards: { gold: number; xp: number; shards?: number };
 }
 
-export interface HeroEquipment {
-  weapon: string | null;
-  armor: string | null;
-  accessory: string | null;
-}
+export type HeroEquipment = Record<EquipSlot, string | null>;
 
 export interface OwnedHero {
   instanceId: string;

@@ -36,11 +36,11 @@ function pickKit(
   salt: number,
 ): { items: OwnedItem[]; equipped: OwnedHero["equipped"] } {
   const kit = KIT_BANDS[band];
-  const slots: EquipSlot[] = ["weapon", "armor", "accessory"];
+  const slots = Object.keys(kit) as EquipSlot[];
   const items: OwnedItem[] = [];
   const equipped = emptyEquipment();
   slots.forEach((slot, i) => {
-    const pool = kit[slot];
+    const pool = kit[slot as keyof typeof kit] as readonly string[];
     const itemId = rng.pick([...pool]);
     const instanceId = newItemInstanceId(itemId, salt + i + 1);
     items.push({ instanceId, itemId });

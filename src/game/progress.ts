@@ -7,12 +7,18 @@ import {
   TEAM_SIZE,
   VICTORY_ITEM_DROP_CHANCE,
 } from "@/content/constants";
-import { ITEM_BY_ID, ITEMS, STARTER_ITEM_IDS } from "@/content/items";
+import {
+  ITEM_BY_ID,
+  ITEMS,
+  STARTER_EQUIP_SLOTS,
+  STARTER_ITEM_IDS,
+} from "@/content/items";
 import { STAGE_BY_ID, STAGES } from "@/content/stages";
 import {
   MAX_HERO_STARS,
   emptyEquipment,
   equippedItemIds,
+  itemFitsSlot,
   newItemInstanceId,
 } from "./gear";
 import type {
@@ -36,9 +42,9 @@ function makeStarterKit(
     itemId,
   }));
   const equipped = emptyEquipment();
-  equipped.weapon = items[0]!.instanceId;
-  equipped.armor = items[1]!.instanceId;
-  equipped.accessory = items[2]!.instanceId;
+  STARTER_EQUIP_SLOTS.forEach((slot, j) => {
+    equipped[slot] = items[j]!.instanceId;
+  });
   return {
     items,
     hero: {
@@ -229,7 +235,9 @@ export function equipItem(
     const item = progress.inventory.find((i) => i.instanceId === itemInstanceId);
     if (!item) return { error: "Item not in inventory" };
     const def = ITEM_BY_ID[item.itemId];
-    if (!def || def.slot !== slot) return { error: "Wrong slot for item" };
+    if (!def || !itemFitsSlot(def.slot, slot)) {
+      return { error: "Wrong slot for item" };
+    }
 
     const used = equippedItemIds(progress.heroes);
     if (

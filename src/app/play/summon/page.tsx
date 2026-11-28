@@ -114,8 +114,8 @@ export default function SummonPage() {
               <div className="pity-fill" style={{ width: `${pityPct}%` }} />
             </div>
             <p className="muted" style={{ margin: 0, fontSize: "0.8rem" }}>
-              Soft pity toward an Epic-power starting weapon/armor/accessory
-              set — not a “rarer” hero identity.
+              Soft pity toward an Epic-power starting relic kit — not a
+              “rarer” hero identity.
             </p>
           </div>
         </aside>
