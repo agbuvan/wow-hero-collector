@@ -1771,3 +1771,116 @@ input {
     align-items: flex-start;
   }
 }
+
+/* —— Skill tree —— */
+.char-skill-tree {
+  margin-top: 1.1rem;
+  padding: 1rem 1rem 1.15rem;
+}
+
+.skill-tree-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.75rem 1.25rem;
+  margin-bottom: 0.85rem;
+}
+
+.skill-tree-title {
+  font-family: var(--font-display), Georgia, serif;
+  font-size: 1.25rem;
+  margin: 0.15rem 0 0.35rem;
+  color: var(--hoh-gold);
+  letter-spacing: 0.04em;
+}
+
+.skill-tree-lead {
+  margin: 0;
+  max-width: 42rem;
+  font-size: 0.88rem;
+}
+
+.skill-points-pill {
+  display: grid;
+  gap: 0.15rem;
+  align-content: start;
+  padding: 0.55rem 0.75rem;
+  border: 1px solid rgba(212, 168, 75, 0.35);
+  background: rgba(8, 11, 18, 0.85);
+  min-width: 140px;
+}
+
+.skill-tree-tiers {
+  display: grid;
+  gap: 0.85rem;
+}
+
+.skill-tree-tier-label {
+  margin: 0 0 0.4rem;
+  font-family: var(--font-display), Georgia, serif;
+  font-size: 0.72rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--hoh-gold-soft);
+}
+
+.skill-tree-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 0.55rem;
+}
+
+.skill-node {
+  display: grid;
+  gap: 0.35rem;
+  padding: 0.65rem 0.7rem;
+  border: 1px solid rgba(212, 168, 75, 0.22);
+  background: rgba(5, 7, 12, 0.72);
+}
+
+.skill-node.available {
+  border-color: rgba(212, 168, 75, 0.55);
+  box-shadow: inset 0 0 0 1px rgba(212, 168, 75, 0.15);
+}
+
+.skill-node.unlocked {
+  border-color: rgba(122, 212, 198, 0.55);
+  background: rgba(12, 28, 26, 0.55);
+}
+
+.skill-node-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  align-items: baseline;
+}
+
+.skill-node-cost {
+  font-size: 0.72rem;
+  color: var(--hoh-gold);
+  font-variant-numeric: tabular-nums;
+}
+
+.skill-node-blurb {
+  margin: 0;
+  font-size: 0.85rem;
+}
+
+.skill-node-desc,
+.skill-node-req {
+  margin: 0;
+  font-size: 0.75rem;
+}
+
+.skill-node-status {
+  font-family: var(--font-display), Georgia, serif;
+  font-size: 0.68rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #7ad4c6;
+}
+
+.skill-node .lof-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}

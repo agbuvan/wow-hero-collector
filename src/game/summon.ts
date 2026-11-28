@@ -71,6 +71,7 @@ export function summonHero(
     stars: 1,
     xp: 0,
     equipped,
+    unlockedNodes: [],
   };
   const gearScore = items.reduce((sum, it) => {
     const d = ITEM_BY_ID[it.itemId];

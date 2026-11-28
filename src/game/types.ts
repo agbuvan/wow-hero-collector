@@ -42,6 +42,26 @@ export interface SkillDef {
   effect?: "heal" | "shield" | "burn" | "slow" | "empower";
 }
 
+export interface SkillTreeNodeDef {
+  id: string;
+  /** Ability granted when unlocked (must exist in SKILLS). */
+  skillId: string;
+  name: string;
+  blurb: string;
+  /** Skill points required to unlock this node. */
+  cost: number;
+  /** Other node ids that must already be unlocked. */
+  requires: string[];
+  tier: 1 | 2 | 3;
+  column: number;
+}
+
+export interface SkillTreeDef {
+  heroId: string;
+  title: string;
+  nodes: SkillTreeNodeDef[];
+}
+
 export interface HeroDef {
   id: string;
   name: string;
@@ -113,6 +133,8 @@ export interface OwnedHero {
   xp: number;
   /** Equipped owned-item instance ids per slot. */
   equipped: HeroEquipment;
+  /** Unlocked skill-tree node ids (grants extra battle abilities). */
+  unlockedNodes: string[];
 }
 
 export interface TeamSlot {
