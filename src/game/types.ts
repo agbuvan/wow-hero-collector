@@ -337,7 +337,7 @@ export interface DungeonDef {
   recommendedLevel: number;
   /** Recommended total party gear score (sum of equipped GS). */
   recommendedGearScore: number;
-  /** Soft unlock — earlier dungeon must have ≥1 clear (optional). */
+  /** Soft advisory — earlier dungeon clear recommended (never a hard lock). */
   requiresDungeonId?: string;
   enemies: StageEnemy[];
   /** Scarce first-clear purse. */

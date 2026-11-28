@@ -22,9 +22,10 @@ export default function DungeonsPage() {
       <p className="eyebrow">Relic instances</p>
       <h1 className="page-title">Dungeons</h1>
       <p className="page-lead">
-        Harder than outdoor quests. Enter when your party level and gear score
-        are ready — no stamina. Rare BiS pieces drop low so repeats are worth
-        it. Party Lv {partyLevel} · GS {partyGs}.
+        Harder than outdoor quests. Enter anytime — no stamina, no level or GS
+        lock. Soft recommendations warn you; undergeared parties will struggle.
+        Rare BiS pieces drop low so repeats are worth it. Party Lv {partyLevel}{" "}
+        · GS {partyGs}.
       </p>
 
       <p className="muted panel" style={{ marginBottom: "1rem" }}>
@@ -43,8 +44,7 @@ export default function DungeonsPage() {
       <div className="stage-list">
         {DUNGEONS.map((dungeon) => {
           const readiness = dungeonReadiness(progress, dungeon.id);
-          const gate = canEnterDungeon(progress, dungeon.id);
-          const canFight = canBattle && gate.ok;
+          const canFight = canBattle && canEnterDungeon(progress, dungeon.id).ok;
           const bis = dungeon.loot.find((l) => l.band === "bis");
           const bisName = bis ? ITEM_BY_ID[bis.itemId]?.name : null;
           const stars = "★".repeat(
@@ -52,16 +52,13 @@ export default function DungeonsPage() {
           );
 
           return (
-            <section
-              key={dungeon.id}
-              className={`panel zone-panel ${readiness.unlocked ? "" : "zone-locked"}`}
-            >
+            <section key={dungeon.id} className="panel zone-panel">
               <div className="zone-header">
                 <div>
                   <p className="eyebrow" style={{ marginBottom: "0.2rem" }}>
                     {dungeon.wing} · Lv {dungeon.recommendedLevel}+ · GS{" "}
                     {dungeon.recommendedGearScore}+
-                    {readiness.ready ? " · ready" : ""}
+                    {readiness.ready ? " · ready" : " · risky"}
                   </p>
                   <h2 style={{ marginBottom: "0.25rem" }}>{dungeon.name}</h2>
                   <p className="muted" style={{ margin: 0 }}>
@@ -121,7 +118,7 @@ export default function DungeonsPage() {
                   </Link>
                 ) : (
                   <button type="button" className="lof-btn compact" disabled>
-                    {gate.ok ? "Need team" : "Locked"}
+                    Need team
                   </button>
                 )}
               </div>
