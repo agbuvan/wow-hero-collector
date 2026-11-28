@@ -26,7 +26,9 @@ type GameContextValue = {
   ready: boolean;
   progress: PlayerProgress;
   setProgress: (updater: (p: PlayerProgress) => PlayerProgress) => void;
-  summon: () => { hero: OwnedHero; rarity: string } | { error: string };
+  summon: () =>
+    | { hero: OwnedHero; gearTier: string }
+    | { error: string };
   setTeamSlot: (index: number, instanceId: string | null) => void;
   swapTeamSlots: (a: number, b: number) => void;
   spendStaminaForStage: (cost: number) => boolean;
@@ -94,7 +96,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
         summonPity: result.nextPity,
       };
     });
-    return { hero: result.hero, rarity: result.rarity };
+    return { hero: result.hero, gearTier: result.gearTier };
   }, [progress]);
 
   const setTeamSlot = useCallback((index: number, instanceId: string | null) => {

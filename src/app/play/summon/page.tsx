@@ -4,15 +4,16 @@ import { useState } from "react";
 import Image from "next/image";
 import { HeroTile } from "@/components/HeroTile";
 import { useGame } from "@/components/GameProvider";
-import { EPIC_PITY, SUMMON_COST } from "@/content/constants";
+import { SUMMON_COST } from "@/content/constants";
 import { FEATURED_HERO_ID, HERO_BY_ID } from "@/content/heroes";
-import type { OwnedHero, Rarity } from "@/game/types";
+import { EPIC_GEAR_PITY, GEAR_TIER_LABEL } from "@/game/gear";
+import type { GearTier, OwnedHero } from "@/game/types";
 
 export default function SummonPage() {
   const { progress, summon } = useGame();
   const [last, setLast] = useState<{
     hero: OwnedHero;
-    rarity: Rarity;
+    gearTier: GearTier;
   } | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -25,21 +26,22 @@ export default function SummonPage() {
     }
     setLast({
       hero: result.hero,
-      rarity: result.rarity as Rarity,
+      gearTier: result.gearTier as GearTier,
     });
   }
 
   const def = last ? HERO_BY_ID[last.hero.heroId] : null;
   const featured = HERO_BY_ID[FEATURED_HERO_ID];
-  const pityPct = Math.min(100, (progress.summonPity / EPIC_PITY) * 100);
+  const pityPct = Math.min(100, (progress.summonPity / EPIC_GEAR_PITY) * 100);
 
   return (
     <div>
       <p className="eyebrow">Summon Gate</p>
       <h1 className="page-title">Call a legend</h1>
       <p className="page-lead">
-        Spend {SUMMON_COST} shard{SUMMON_COST === 1 ? "" : "s"} to summon.
-        Soft pity toward epic every {EPIC_PITY} pulls. Free — no paywall.
+        Spend {SUMMON_COST} shard{SUMMON_COST === 1 ? "" : "s"} to summon a
+        champion. Heroes are unique by identity and abilities — Epic and
+        Legendary come from starting gear score. Free — no paywall.
       </p>
 
       <div className="summon-layout">
@@ -63,14 +65,17 @@ export default function SummonPage() {
             >
               Summon
               <small>
-                {SUMMON_COST} shard · guaranteed rarity climb
+                {SUMMON_COST} shard · gear score varies
               </small>
             </button>
-            <p className="summon-guarantee">★ Soft pity toward epic ★</p>
+            <p className="summon-guarantee">★ Soft pity toward Epic gear ★</p>
             {error && <p className="error">{error}</p>}
             {last && def && (
               <div className="summon-reveal">
-                <p className="eyebrow">{last.rarity}</p>
+                <p className="eyebrow">
+                  {GEAR_TIER_LABEL[last.gearTier]} gear · GS{" "}
+                  {last.hero.gearScore}
+                </p>
                 <HeroTile owned={last.hero} />
               </div>
             )}
@@ -91,7 +96,7 @@ export default function SummonPage() {
               </div>
               <h2 className="featured-name">{featured.name}</h2>
               <p className="muted" style={{ margin: 0, fontSize: "0.85rem" }}>
-                {featured.title} · {featured.className} · {featured.rarity}
+                {featured.title} · {featured.className} · {featured.role}
               </p>
               {featured.quote && (
                 <p className="hero-quote" style={{ margin: 0 }}>
@@ -102,15 +107,16 @@ export default function SummonPage() {
           )}
 
           <div className="pity-panel">
-            <p className="eyebrow">Legendary path</p>
+            <p className="eyebrow">Epic gear path</p>
             <strong>
-              {progress.summonPity} / {EPIC_PITY}
+              {progress.summonPity} / {EPIC_GEAR_PITY}
             </strong>
             <div className="pity-bar" aria-hidden>
               <div className="pity-fill" style={{ width: `${pityPct}%` }} />
             </div>
             <p className="muted" style={{ margin: 0, fontSize: "0.8rem" }}>
-              Epic guarantee after {EPIC_PITY} summons without one.
+              Soft pity toward Epic-tier starting gear after {EPIC_GEAR_PITY}{" "}
+              summons without one — not a rarer hero.
             </p>
           </div>
         </aside>

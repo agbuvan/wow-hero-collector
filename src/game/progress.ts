@@ -5,8 +5,10 @@ import {
   STAMINA_REGEN_MS,
   STARTER_HERO_IDS,
   TEAM_SIZE,
+  VICTORY_GEAR_GAIN,
 } from "@/content/constants";
 import { STAGE_BY_ID, STAGES } from "@/content/stages";
+import { STARTER_GEAR_SCORE } from "./gear";
 import type {
   OwnedHero,
   PlayerProgress,
@@ -23,6 +25,7 @@ function makeStarterHero(heroId: string, i: number): OwnedHero {
     level: 1,
     rank: 1,
     xp: 0,
+    gearScore: STARTER_GEAR_SCORE,
   };
 }
 
@@ -115,9 +118,14 @@ export function applyBattleVictory(
   };
 
   const xpEach = Math.floor(stage.rewards.xp / Math.max(1, survivingInstanceIds.length));
-  next.heroes = next.heroes.map((h) =>
-    survivingInstanceIds.includes(h.instanceId) ? applyXp(h, xpEach) : h,
-  );
+  next.heroes = next.heroes.map((h) => {
+    if (!survivingInstanceIds.includes(h.instanceId)) return h;
+    const leveled = applyXp(h, xpEach);
+    return {
+      ...leveled,
+      gearScore: leveled.gearScore + VICTORY_GEAR_GAIN,
+    };
+  });
   return next;
 }
 

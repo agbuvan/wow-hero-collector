@@ -3,19 +3,13 @@
 import Image from "next/image";
 import { HERO_BY_ID } from "@/content/heroes";
 import { FACTION_BY_ID } from "@/content/factions";
-import type { OwnedHero, Rarity } from "@/game/types";
-
-const RARITY_CLASS: Record<Rarity, string> = {
-  common: "rarity-common",
-  rare: "rarity-rare",
-  epic: "rarity-epic",
-};
-
-const RARITY_STARS: Record<Rarity, number> = {
-  common: 3,
-  rare: 4,
-  epic: 5,
-};
+import {
+  GEAR_TIER_LABEL,
+  gearTierClass,
+  starsFromGearScore,
+  tierFromGearScore,
+} from "@/game/gear";
+import type { OwnedHero } from "@/game/types";
 
 function Portrait({
   src,
@@ -59,7 +53,9 @@ export function HeroTile({
   if (!def) return null;
   const faction = FACTION_BY_ID[def.factionId];
   const Tag = onClick ? "button" : "div";
-  const stars = RARITY_STARS[def.rarity];
+  const gearScore = owned.gearScore ?? 0;
+  const tier = tierFromGearScore(gearScore);
+  const stars = starsFromGearScore(gearScore);
 
   return (
     <Tag
@@ -67,7 +63,7 @@ export function HeroTile({
       onClick={onClick}
       className={[
         "hero-tile",
-        RARITY_CLASS[def.rarity],
+        gearTierClass(tier),
         selected ? "selected" : "",
         compact ? "compact" : "",
         onClick ? "interactive" : "",
@@ -90,12 +86,23 @@ export function HeroTile({
             <div className="hero-sub">
               Lv {owned.level} · {def.role} · {faction?.name}
             </div>
-            <div className="hero-stars" aria-label={`${stars} star rarity`}>
+            <div className="hero-gear">
+              <span className="hero-gear-badge">{GEAR_TIER_LABEL[tier]}</span>
+              <span className="hero-gear-score">GS {gearScore}</span>
+            </div>
+            <div
+              className="hero-stars"
+              aria-label={`${stars} star gear tier`}
+            >
               {"★".repeat(stars)}
             </div>
           </>
         )}
-        {compact && <div className="hero-sub">Lv {owned.level}</div>}
+        {compact && (
+          <div className="hero-sub">
+            Lv {owned.level} · GS {gearScore}
+          </div>
+        )}
       </div>
     </Tag>
   );
@@ -105,16 +112,19 @@ export function HeroPortrait({
   heroId,
   level,
   label,
+  gearScore = 0,
 }: {
   heroId: string;
   level?: number;
   label?: string;
+  gearScore?: number;
 }) {
   const def = HERO_BY_ID[heroId];
   if (!def) return null;
+  const tier = tierFromGearScore(gearScore);
   return (
     <div
-      className={`hero-tile compact ${RARITY_CLASS[def.rarity]}`}
+      className={`hero-tile compact ${gearTierClass(tier)}`}
       style={{ "--hero-accent": def.accent } as React.CSSProperties}
     >
       <div className="hero-portrait">
@@ -123,7 +133,11 @@ export function HeroPortrait({
       </div>
       <div className="hero-meta">
         <div className="hero-name">{label ?? def.name}</div>
-        {level != null && <div className="hero-sub">Lv {level}</div>}
+        {level != null && (
+          <div className="hero-sub">
+            Lv {level} · GS {gearScore}
+          </div>
+        )}
       </div>
     </div>
   );

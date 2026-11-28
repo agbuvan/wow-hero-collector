@@ -1,39 +1,56 @@
 import { HEROES } from "@/content/heroes";
-import { EPIC_PITY, SUMMON_RATES } from "@/content/constants";
-import type { OwnedHero, Rarity } from "./types";
+import {
+  EPIC_GEAR_PITY,
+  SUMMON_GEAR_BANDS,
+  tierFromGearScore,
+} from "./gear";
+import type { GearTier, OwnedHero } from "./types";
 import { createRng, hashSeed } from "./rng";
 
 function newInstanceId(heroId: string, salt: number): string {
   return `${heroId}-${salt.toString(36)}`;
 }
 
-export function rollRarity(rng: ReturnType<typeof createRng>, pity: number): Rarity {
-  if (pity >= EPIC_PITY - 1) return "epic";
+/** Roll starting gear score (pity climbs toward Epic-tier kit, not a rarer hero). */
+export function rollStartingGearScore(
+  rng: ReturnType<typeof createRng>,
+  pity: number,
+): number {
+  if (pity >= EPIC_GEAR_PITY - 1) {
+    return 250 + Math.floor(rng.next() * 170);
+  }
   const r = rng.next();
-  if (r < SUMMON_RATES.epic) return "epic";
-  if (r < SUMMON_RATES.epic + SUMMON_RATES.rare) return "rare";
-  return "common";
+  let acc = 0;
+  for (const band of SUMMON_GEAR_BANDS) {
+    acc += band.weight;
+    if (r < acc) {
+      const span = band.max - band.min + 1;
+      return band.min + Math.floor(rng.next() * span);
+    }
+  }
+  return 40;
 }
 
 export function summonHero(
   pity: number,
   seedParts: (string | number)[],
-): { hero: OwnedHero; rarity: Rarity; nextPity: number } {
+): { hero: OwnedHero; gearTier: GearTier; nextPity: number } {
   const seed = hashSeed(...seedParts);
   const rng = createRng(seed);
-  const rarity = rollRarity(rng, pity);
-  const pool = HEROES.filter((h) => h.rarity === rarity);
-  const def = rng.pick(pool.length ? pool : HEROES);
+  const def = rng.pick(HEROES);
+  const gearScore = rollStartingGearScore(rng, pity);
+  const gearTier = tierFromGearScore(gearScore);
   const hero: OwnedHero = {
     instanceId: newInstanceId(def.id, seed),
     heroId: def.id,
     level: 1,
     rank: 1,
     xp: 0,
+    gearScore,
   };
   return {
     hero,
-    rarity,
-    nextPity: rarity === "epic" ? 0 : pity + 1,
+    gearTier,
+    nextPity: gearTier === "epic" || gearTier === "legendary" ? 0 : pity + 1,
   };
 }

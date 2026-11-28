@@ -5,7 +5,8 @@ export type FactionId =
   | "thornveil"
   | "iron-reliquary"
   | "astral-concord";
-export type Rarity = "common" | "rare" | "epic";
+/** Display tier derived from gear score — not an innate hero trait. */
+export type GearTier = "uncommon" | "rare" | "epic" | "legendary";
 export type Role = "tank" | "damage" | "support";
 export type Row = "front" | "back";
 export type Difficulty = "normal" | "hard";
@@ -30,7 +31,6 @@ export interface HeroDef {
   className: string;
   factionId: FactionId;
   essence: Essence;
-  rarity: Rarity;
   role: Role;
   baseHp: number;
   baseAtk: number;
@@ -76,6 +76,8 @@ export interface OwnedHero {
   level: number;
   rank: number;
   xp: number;
+  /** Equipment power; Epic/Legendary tiers are computed from this. */
+  gearScore: number;
 }
 
 export interface TeamSlot {
