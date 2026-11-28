@@ -663,10 +663,21 @@ function buildZoneQuests(zone: ZoneBlueprint): StageDef[] {
     const name = questName(zone, qi, usedNames);
     const farmTag = zone.farmTags[qi % zone.farmTags.length]!;
     const tough = qi === count - 1 || (qi + 1) % 12 === 0;
-    const enemyCount =
-      tough
-        ? 5
-        : 3 + (qi % 3 === 0 ? 1 : 0) + (level > zone.levelMin + 4 ? 1 : 0);
+    // Early forever band: keep packs small so fresh low-level parties clear.
+    // Extra foes unlock as zone level climbs (soft gate via density, not locks).
+    const earlyBand = level <= zone.levelMin + 3;
+    const midBand = level <= zone.levelMin + 7;
+    const enemyCount = tough
+      ? earlyBand
+        ? 3
+        : midBand
+          ? 4
+          : 5
+      : earlyBand
+        ? 3
+        : 3 +
+          (qi % 3 === 0 ? 1 : 0) +
+          (level > zone.levelMin + 4 ? 1 : 0);
     const clearGold = Math.round(lerp(zone.goldRange[0], zone.goldRange[1], t));
     const clearXp = Math.round(lerp(zone.xpRange[0], zone.xpRange[1], t));
     const clearShards =

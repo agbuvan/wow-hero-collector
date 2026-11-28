@@ -30,7 +30,7 @@ function e(
 
 /** Outdoor packs — classic forever zones. */
 export const ZONE_ENEMIES: EnemyDef[] = [
-  // —— Brindle Meadows ——
+  // —— Brindle Meadows (soft beginner bases — fresh parties clear early) ——
   e({
     id: "meadow-gnasher",
     name: "Meadow Gnasher",
@@ -38,10 +38,10 @@ export const ZONE_ENEMIES: EnemyDef[] = [
     kind: "beast",
     essence: "nature",
     role: "damage",
-    baseHp: 900,
-    baseAtk: 128,
-    baseDef: 68,
-    baseSpd: 118,
+    baseHp: 760,
+    baseAtk: 108,
+    baseDef: 62,
+    baseSpd: 116,
     skills: ["mob-strike", "fen-bite"],
     accent: "#6b8f3a",
     glyph: "MG",
@@ -53,10 +53,10 @@ export const ZONE_ENEMIES: EnemyDef[] = [
     kind: "beast",
     essence: "nature",
     role: "tank",
-    baseHp: 1320,
-    baseAtk: 92,
-    baseDef: 118,
-    baseSpd: 94,
+    baseHp: 1100,
+    baseAtk: 82,
+    baseDef: 105,
+    baseSpd: 92,
     skills: ["mob-strike", "tusk-charge"],
     accent: "#8a6a3c",
     glyph: "HB",
@@ -68,10 +68,10 @@ export const ZONE_ENEMIES: EnemyDef[] = [
     kind: "humanoid",
     essence: "neutral",
     role: "damage",
-    baseHp: 960,
-    baseAtk: 122,
-    baseDef: 72,
-    baseSpd: 112,
+    baseHp: 820,
+    baseAtk: 104,
+    baseDef: 66,
+    baseSpd: 110,
     skills: ["mob-strike", "cutpurse-slash"],
     accent: "#7a5c4a",
     glyph: "PB",
@@ -83,10 +83,10 @@ export const ZONE_ENEMIES: EnemyDef[] = [
     kind: "humanoid",
     essence: "neutral",
     role: "damage",
-    baseHp: 840,
-    baseAtk: 118,
-    baseDef: 64,
-    baseSpd: 124,
+    baseHp: 720,
+    baseAtk: 100,
+    baseDef: 58,
+    baseSpd: 122,
     skills: ["mob-strike", "cutpurse-slash"],
     accent: "#6a6a5a",
     glyph: "MR",
@@ -98,10 +98,10 @@ export const ZONE_ENEMIES: EnemyDef[] = [
     kind: "beast",
     essence: "nature",
     role: "damage",
-    baseHp: 780,
-    baseAtk: 134,
-    baseDef: 58,
-    baseSpd: 130,
+    baseHp: 660,
+    baseAtk: 114,
+    baseDef: 52,
+    baseSpd: 128,
     skills: ["mob-strike", "venom-spit"],
     accent: "#c4a832",
     glyph: "SW",
@@ -649,7 +649,7 @@ export const ZONE_ENEMIES: EnemyDef[] = [
 
 /** Instance packs — unique trash + boss per dungeon. */
 export const DUNGEON_ENEMIES: EnemyDef[] = [
-  // Willowdeep Crypt
+  // Willowdeep Crypt (first instance — approachable after early meadows)
   e({
     id: "crypt-rootling",
     name: "Crypt Rootling",
@@ -657,10 +657,10 @@ export const DUNGEON_ENEMIES: EnemyDef[] = [
     kind: "elemental",
     essence: "nature",
     role: "damage",
-    baseHp: 880,
-    baseAtk: 120,
-    baseDef: 70,
-    baseSpd: 110,
+    baseHp: 780,
+    baseAtk: 108,
+    baseDef: 64,
+    baseSpd: 108,
     skills: ["thorn-rend", "mob-strike"],
     accent: "#4a6a3a",
     glyph: "CR",
@@ -672,10 +672,10 @@ export const DUNGEON_ENEMIES: EnemyDef[] = [
     kind: "undead",
     essence: "neutral",
     role: "damage",
-    baseHp: 960,
-    baseAtk: 118,
-    baseDef: 82,
-    baseSpd: 100,
+    baseHp: 840,
+    baseAtk: 106,
+    baseDef: 74,
+    baseSpd: 98,
     skills: ["mob-strike", "oath-cleave"],
     accent: "#8a8a7a",
     glyph: "US",
@@ -687,10 +687,10 @@ export const DUNGEON_ENEMIES: EnemyDef[] = [
     kind: "beast",
     essence: "nature",
     role: "tank",
-    baseHp: 1280,
-    baseAtk: 96,
-    baseDef: 120,
-    baseSpd: 90,
+    baseHp: 1120,
+    baseAtk: 88,
+    baseDef: 108,
+    baseSpd: 88,
     skills: ["mob-strike", "fen-bite"],
     accent: "#5a4a2a",
     glyph: "TB",
@@ -702,10 +702,10 @@ export const DUNGEON_ENEMIES: EnemyDef[] = [
     kind: "undead",
     essence: "nature",
     role: "tank",
-    baseHp: 1700,
-    baseAtk: 130,
-    baseDef: 145,
-    baseSpd: 95,
+    baseHp: 1480,
+    baseAtk: 118,
+    baseDef: 128,
+    baseSpd: 94,
     skills: ["root-snare", "oath-cleave"],
     accent: "#3a5a40",
     glyph: "DS",
@@ -891,9 +891,9 @@ export const DUNGEON_ENEMIES: EnemyDef[] = [
     kind: "aberration",
     essence: "frost",
     role: "tank",
-    baseHp: 2050,
-    baseAtk: 148,
-    baseDef: 158,
+    baseHp: 1880,
+    baseAtk: 138,
+    baseDef: 148,
     baseSpd: 90,
     skills: ["brine-lash", "mist-bolt"],
     accent: "#1a5070",
@@ -954,10 +954,10 @@ export const DUNGEON_ENEMIES: EnemyDef[] = [
     kind: "elemental",
     essence: "nature",
     role: "tank",
-    baseHp: 2150,
-    baseAtk: 150,
-    baseDef: 162,
-    baseSpd: 94,
+    baseHp: 1900,
+    baseAtk: 138,
+    baseDef: 148,
+    baseSpd: 92,
     skills: ["root-snare", "thorn-rend"],
     accent: "#1a4a20",
     glyph: "BW",
@@ -1080,10 +1080,10 @@ export const DUNGEON_ENEMIES: EnemyDef[] = [
     kind: "undead",
     essence: "neutral",
     role: "tank",
-    baseHp: 2050,
-    baseAtk: 150,
-    baseDef: 158,
-    baseSpd: 100,
+    baseHp: 1880,
+    baseAtk: 140,
+    baseDef: 148,
+    baseSpd: 98,
     skills: ["oath-cleave", "relic-bolt"],
     accent: "#404850",
     glyph: "OL",
@@ -1143,10 +1143,10 @@ export const DUNGEON_ENEMIES: EnemyDef[] = [
     kind: "elemental",
     essence: "arcane",
     role: "tank",
-    baseHp: 2500,
-    baseAtk: 168,
-    baseDef: 178,
-    baseSpd: 104,
+    baseHp: 2200,
+    baseAtk: 152,
+    baseDef: 160,
+    baseSpd: 102,
     skills: ["starfall-lash", "void-needle"],
     accent: "#4a2890",
     glyph: "ES",
@@ -1179,9 +1179,51 @@ function poolFor(homeId: string): EnemyDef[] {
 }
 
 /**
- * Outdoor / quest packs. GS ≈ level×21 (below mid player kit L×32) so
- * on-band parties clear; undergeared (~55% GS @ L−3) soft-gates. Tough leads
- * run hotter. Soft gate only — no hard level lock.
+ * Outdoor enemy GS multiplier by content level.
+ * Fresh L1 starter kits (~GS 46 / hero, 3 champs) must clear early meadows;
+ * mid kit (~L×32) still wins on-band; undergeared soft-gates; late ramps so
+ * stronger parties keep a challenge. Soft gate only — no hard locks.
+ *
+ * Approx: L1≈8, L6≈11, L12≈15, L30≈20, L40≈22, L80≈26 (tough +4).
+ */
+export function outdoorEnemyGsMult(level: number, tough = false): number {
+  const t = Math.max(1, Math.min(80, level));
+  let base: number;
+  if (t <= 6) {
+    // True beginner band — forgiving for fresh 3-hero starters.
+    base = 8 + ((t - 1) * 3) / 5;
+  } else if (t <= 12) {
+    base = 11 + ((t - 6) * 4) / 6;
+  } else if (t <= 40) {
+    // Restore mid soft-gate pressure (near classic ~L×21–22).
+    base = 15 + ((t - 12) * 7) / 28;
+  } else {
+    base = 22 + ((t - 40) * 4) / 40;
+  }
+  return tough ? base + 4 : base;
+}
+
+/**
+ * Dungeon trash / boss GS multipliers.
+ * Early instances keep a gear soft-gate above the softened outdoor curve;
+ * mid/late stay near classic trash~21–23 / boss~29–31 so on-band clears.
+ */
+export function dungeonEnemyGsMult(
+  level: number,
+  isBoss: boolean,
+): number {
+  const outdoor = outdoorEnemyGsMult(level, false);
+  // Early outdoor is soft — instances need extra premium so undergeared walls.
+  const premium = level <= 12 ? 8.5 : level <= 30 ? 2 : 1.2;
+  const trashCap = level <= 45 ? 22.5 : 23.5;
+  const trash = Math.min(trashCap, outdoor + premium);
+  const boss = Math.min(trashCap + 8, trash + 7.5);
+  return isBoss ? boss : trash;
+}
+
+/**
+ * Outdoor / quest packs. GS follows {@link outdoorEnemyGsMult} so early is
+ * forgiving and later stays challenging. Soft gate only — no hard level lock.
  */
 export function packZoneFoes(
   regionId: string,
@@ -1190,20 +1232,23 @@ export function packZoneFoes(
   tough = false,
 ): StageEnemy[] {
   const pool = poolFor(regionId).filter((enemy) => !enemy.boss);
-  const n = Math.max(3, Math.min(5, count));
+  // Beginner packs stay small (3); 4–5 only after the early band or tough leads.
+  const maxPack = level <= 6 ? 3 : level <= 12 ? 4 : 5;
+  const n = Math.max(2, Math.min(maxPack, count));
   // Rotate start index by level so quests don't share identical packs.
   const start = ((level * 3) + (tough ? 1 : 0)) % pool.length;
   return Array.from({ length: n }, (_, i) => {
     const isLead = i === 0;
     const raw = level + (isLead && tough ? 1 : 0) - (i > 2 ? 1 : 0);
     const lvl = Math.max(1, Math.min(80, raw));
-    const gsMult = tough ? 25 : 21;
+    const gsMult = outdoorEnemyGsMult(lvl, tough);
+    const leadBonus = lvl <= 12 ? lvl : lvl * 2;
     const def = pool[(start + i) % pool.length]!;
     return {
       enemyId: def.id,
       level: lvl,
-      gearScore: Math.round(lvl * gsMult + (isLead ? lvl * 2 : 0)),
-      stars: tough && isLead ? 2 : 1,
+      gearScore: Math.round(lvl * gsMult + (isLead ? leadBonus : 0)),
+      stars: tough && isLead && lvl > 12 ? 2 : 1,
     };
   });
 }
@@ -1211,6 +1256,7 @@ export function packZoneFoes(
 /**
  * Dungeon packs — last slot is the home boss when available.
  * Instance GS sits above outdoor on-band packs, below overgeared player mid+.
+ * Early instances stay approachable; later bosses scale with content level.
  */
 export function packDungeonFoes(
   dungeonId: string,
@@ -1221,7 +1267,9 @@ export function packDungeonFoes(
   const pool = poolFor(dungeonId);
   const trash = pool.filter((enemy) => !enemy.boss);
   const boss = pool.find((enemy) => enemy.boss) ?? trash[trash.length - 1]!;
-  const n = Math.max(3, Math.min(5, count));
+  // First dungeon (low level) — 3 trash + boss max; later can fill out.
+  const maxPack = level <= 10 ? 4 : 5;
+  const n = Math.max(3, Math.min(maxPack, count));
   return Array.from({ length: n }, (_, i) => {
     const isBoss = i === n - 1;
     const foeLevel = Math.max(
@@ -1235,8 +1283,8 @@ export function packDungeonFoes(
     return {
       enemyId: def.id,
       level: foeLevel,
-      gearScore: Math.round(foeLevel * (isBoss ? 30 : 22)),
-      stars: isBoss ? 2 : 1,
+      gearScore: Math.round(foeLevel * dungeonEnemyGsMult(foeLevel, isBoss)),
+      stars: isBoss ? (foeLevel <= 12 ? 1 : 2) : 1,
     };
   });
 }

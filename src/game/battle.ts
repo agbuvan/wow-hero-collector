@@ -1,4 +1,4 @@
-import { ENEMY_BY_ID } from "@/content/enemies";
+import { ENEMY_BY_ID, outdoorEnemyGsMult } from "@/content/enemies";
 import { HERO_BY_ID } from "@/content/heroes";
 import { SKILL_BY_ID } from "@/content/skills";
 import { DUNGEON_BY_ID, isDungeonId } from "@/content/dungeons";
@@ -160,7 +160,9 @@ function makeEnemyUnit(opts: {
 }): BattleUnit {
   const def = ENEMY_BY_ID[opts.enemyId];
   if (!def) throw new Error(`Unknown enemy ${opts.enemyId}`);
-  const gearScore = opts.gearScore ?? Math.round(opts.level * 21);
+  const gearScore =
+    opts.gearScore ??
+    Math.round(opts.level * outdoorEnemyGsMult(opts.level, false));
   const stars = opts.stars ?? 1;
   const stats = scaleCombatStats(def, opts.level, gearScore, stars);
   const kit = attachSkills([...def.skills]);

@@ -16,7 +16,12 @@ import { battleTick, createBattle } from "./battle";
 import { emptyEquipment } from "./gear";
 import type { OwnedHero, TeamSlot } from "./types";
 
-export type ReadinessBand = "onLevel" | "undergeared" | "overgeared";
+export type ReadinessBand =
+  | "onLevel"
+  | "undergeared"
+  | "overgeared"
+  /** Starter-kit party (3 heroes, ~GS 46) — validates beginner forgiveness. */
+  | "fresh";
 
 export interface SimPartySpec {
   band: ReadinessBand;
@@ -25,6 +30,8 @@ export interface SimPartySpec {
   /** Per-hero gear score (equipped power). */
   gearScorePerHero: number;
   stars?: number;
+  /** Party size override (fresh starters use 3). */
+  partySize?: number;
 }
 
 export interface FightResult {
@@ -58,7 +65,7 @@ const SIM_HERO_IDS = [
 ] as const;
 
 export function gsForBand(level: number, band: ReadinessBand): number {
-  // Player mid kit target ≈ L×32 (above outdoor enemy L×21).
+  // Player mid kit target ≈ L×32 (above outdoor enemy early→late curve).
   switch (band) {
     case "onLevel":
       return Math.round(level * 32);
@@ -67,6 +74,9 @@ export function gsForBand(level: number, band: ReadinessBand): number {
       return Math.round(level * 32 * 0.55);
     case "overgeared":
       return Math.round(level * 48);
+    case "fresh":
+      // Starter kit power (oak + traveler + copper ≈ 46).
+      return 46;
   }
 }
 
@@ -76,7 +86,11 @@ export function buildSimParty(spec: SimPartySpec): {
   gearScoreOverrides: Record<string, number>;
 } {
   const stars = spec.stars ?? 1;
-  const heroes: OwnedHero[] = SIM_HERO_IDS.map((heroId, i) => ({
+  const size = Math.max(
+    1,
+    Math.min(TEAM_SIZE, spec.partySize ?? TEAM_SIZE),
+  );
+  const heroes: OwnedHero[] = SIM_HERO_IDS.slice(0, size).map((heroId, i) => ({
     instanceId: `sim-${heroId}-${i}`,
     heroId,
     level: Math.max(1, Math.min(80, spec.level)),
@@ -86,7 +100,7 @@ export function buildSimParty(spec: SimPartySpec): {
     treeRanks: {},
   }));
   // Prefer known hero ids; fall back if roster shrinks.
-  while (heroes.length < TEAM_SIZE && heroes.length < HEROES.length) {
+  while (heroes.length < size && heroes.length < HEROES.length) {
     const def = HEROES[heroes.length]!;
     heroes.push({
       instanceId: `sim-fill-${def.id}`,
@@ -174,12 +188,16 @@ export function runTrials(
       ? Math.max(1, level - 3)
       : band === "overgeared"
         ? Math.min(80, level + 3)
-        : level;
+        : band === "fresh"
+          ? // Fresh low-level party: near content level, starter kit only.
+            Math.max(1, level <= 3 ? level : level - 1)
+          : level;
   const spec: SimPartySpec = {
     band,
     level: partyLevel,
     gearScorePerHero,
     stars: band === "overgeared" ? 2 : 1,
+    partySize: band === "fresh" ? 3 : TEAM_SIZE,
   };
 
   const results: FightResult[] = [];
@@ -273,13 +291,22 @@ export function runBalanceBattery(opts?: {
   seedBase?: number;
 }): TrialSummary[] {
   const trialsPerCell = opts?.trialsPerCell ?? 24;
-  const bands = opts?.bands ?? ["onLevel", "undergeared", "overgeared"];
+  const bands = opts?.bands ?? [
+    "onLevel",
+    "undergeared",
+    "overgeared",
+    "fresh",
+  ];
   const seedBase = opts?.seedBase ?? 42;
   const sample = pickEncounterSample();
   const summaries: TrialSummary[] = [];
   let cell = 0;
   for (const enc of sample) {
     for (const band of bands) {
+      // Fresh band only validates true beginner outdoor (L≤6 meadows).
+      if (band === "fresh" && (enc.kind === "dungeon" || enc.contentLevel > 6)) {
+        continue;
+      }
       summaries.push(
         runTrials(
           enc.id,

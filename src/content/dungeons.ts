@@ -3,7 +3,10 @@ import {
   DUNGEON_COMMON_DROP_CHANCE,
   DUNGEON_RARE_DROP_CHANCE,
 } from "@/content/constants";
-import { packDungeonFoes } from "@/content/enemies";
+import {
+  dungeonEnemyGsMult,
+  packDungeonFoes,
+} from "@/content/enemies";
 import type { DungeonDef, DungeonLootEntry } from "@/game/types";
 
 function loot(
@@ -30,6 +33,11 @@ function loot(
   ];
 }
 
+/** Soft advisory party GS — tracks level-scaled trash curve + comfort buffer. */
+function softPartyGs(level: number): number {
+  return Math.round(5 * level * (dungeonEnemyGsMult(level, false) + 6));
+}
+
 /**
  * Relic dungeons — harder than outdoor quests. Recommended level/GS are soft
  * advisories only; entry is never locked. Drop rates stay low so farming
@@ -42,8 +50,8 @@ export const DUNGEONS: DungeonDef[] = [
     wing: "Brindle Undercroft",
     blurb: "Root-choked tombs under the meadows — first taste of instance gear.",
     recommendedLevel: 8,
-    // Party sum ≈ 5 × L × 22 (on-band mid kit); soft warn below 75%.
-    recommendedGearScore: 880,
+    // Soft advisory only — scales with content level power curve.
+    recommendedGearScore: softPartyGs(8),
     enemies: packDungeonFoes("willowdeep-crypt", 8, 4, 3),
     firstClear: { gold: 40, xp: 60, shards: 1 },
     farmXp: 18,
@@ -63,7 +71,7 @@ export const DUNGEONS: DungeonDef[] = [
     wing: "Hollowfen Depths",
     blurb: "Flooded ossuaries lit by will-o'-wisps — pack poison resist.",
     recommendedLevel: 18,
-    recommendedGearScore: 1980,
+    recommendedGearScore: softPartyGs(18),
     requiresDungeonId: "willowdeep-crypt",
     enemies: packDungeonFoes("boglight-catacombs", 18, 4, 4),
     firstClear: { gold: 55, xp: 90, shards: 1 },
@@ -84,7 +92,7 @@ export const DUNGEONS: DungeonDef[] = [
     wing: "Ashen Foundry",
     blurb: "Collapsed forges beneath Ember Pact roads — heat and steel.",
     recommendedLevel: 28,
-    recommendedGearScore: 3080,
+    recommendedGearScore: softPartyGs(28),
     requiresDungeonId: "boglight-catacombs",
     enemies: packDungeonFoes("cinderhold-depths", 28, 5, 5),
     firstClear: { gold: 70, xp: 120, shards: 2 },
@@ -105,7 +113,7 @@ export const DUNGEONS: DungeonDef[] = [
     wing: "Mistshore Reliquary",
     blurb: "Tide-locked vaults where salt and silence keep the dead.",
     recommendedLevel: 38,
-    recommendedGearScore: 4180,
+    recommendedGearScore: softPartyGs(38),
     requiresDungeonId: "cinderhold-depths",
     enemies: packDungeonFoes("fogcoast-tidevault", 38, 5, 5),
     firstClear: { gold: 90, xp: 150, shards: 2 },
@@ -126,9 +134,9 @@ export const DUNGEONS: DungeonDef[] = [
     wing: "Thornveil Crown",
     blurb: "A living tower of thorns — Wardens once sealed its heart.",
     recommendedLevel: 48,
-    recommendedGearScore: 5280,
+    recommendedGearScore: softPartyGs(48),
     requiresDungeonId: "fogcoast-tidevault",
-    enemies: packDungeonFoes("briarheart-spire", 48, 5, 6),
+    enemies: packDungeonFoes("briarheart-spire", 48, 5, 5),
     firstClear: { gold: 110, xp: 180, shards: 2 },
     farmXp: 58,
     loot: loot(
@@ -147,7 +155,7 @@ export const DUNGEONS: DungeonDef[] = [
     wing: "Cinderpeak Throat",
     blurb: "A volcanic gullet that swallows expeditions whole.",
     recommendedLevel: 58,
-    recommendedGearScore: 6380,
+    recommendedGearScore: softPartyGs(58),
     requiresDungeonId: "briarheart-spire",
     enemies: packDungeonFoes("basalt-maw", 58, 5, 5),
     firstClear: { gold: 130, xp: 220, shards: 3 },
@@ -168,7 +176,7 @@ export const DUNGEONS: DungeonDef[] = [
     wing: "Iron Reliquary",
     blurb: "Fallen knights still hold the keep against the living.",
     recommendedLevel: 68,
-    recommendedGearScore: 7480,
+    recommendedGearScore: softPartyGs(68),
     requiresDungeonId: "basalt-maw",
     enemies: packDungeonFoes("oathbreaker-keep", 68, 5, 5),
     firstClear: { gold: 160, xp: 260, shards: 3 },
@@ -189,9 +197,9 @@ export const DUNGEONS: DungeonDef[] = [
     wing: "Astral Crown",
     blurb: "Where a fallen star cracked the heights — endgame BiS chase.",
     recommendedLevel: 75,
-    recommendedGearScore: 8250,
+    recommendedGearScore: softPartyGs(75),
     requiresDungeonId: "oathbreaker-keep",
-    enemies: packDungeonFoes("starfall-sanctum", 76, 5, 8),
+    enemies: packDungeonFoes("starfall-sanctum", 76, 5, 6),
     firstClear: { gold: 200, xp: 320, shards: 4 },
     farmXp: 100,
     loot: loot(
