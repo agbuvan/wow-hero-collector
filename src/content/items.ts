@@ -254,6 +254,8 @@ export const ITEMS: ItemDef[] = [
   armor("linen-cowl", "Linen Cowl", "head", 22, "cloth"),
   armor("hide-jerkin", "Hide Jerkin", "chest", 34, "leather"),
   armor("reed-mail", "Reed Mail", "chest", 44, "mail"),
+  armor("copper-greaves", "Copper Greaves", "legs", 38, "plate"),
+  weapon("copper-shortsword", "Copper Shortsword", "mainHand", 42, "sword"),
   weapon("ember-tempered-blade", "Ember-Tempered Blade", "mainHand", 66, "sword"),
   armor("tide-stitched-robe", "Tide-Stitched Robe", "chest", 78, "cloth"),
   armor("thornweave-leggings", "Thornweave Leggings", "legs", 72, "leather"),

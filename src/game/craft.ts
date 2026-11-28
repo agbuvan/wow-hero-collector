@@ -12,7 +12,9 @@ import {
   CRAFT_RECIPES,
   ENCHANT_COST_BY_RANK,
   isTrainerRecipe,
+  recipeMenuCategory,
 } from "@/content/recipes";
+import { CRAFT_TRAINER_BY_ID } from "@/content/trainers";
 import { REGIONS } from "@/content/stages";
 import type { Rng } from "./rng";
 import { newItemInstanceId } from "./gear";
@@ -62,7 +64,7 @@ export function canLearnTrainerRecipe(
   const recipe = CRAFT_RECIPE_BY_ID[recipeId];
   if (!recipe) return { ok: false, error: "Unknown recipe" };
   if (!isTrainerRecipe(recipe) || recipe.trainerCost == null) {
-    return { ok: false, error: "Not sold by the trainer" };
+    return { ok: false, error: "Not sold by a craft trainer" };
   }
   if (recipeUnlocked(progress, recipe)) {
     return { ok: false, error: "Already known" };
@@ -73,7 +75,7 @@ export function canLearnTrainerRecipe(
   return { ok: true, cost: recipe.trainerCost };
 }
 
-/** Spend gold to learn a starter/basic pattern from the craft trainer. */
+/** Spend gold to learn a starter/basic pattern from its craft-type trainer. */
 export function learnTrainerRecipe(
   progress: PlayerProgress,
   recipeId: string,
@@ -185,7 +187,8 @@ export function materialLabel(materialId: string): string {
 /** Vague farm hint for sealed (unknown) grind patterns — no recipe name. */
 export function recipeDropHint(recipe: CraftRecipeDef): string {
   if (isTrainerRecipe(recipe)) {
-    return "buy from the craft trainer";
+    const trainer = CRAFT_TRAINER_BY_ID[recipeMenuCategory(recipe)];
+    return `buy from ${trainer.name} (${trainer.title})`;
   }
   const parts: string[] = [];
   for (const src of recipe.drops) {

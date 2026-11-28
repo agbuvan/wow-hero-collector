@@ -90,7 +90,7 @@ const ZONE_BLUEPRINTS: ZoneBlueprint[] = [
     blurb: "Pasture roads and mill paths — the classic first forever zone.",
     levelMin: 1,
     levelMax: 12,
-    materialIds: ["coarse-linen", "soft-hide", "meadow-herb"],
+    materialIds: ["coarse-linen", "soft-hide", "meadow-herb", "copper-nugget"],
     questCount: 64,
     places: [
       "Willowbrook",

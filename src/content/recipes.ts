@@ -7,7 +7,7 @@ import type {
 
 /**
  * Forge recipes.
- * Starter/basic patterns are bought from the craft trainer for gold.
+ * Starter/basic patterns are bought from the matching craft-type trainer for gold.
  * Higher/rarer patterns drop while grinding zones and dungeons.
  */
 export const CRAFT_RECIPES: CraftRecipeDef[] = [
@@ -48,6 +48,34 @@ export const CRAFT_RECIPES: CraftRecipeDef[] = [
       { materialId: "bog-silk", amount: 6 },
       { materialId: "marsh-hide", amount: 5 },
       { materialId: "fen-reed", amount: 4 },
+    ],
+    drops: [],
+  },
+  {
+    id: "craft-copper-greaves",
+    name: "Copper Greaves",
+    blurb: "Starter plate legs hammered from meadow copper.",
+    itemId: "copper-greaves",
+    goldCost: 40,
+    trainerCost: 28,
+    materials: [
+      { materialId: "copper-nugget", amount: 8 },
+      { materialId: "soft-hide", amount: 4 },
+      { materialId: "meadow-herb", amount: 2 },
+    ],
+    drops: [],
+  },
+  {
+    id: "craft-copper-shortsword",
+    name: "Copper Shortsword",
+    blurb: "Basic field blade forged at Copperwell.",
+    itemId: "copper-shortsword",
+    goldCost: 45,
+    trainerCost: 32,
+    materials: [
+      { materialId: "copper-nugget", amount: 10 },
+      { materialId: "soft-hide", amount: 3 },
+      { materialId: "meadow-herb", amount: 2 },
     ],
     drops: [],
   },
@@ -188,14 +216,20 @@ const JEWELRY_SLOTS = new Set([
   "trinket2",
 ]);
 
-/** True when this pattern is sold by the craft trainer (not grind-dropped). */
+/** True when this pattern is sold by a craft-type trainer (not grind-dropped). */
 export function isTrainerRecipe(recipe: CraftRecipeDef): boolean {
   return typeof recipe.trainerCost === "number" && recipe.trainerCost > 0;
 }
 
-/** Starter/basic patterns available from the craft trainer. */
-export function trainerRecipes(): CraftRecipeDef[] {
-  return CRAFT_RECIPES.filter(isTrainerRecipe);
+/** Starter/basic patterns sold by trainers; optionally filtered to one craft type. */
+export function trainerRecipes(
+  category?: CraftMenuCategory,
+): CraftRecipeDef[] {
+  return CRAFT_RECIPES.filter(
+    (r) =>
+      isTrainerRecipe(r) &&
+      (category == null || recipeMenuCategory(r) === category),
+  );
 }
 
 /** Higher/rarer patterns that only drop while grinding. */

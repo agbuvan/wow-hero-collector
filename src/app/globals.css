@@ -3525,3 +3525,33 @@ input {
   font-weight: 600;
   white-space: nowrap;
 }
+
+.trainer-directory {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.trainer-card {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  text-decoration: none;
+  color: inherit;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.trainer-card:hover {
+  border-color: rgba(232, 201, 122, 0.45);
+  background: rgba(232, 201, 122, 0.06);
+}
+
+.trainer-card-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.trainer-card-go {
+  color: var(--hoh-gold-bright, #e8c97a);
+  font-size: 1.1rem;
+  flex-shrink: 0;
+}
