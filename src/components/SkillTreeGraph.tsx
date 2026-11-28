@@ -124,6 +124,8 @@ export function SkillTreeGraph({
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [hoverId, setHoverId] = useState<string | null>(null);
+  const [burstId, setBurstId] = useState<string | null>(null);
+  const [panelTick, setPanelTick] = useState(0);
 
   // Selection sticks; hover only previews when nothing is selected.
   const focusId = selectedId ?? hoverId;
@@ -138,6 +140,19 @@ export function SkillTreeGraph({
       setSelectedId(null);
     }
   }, [tree.nodes, selectedId]);
+
+  useEffect(() => {
+    setPanelTick((t) => t + 1);
+  }, [focusNode?.id]);
+
+  function learnNode(nodeId: string) {
+    setSelectedId(nodeId);
+    setBurstId(nodeId);
+    onUnlock(nodeId);
+    window.setTimeout(() => {
+      setBurstId((id) => (id === nodeId ? null : id));
+    }, 520);
+  }
 
   return (
     <div className="st-layout">
@@ -218,6 +233,7 @@ export function SkillTreeGraph({
                     check.ok ? "available" : "",
                     selected ? "selected" : "",
                     hovered ? "hovered" : "",
+                    burstId === node.id ? "burst" : "",
                   ]
                     .filter(Boolean)
                     .join(" ")}
@@ -229,6 +245,13 @@ export function SkillTreeGraph({
                   onClick={() => setSelectedId(node.id)}
                   style={{ cursor: "pointer" }}
                 >
+                  {burstId === node.id && (
+                    <circle
+                      r={NODE_R}
+                      className="st-node-burst-ring"
+                      fill="none"
+                    />
+                  )}
                   {/* Rank ring track */}
                   <circle
                     r={NODE_R + 4}
@@ -247,6 +270,9 @@ export function SkillTreeGraph({
                         (NODE_R + 4)
                       } ${2 * Math.PI * (NODE_R + 4)}`}
                       transform="rotate(-90)"
+                      style={{
+                        transition: "stroke-dasharray 0.35s ease",
+                      }}
                     />
                   )}
                   <circle
@@ -314,49 +340,50 @@ export function SkillTreeGraph({
 
       {focusNode && (
         <aside className="st-details" aria-live="polite">
-          <div className="st-details-head">
-            <div className={`st-details-icon kind-${focusNode.kind}`}>
-              <KindIcon kind={focusNode.kind} size={28} />
+          <div
+            key={`${focusNode.id}-${panelTick}`}
+            className="st-details-swap"
+          >
+            <div className="st-details-head">
+              <div className={`st-details-icon kind-${focusNode.kind}`}>
+                <KindIcon kind={focusNode.kind} size={28} />
+              </div>
+              <div className="st-details-titles">
+                <p className="eyebrow">{nodeKindLabel(focusNode.kind)}</p>
+                <h3>{focusNode.name}</h3>
+                <RankPips
+                  rank={nodeRank(hero, focusNode.id)}
+                  maxRank={focusNode.maxRank}
+                />
+              </div>
             </div>
-            <div className="st-details-titles">
-              <p className="eyebrow">{nodeKindLabel(focusNode.kind)}</p>
-              <h3>{focusNode.name}</h3>
-              <RankPips
-                rank={nodeRank(hero, focusNode.id)}
-                maxRank={focusNode.maxRank}
-              />
+
+            <div className="st-details-block">
+              <p className="st-details-label">Effect</p>
+              <p className="st-details-tech">
+                {describeNodeEffect(
+                  focusNode,
+                  Math.max(1, nodeRank(hero, focusNode.id) || 1),
+                )}
+              </p>
             </div>
-          </div>
 
-          <div className="st-details-block">
-            <p className="st-details-label">Flavor</p>
-            <p className="st-details-flavor">{focusNode.blurb}</p>
-          </div>
-          <div className="st-details-block">
-            <p className="st-details-label">Effect</p>
-            <p className="st-details-tech">
-              {describeNodeEffect(
-                focusNode,
-                Math.max(1, nodeRank(hero, focusNode.id) || 1),
-              )}
-            </p>
-          </div>
-
-          <div className="st-details-meta">
-            <span>
-              Cost <strong>{focusNode.cost}</strong>
-            </span>
-            <span>
-              Rank{" "}
-              <strong>
-                {nodeRank(hero, focusNode.id)}/{focusNode.maxRank}
-              </strong>
-            </span>
-            {(focusNode.pointsRequired ?? 0) > 0 && (
+            <div className="st-details-meta">
               <span>
-                Requires <strong>{focusNode.pointsRequired}</strong> spent
+                Cost <strong>{focusNode.cost}</strong>
               </span>
-            )}
+              <span>
+                Rank{" "}
+                <strong>
+                  {nodeRank(hero, focusNode.id)}/{focusNode.maxRank}
+                </strong>
+              </span>
+              {(focusNode.pointsRequired ?? 0) > 0 && (
+                <span>
+                  Requires <strong>{focusNode.pointsRequired}</strong> spent
+                </span>
+              )}
+            </div>
           </div>
 
           {(() => {
@@ -373,10 +400,7 @@ export function SkillTreeGraph({
                 className="lof-btn st-details-learn"
                 disabled={!check.ok}
                 title={check.ok ? undefined : check.reason}
-                onClick={() => {
-                  setSelectedId(focusNode.id);
-                  onUnlock(focusNode.id);
-                }}
+                onClick={() => learnNode(focusNode.id)}
               >
                 {check.ok
                   ? rank > 0
