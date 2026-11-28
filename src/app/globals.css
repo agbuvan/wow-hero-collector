@@ -3493,3 +3493,35 @@ input {
   font-weight: 600;
   color: var(--hoh-gold-bright, #e8c97a);
 }
+
+.trainer-npc {
+  border-color: rgba(232, 201, 122, 0.28);
+}
+
+.trainer-npc-header {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+}
+
+.trainer-npc-glyph {
+  display: grid;
+  place-items: center;
+  width: 2.6rem;
+  height: 2.6rem;
+  flex-shrink: 0;
+  border: 1px solid rgba(232, 201, 122, 0.45);
+  background: rgba(232, 201, 122, 0.1);
+  color: var(--hoh-gold-bright, #e8c97a);
+  font-size: 1.15rem;
+}
+
+.trainer-known {
+  align-self: center;
+  padding: 0.35rem 0.65rem;
+  border: 1px solid rgba(46, 196, 182, 0.4);
+  color: var(--hoh-teal, #2ec4b6);
+  font-size: 0.85rem;
+  font-weight: 600;
+  white-space: nowrap;
+}

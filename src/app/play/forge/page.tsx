@@ -13,6 +13,7 @@ import {
   CRAFT_MENU_CATEGORIES,
   CRAFT_RECIPES,
   ENCHANT_COST_BY_RANK,
+  isTrainerRecipe,
   recipesForCategory,
 } from "@/content/recipes";
 import { SLOT_LABEL, ownedItemPower } from "@/game/gear";
@@ -45,7 +46,17 @@ export default function ForgePage() {
     [categoryRecipes, progress],
   );
   const sealedInCategory = useMemo(
-    () => categoryRecipes.filter((r) => !recipeUnlocked(progress, r)),
+    () =>
+      categoryRecipes.filter(
+        (r) => !recipeUnlocked(progress, r) && !isTrainerRecipe(r),
+      ),
+    [categoryRecipes, progress],
+  );
+  const trainerLockedInCategory = useMemo(
+    () =>
+      categoryRecipes.filter(
+        (r) => !recipeUnlocked(progress, r) && isTrainerRecipe(r),
+      ),
     [categoryRecipes, progress],
   );
 
@@ -109,9 +120,9 @@ export default function ForgePage() {
       <p className="eyebrow">Bastion forge</p>
       <h1 className="page-title">Craft & Enchant</h1>
       <p className="page-lead">
-        Patterns drop from quests, farms, and dungeons — unknown recipes stay
-        sealed. Craft menus are split by gear type (armor weights, weapons,
-        jewelry). Enchanting adds +
+        Buy starter patterns from the craft trainer for gold. Higher and rarer
+        patterns drop from quests, farms, and dungeons — those stay sealed until
+        found. Craft menus are split by gear type. Enchanting adds +
         {Math.round(ENCHANT_POWER_PER_RANK * 100)}% power per rank (max +
         {MAX_ENCHANT_LEVEL}). Class restrictions still apply when equipping.
       </p>
@@ -140,6 +151,9 @@ export default function ForgePage() {
         >
           Enchant
         </button>
+        <Link href="/play/trainer" className="lof-btn ghost compact">
+          Trainer
+        </Link>
         <Link href="/play/campaign" className="lof-btn ghost compact">
           Farm zones
         </Link>
@@ -187,7 +201,9 @@ export default function ForgePage() {
           </div>
 
           <div className="stage-list" style={{ marginTop: "1rem" }}>
-            {knownInCategory.length === 0 && sealedInCategory.length === 0 && (
+            {knownInCategory.length === 0 &&
+              sealedInCategory.length === 0 &&
+              trainerLockedInCategory.length === 0 && (
               <p className="muted">No patterns in this menu.</p>
             )}
 
@@ -233,6 +249,30 @@ export default function ForgePage() {
               );
             })}
 
+            {trainerLockedInCategory.length > 0 && (
+              <div className="panel zone-locked">
+                <h2 style={{ marginTop: 0 }}>
+                  Trainer basics · {trainerLockedInCategory.length}
+                </h2>
+                <p className="muted" style={{ marginTop: 0 }}>
+                  Starter patterns are sold by Maestra Quill for gold — not
+                  grind drops.
+                </p>
+                <ul className="forge-locked-list">
+                  {trainerLockedInCategory.map((recipe) => (
+                    <li key={recipe.id}>
+                      <strong>{recipe.name}</strong>
+                      <span className="muted">
+                        {" "}
+                        — {recipe.trainerCost}g at the{" "}
+                        <Link href="/play/trainer">craft trainer</Link>
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
             {sealedInCategory.length > 0 && (
               <div className="panel zone-locked">
                 <h2 style={{ marginTop: 0 }}>
@@ -255,10 +295,12 @@ export default function ForgePage() {
               </div>
             )}
 
-            {knownInCategory.length === 0 && sealedInCategory.length > 0 && (
+            {knownInCategory.length === 0 &&
+              (sealedInCategory.length > 0 ||
+                trainerLockedInCategory.length > 0) && (
               <p className="muted">
                 No {CRAFT_MENU_CATEGORIES.find((c) => c.id === category)?.label}{" "}
-                patterns learned yet — keep grinding.
+                patterns learned yet — visit the trainer or keep grinding.
               </p>
             )}
           </div>

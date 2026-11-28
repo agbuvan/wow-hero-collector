@@ -11,6 +11,7 @@ import {
   CRAFT_RECIPE_BY_ID,
   CRAFT_RECIPES,
   ENCHANT_COST_BY_RANK,
+  isTrainerRecipe,
 } from "@/content/recipes";
 import { REGIONS } from "@/content/stages";
 import type { Rng } from "./rng";
@@ -46,12 +47,46 @@ export function knownRecipeSet(progress: PlayerProgress): Set<string> {
   return new Set(progress.knownRecipes ?? []);
 }
 
-/** True when the pattern has been found via grind drops. */
+/** True when the pattern is known (trainer purchase or grind drop). */
 export function recipeUnlocked(
   progress: PlayerProgress,
   recipe: CraftRecipeDef,
 ): boolean {
   return knownRecipeSet(progress).has(recipe.id);
+}
+
+export function canLearnTrainerRecipe(
+  progress: PlayerProgress,
+  recipeId: string,
+): { ok: true; cost: number } | { ok: false; error: string } {
+  const recipe = CRAFT_RECIPE_BY_ID[recipeId];
+  if (!recipe) return { ok: false, error: "Unknown recipe" };
+  if (!isTrainerRecipe(recipe) || recipe.trainerCost == null) {
+    return { ok: false, error: "Not sold by the trainer" };
+  }
+  if (recipeUnlocked(progress, recipe)) {
+    return { ok: false, error: "Already known" };
+  }
+  if (progress.gold < recipe.trainerCost) {
+    return { ok: false, error: "Not enough gold" };
+  }
+  return { ok: true, cost: recipe.trainerCost };
+}
+
+/** Spend gold to learn a starter/basic pattern from the craft trainer. */
+export function learnTrainerRecipe(
+  progress: PlayerProgress,
+  recipeId: string,
+): PlayerProgress | { error: string } {
+  const check = canLearnTrainerRecipe(progress, recipeId);
+  if (!check.ok) return { error: check.error };
+  const known = new Set(progress.knownRecipes ?? []);
+  known.add(recipeId);
+  return {
+    ...progress,
+    gold: progress.gold - check.cost,
+    knownRecipes: [...known],
+  };
 }
 
 export function canAffordRecipe(
@@ -147,8 +182,11 @@ export function materialLabel(materialId: string): string {
   return MATERIAL_BY_ID[materialId]?.name ?? materialId;
 }
 
-/** Vague farm hint for sealed (unknown) patterns — no recipe name. */
+/** Vague farm hint for sealed (unknown) grind patterns — no recipe name. */
 export function recipeDropHint(recipe: CraftRecipeDef): string {
+  if (isTrainerRecipe(recipe)) {
+    return "buy from the craft trainer";
+  }
   const parts: string[] = [];
   for (const src of recipe.drops) {
     if (src.regionId) {
@@ -180,6 +218,7 @@ export function rollRecipeDropsForStage(
 
   for (const recipe of CRAFT_RECIPES) {
     if (known.has(recipe.id)) continue;
+    if (isTrainerRecipe(recipe) || recipe.drops.length === 0) continue;
     const matches = recipe.drops.some((d) => d.regionId === regionId);
     if (!matches) continue;
     if (rng.next() > chance) continue;
@@ -201,6 +240,7 @@ export function rollRecipeDropsForDungeon(
 
   for (const recipe of CRAFT_RECIPES) {
     if (known.has(recipe.id)) continue;
+    if (isTrainerRecipe(recipe) || recipe.drops.length === 0) continue;
     const matches = recipe.drops.some((d) => d.dungeonId === dungeonId);
     if (!matches) continue;
     if (rng.next() > RECIPE_DUNGEON_CHANCE) continue;

@@ -92,9 +92,9 @@ export default function BastionPage() {
         <div className="panel">
           <h2>Crafting satchel</h2>
           <p>
-            Farm zones and dungeons for mats and recipe patterns. The Forge
-            splits craft menus by gear type; unknown patterns stay sealed until
-            they drop.
+            Buy starter patterns from the craft trainer for gold. Farm zones and
+            dungeons for mats and rarer patterns. The Forge splits craft menus
+            by gear type; grind patterns stay sealed until they drop.
           </p>
           {topMats.length === 0 ? (
             <p className="muted">No materials yet — clear a zone area.</p>
@@ -117,6 +117,9 @@ export default function BastionPage() {
           <div style={{ display: "flex", flexWrap: "wrap", gap: "0.5rem" }}>
             <Link href="/play/forge" className="lof-btn primary compact">
               Open forge
+            </Link>
+            <Link href="/play/trainer" className="lof-btn ghost compact">
+              Craft trainer
             </Link>
             <Link href="/play/campaign" className="lof-btn ghost compact">
               Farm zones
@@ -151,6 +154,10 @@ export default function BastionPage() {
             <Link href="/play/forge" className="hub-link">
               <strong>Forge</strong>
               <span>Craft gear · enchant for more power</span>
+            </Link>
+            <Link href="/play/trainer" className="hub-link">
+              <strong>Craft Trainer</strong>
+              <span>Unlock basic patterns for gold</span>
             </Link>
             <Link href="/play/roster" className="hub-link">
               <strong>Roster</strong>

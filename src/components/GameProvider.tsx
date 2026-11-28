@@ -12,7 +12,7 @@ import {
 } from "react";
 import { SUMMON_COST } from "@/content/constants";
 import { isDungeonId } from "@/content/dungeons";
-import { craftItem, enchantItem } from "@/game/craft";
+import { craftItem, enchantItem, learnTrainerRecipe } from "@/game/craft";
 import { loadProgress, resetProgress, saveProgress } from "@/game/persistence";
 import {
   applyBattleVictory,
@@ -55,6 +55,7 @@ type GameContextValue = {
   ) => { error?: string };
   unlockNode: (heroInstanceId: string, nodeId: string) => { error?: string };
   craft: (recipeId: string) => { error?: string };
+  learnRecipe: (recipeId: string) => { error?: string };
   enchant: (itemInstanceId: string) => { error?: string };
   reset: () => void;
   canBattle: boolean;
@@ -232,6 +233,20 @@ export function GameProvider({ children }: { children: ReactNode }) {
     return error ? { error } : {};
   }, []);
 
+  const learnRecipe = useCallback((recipeId: string) => {
+    let error: string | undefined;
+    setProgressState((p) => {
+      if (!p) return p;
+      const next = learnTrainerRecipe(p, recipeId);
+      if ("error" in next) {
+        error = next.error;
+        return p;
+      }
+      return next;
+    });
+    return error ? { error } : {};
+  }, []);
+
   const enchant = useCallback((itemInstanceId: string) => {
     let error: string | undefined;
     setProgressState((p) => {
@@ -264,6 +279,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
       ascend,
       unlockNode,
       craft,
+      learnRecipe,
       enchant,
       reset,
       canBattle: teamIsValid(progress),
@@ -280,6 +296,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
     ascend,
     unlockNode,
     craft,
+    learnRecipe,
     enchant,
     reset,
   ]);

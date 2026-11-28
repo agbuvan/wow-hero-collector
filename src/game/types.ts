@@ -285,8 +285,8 @@ export interface PlayerProgress {
   /** Stacked crafting materials: materialId → count. */
   materials: Record<string, number>;
   /**
-   * Crafting patterns learned from grind drops (recipe ids).
-   * Unknown recipes stay hidden at the forge until found.
+   * Crafting patterns learned from the trainer or grind drops (recipe ids).
+   * Unknown recipes stay sealed at the forge until unlocked.
    */
   knownRecipes: string[];
   team: TeamSlot[];
@@ -376,9 +376,18 @@ export interface CraftRecipeDef {
   name: string;
   blurb: string;
   itemId: string;
+  /** Gold spent when crafting the item (after the pattern is known). */
   goldCost: number;
   materials: CraftIngredient[];
-  /** Quest / dungeon / farm sources that can teach this pattern. */
+  /**
+   * Gold to learn this pattern from the craft trainer.
+   * Starter/basic recipes use this and keep `drops` empty.
+   */
+  trainerCost?: number;
+  /**
+   * Quest / dungeon / farm sources that can teach this pattern.
+   * Higher/rarer recipes only — leave empty when `trainerCost` is set.
+   */
   drops: RecipeDropSource[];
 }
 
