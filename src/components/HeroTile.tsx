@@ -5,11 +5,12 @@ import { HERO_BY_ID } from "@/content/heroes";
 import { FACTION_BY_ID } from "@/content/factions";
 import {
   GEAR_TIER_LABEL,
+  computeGearScore,
   gearTierClass,
-  starsFromGearScore,
   tierFromGearScore,
 } from "@/game/gear";
 import type { OwnedHero } from "@/game/types";
+import { useGame } from "./GameProvider";
 
 function Portrait({
   src,
@@ -49,13 +50,14 @@ export function HeroTile({
   onClick?: () => void;
   compact?: boolean;
 }) {
+  const { progress } = useGame();
   const def = HERO_BY_ID[owned.heroId];
   if (!def) return null;
   const faction = FACTION_BY_ID[def.factionId];
   const Tag = onClick ? "button" : "div";
-  const gearScore = owned.gearScore ?? 0;
+  const gearScore = computeGearScore(owned, progress.inventory);
   const tier = tierFromGearScore(gearScore);
-  const stars = starsFromGearScore(gearScore);
+  const stars = owned.stars ?? 1;
 
   return (
     <Tag
@@ -90,55 +92,17 @@ export function HeroTile({
               <span className="hero-gear-badge">{GEAR_TIER_LABEL[tier]}</span>
               <span className="hero-gear-score">GS {gearScore}</span>
             </div>
-            <div
-              className="hero-stars"
-              aria-label={`${stars} star gear tier`}
-            >
+            <div className="hero-stars" aria-label={`${stars} star ascension`}>
               {"★".repeat(stars)}
             </div>
           </>
         )}
         {compact && (
           <div className="hero-sub">
-            Lv {owned.level} · GS {gearScore}
+            Lv {owned.level} · {"★".repeat(stars)} · GS {gearScore}
           </div>
         )}
       </div>
     </Tag>
-  );
-}
-
-export function HeroPortrait({
-  heroId,
-  level,
-  label,
-  gearScore = 0,
-}: {
-  heroId: string;
-  level?: number;
-  label?: string;
-  gearScore?: number;
-}) {
-  const def = HERO_BY_ID[heroId];
-  if (!def) return null;
-  const tier = tierFromGearScore(gearScore);
-  return (
-    <div
-      className={`hero-tile compact ${gearTierClass(tier)}`}
-      style={{ "--hero-accent": def.accent } as React.CSSProperties}
-    >
-      <div className="hero-portrait">
-        <Portrait src={def.portrait} glyph={def.glyph} alt="" />
-        <div className="hero-rarity-bar" aria-hidden />
-      </div>
-      <div className="hero-meta">
-        <div className="hero-name">{label ?? def.name}</div>
-        {level != null && (
-          <div className="hero-sub">
-            Lv {level} · GS {gearScore}
-          </div>
-        )}
-      </div>
-    </div>
   );
 }

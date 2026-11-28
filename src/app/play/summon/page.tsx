@@ -14,6 +14,7 @@ export default function SummonPage() {
   const [last, setLast] = useState<{
     hero: OwnedHero;
     gearTier: GearTier;
+    gearScore: number;
   } | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -27,6 +28,7 @@ export default function SummonPage() {
     setLast({
       hero: result.hero,
       gearTier: result.gearTier as GearTier,
+      gearScore: result.gearScore,
     });
   }
 
@@ -40,8 +42,8 @@ export default function SummonPage() {
       <h1 className="page-title">Call a legend</h1>
       <p className="page-lead">
         Spend {SUMMON_COST} shard{SUMMON_COST === 1 ? "" : "s"} to summon a
-        champion. Heroes are unique by identity and abilities — Epic and
-        Legendary come from starting gear score. Free — no paywall.
+        champion with a starting relic kit. Heroes are unique by identity —
+        Epic/Legendary tiers come from equipped gear score. Free — no paywall.
       </p>
 
       <div className="summon-layout">
@@ -64,17 +66,14 @@ export default function SummonPage() {
               disabled={progress.shards < SUMMON_COST}
             >
               Summon
-              <small>
-                {SUMMON_COST} shard · gear score varies
-              </small>
+              <small>{SUMMON_COST} shard · kit gear included</small>
             </button>
-            <p className="summon-guarantee">★ Soft pity toward Epic gear ★</p>
+            <p className="summon-guarantee">★ Soft pity toward Epic kits ★</p>
             {error && <p className="error">{error}</p>}
             {last && def && (
               <div className="summon-reveal">
                 <p className="eyebrow">
-                  {GEAR_TIER_LABEL[last.gearTier]} gear · GS{" "}
-                  {last.hero.gearScore}
+                  {GEAR_TIER_LABEL[last.gearTier]} kit · GS {last.gearScore}
                 </p>
                 <HeroTile owned={last.hero} />
               </div>
@@ -107,7 +106,7 @@ export default function SummonPage() {
           )}
 
           <div className="pity-panel">
-            <p className="eyebrow">Epic gear path</p>
+            <p className="eyebrow">Epic kit path</p>
             <strong>
               {progress.summonPity} / {EPIC_GEAR_PITY}
             </strong>
@@ -115,8 +114,8 @@ export default function SummonPage() {
               <div className="pity-fill" style={{ width: `${pityPct}%` }} />
             </div>
             <p className="muted" style={{ margin: 0, fontSize: "0.8rem" }}>
-              Soft pity toward Epic-tier starting gear after {EPIC_GEAR_PITY}{" "}
-              summons without one — not a rarer hero.
+              Soft pity toward an Epic-power starting weapon/armor/accessory
+              set — not a “rarer” hero identity.
             </p>
           </div>
         </aside>

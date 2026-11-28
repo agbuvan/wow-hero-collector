@@ -1,5 +1,5 @@
-export const SAVE_VERSION = 4;
-export const SAVE_KEY = "hoh-save-v4";
+export const SAVE_VERSION = 5;
+export const SAVE_KEY = "hoh-save-v5";
 export const GAME_TITLE = "Heroes of Honor";
 export const GAME_TAGLINE = "Summon legends. Become eternal.";
 
@@ -29,5 +29,5 @@ export const MAX_HERO_LEVEL = 40;
 /** MVP campaign stage count */
 export const CAMPAIGN_STAGE_COUNT = 10;
 
-/** Gear score gained by survivors on campaign victory (MVP stub). */
-export const VICTORY_GEAR_GAIN = 4;
+/** Chance each survivor drops a loot item on victory */
+export const VICTORY_ITEM_DROP_CHANCE = 0.55;

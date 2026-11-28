@@ -5,11 +5,12 @@ export type FactionId =
   | "thornveil"
   | "iron-reliquary"
   | "astral-concord";
-/** Display tier derived from gear score — not an innate hero trait. */
+/** Display tier derived from equipped gear score — not an innate hero trait. */
 export type GearTier = "uncommon" | "rare" | "epic" | "legendary";
 export type Role = "tank" | "damage" | "support";
 export type Row = "front" | "back";
 export type Difficulty = "normal" | "hard";
+export type EquipSlot = "weapon" | "armor" | "accessory";
 
 export interface SkillDef {
   id: string;
@@ -46,6 +47,19 @@ export interface HeroDef {
   quote?: string;
 }
 
+export interface ItemDef {
+  id: string;
+  name: string;
+  slot: EquipSlot;
+  /** Power contributed to gear score when equipped */
+  power: number;
+}
+
+export interface OwnedItem {
+  instanceId: string;
+  itemId: string;
+}
+
 export interface FactionDef {
   id: FactionId;
   name: string;
@@ -70,14 +84,21 @@ export interface StageDef {
   rewards: { gold: number; xp: number; shards?: number };
 }
 
+export interface HeroEquipment {
+  weapon: string | null;
+  armor: string | null;
+  accessory: string | null;
+}
+
 export interface OwnedHero {
   instanceId: string;
   heroId: string;
   level: number;
-  rank: number;
+  /** Ascension stars from consuming duplicate heroes (1–6). */
+  stars: number;
   xp: number;
-  /** Equipment power; Epic/Legendary tiers are computed from this. */
-  gearScore: number;
+  /** Equipped owned-item instance ids per slot. */
+  equipped: HeroEquipment;
 }
 
 export interface TeamSlot {
@@ -102,6 +123,7 @@ export interface PlayerProgress {
   stamina: number;
   staminaUpdatedAt: number;
   heroes: OwnedHero[];
+  inventory: OwnedItem[];
   team: TeamSlot[];
   stages: Record<string, StageProgress>;
   idle: IdleChestState;

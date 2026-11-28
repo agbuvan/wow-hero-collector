@@ -4,6 +4,7 @@ import { STAGE_BY_ID } from "@/content/stages";
 import { DEFAULT_TEAM_ROWS } from "@/content/constants";
 import { affinityMultiplier } from "./affinity";
 import { createRng, hashSeed, type Rng } from "./rng";
+import { computeGearScore } from "./gear";
 import { scaledStats } from "./stats";
 import type {
   BattleEvent,
@@ -11,6 +12,7 @@ import type {
   BattleState,
   BattleUnit,
   OwnedHero,
+  OwnedItem,
   Row,
   TeamSlot,
 } from "./types";
@@ -36,11 +38,13 @@ function makeUnit(opts: {
   row: Row;
   instanceId?: string;
   gearScore?: number;
+  stars?: number;
 }): BattleUnit {
   const def = HERO_BY_ID[opts.heroId];
   if (!def) throw new Error(`Unknown hero ${opts.heroId}`);
   const gearScore = opts.gearScore ?? Math.round(opts.level * 15);
-  const stats = scaledStats(opts.heroId, opts.level, gearScore);
+  const stars = opts.stars ?? 1;
+  const stats = scaledStats(opts.heroId, opts.level, gearScore, stars);
   const skillCds: Record<string, number> = {};
   for (const sid of def.skills) skillCds[sid] = 0;
   return {
@@ -71,6 +75,7 @@ export function createBattle(opts: {
   stageId: string;
   team: TeamSlot[];
   heroes: OwnedHero[];
+  inventory?: OwnedItem[];
   seed?: number;
 }): BattleState {
   const stage = STAGE_BY_ID[opts.stageId];
@@ -78,6 +83,7 @@ export function createBattle(opts: {
   const seed =
     opts.seed ??
     hashSeed(opts.stageId, opts.heroes.map((h) => h.instanceId).join(","), Date.now());
+  const inventory = opts.inventory ?? [];
 
   const heroByInstance = Object.fromEntries(
     opts.heroes.map((h) => [h.instanceId, h]),
@@ -96,7 +102,8 @@ export function createBattle(opts: {
         level: owned.level,
         row: slot.row,
         instanceId: owned.instanceId,
-        gearScore: owned.gearScore,
+        gearScore: computeGearScore(owned, inventory),
+        stars: owned.stars,
       }),
     );
   });
