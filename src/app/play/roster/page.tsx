@@ -7,6 +7,11 @@ import { useGame } from "@/components/GameProvider";
 import { HERO_BY_ID } from "@/content/heroes";
 import { FACTION_BY_ID } from "@/content/factions";
 import { SKILL_BY_ID } from "@/content/skills";
+import {
+  GEAR_TIER_LABEL,
+  starsFromGearScore,
+  tierFromGearScore,
+} from "@/game/gear";
 import { xpToNextLevel } from "@/game/stats";
 
 export default function RosterPage() {
@@ -20,14 +25,16 @@ export default function RosterPage() {
     [progress.heroes, selectedId],
   );
   const def = selected ? HERO_BY_ID[selected.heroId] : null;
+  const gearScore = selected?.gearScore ?? 0;
+  const tier = tierFromGearScore(gearScore);
 
   return (
     <div>
       <p className="eyebrow">Roster</p>
       <h1 className="page-title">Your champions</h1>
       <p className="page-lead">
-        {progress.heroes.length} heroes collected. Levels rise from campaign and
-        idle chest XP.
+        {progress.heroes.length} heroes collected. Each champion is unique by
+        class and abilities — stars track gear score, not innate rarity.
       </p>
 
       <div className="hero-grid" style={{ marginBottom: "1.25rem" }}>
@@ -57,12 +64,19 @@ export default function RosterPage() {
               <p className="muted" style={{ marginTop: 0 }}>
                 {def.className} · {def.title} ·{" "}
                 {FACTION_BY_ID[def.factionId]?.name} · {def.essence} essence ·{" "}
-                {def.rarity}
+                {def.role}
               </p>
               {def.quote && <p className="hero-quote">“{def.quote}”</p>}
               <p>
                 Level {selected.level} · Rank {selected.rank} · XP {selected.xp}/
                 {xpToNextLevel(selected.level)}
+              </p>
+              <p>
+                Gear score <strong>{gearScore}</strong> ·{" "}
+                <span className="hero-gear-badge">
+                  {GEAR_TIER_LABEL[tier]}
+                </span>{" "}
+                · {"★".repeat(starsFromGearScore(gearScore))}
               </p>
               <div
                 style={{

@@ -1,5 +1,5 @@
-export const SAVE_VERSION = 3;
-export const SAVE_KEY = "hoh-save-v3";
+export const SAVE_VERSION = 4;
+export const SAVE_KEY = "hoh-save-v4";
 export const GAME_TITLE = "Heroes of Honor";
 export const GAME_TAGLINE = "Summon legends. Become eternal.";
 
@@ -17,14 +17,6 @@ export const STARTER_HERO_IDS = [
 ] as const;
 
 export const SUMMON_COST = 1;
-export const SUMMON_RATES = {
-  common: 0.7,
-  rare: 0.25,
-  epic: 0.05,
-} as const;
-
-/** Soft pity: after this many summons without epic, force epic */
-export const EPIC_PITY = 40;
 
 export const IDLE_TICK_MS = 60_000; // accrue every minute of offline
 export const IDLE_CAP_MS = 8 * 60 * 60 * 1000; // 8h cap
@@ -36,3 +28,6 @@ export const MAX_HERO_LEVEL = 40;
 
 /** MVP campaign stage count */
 export const CAMPAIGN_STAGE_COUNT = 10;
+
+/** Gear score gained by survivors on campaign victory (MVP stub). */
+export const VICTORY_GEAR_GAIN = 4;

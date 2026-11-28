@@ -35,10 +35,12 @@ function makeUnit(opts: {
   level: number;
   row: Row;
   instanceId?: string;
+  gearScore?: number;
 }): BattleUnit {
   const def = HERO_BY_ID[opts.heroId];
   if (!def) throw new Error(`Unknown hero ${opts.heroId}`);
-  const stats = scaledStats(opts.heroId, opts.level);
+  const gearScore = opts.gearScore ?? Math.round(opts.level * 15);
+  const stats = scaledStats(opts.heroId, opts.level, gearScore);
   const skillCds: Record<string, number> = {};
   for (const sid of def.skills) skillCds[sid] = 0;
   return {
@@ -94,6 +96,7 @@ export function createBattle(opts: {
         level: owned.level,
         row: slot.row,
         instanceId: owned.instanceId,
+        gearScore: owned.gearScore,
       }),
     );
   });
