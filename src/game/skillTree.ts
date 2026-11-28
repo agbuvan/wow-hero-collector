@@ -11,22 +11,26 @@ import type {
 } from "./types";
 
 /**
- * Free-play skill points from level + stars.
- * One full branch (~5–6 pts) is mid-campaign; exclusive paths force specialization.
+ * Deep forever-tree pacing: ~1 point per level + stars.
+ * Level 40 / 6★ ≈ 50 pts — enough to fill a 30+ node tree over long play.
  */
 export function totalSkillPoints(hero: OwnedHero): number {
-  const fromLevel = 1 + Math.floor((hero.level - 1) / 3);
-  const fromStars = Math.max(0, hero.stars - 1);
-  return fromLevel + fromStars;
+  return hero.level + Math.max(0, hero.stars - 1) * 2;
+}
+
+export function nodeRank(hero: OwnedHero, nodeId: string): number {
+  return hero.treeRanks?.[nodeId] ?? 0;
 }
 
 export function spentSkillPoints(hero: OwnedHero): number {
   const tree = SKILL_TREE_BY_HERO[hero.heroId];
   if (!tree) return 0;
-  const unlocked = new Set(hero.unlockedNodes ?? []);
-  return tree.nodes
-    .filter((n) => unlocked.has(n.id))
-    .reduce((sum, n) => sum + n.cost, 0);
+  let spent = 0;
+  for (const node of tree.nodes) {
+    const rank = nodeRank(hero, node.id);
+    if (rank > 0) spent += rank * node.cost;
+  }
+  return spent;
 }
 
 export function availableSkillPoints(hero: OwnedHero): number {
@@ -38,7 +42,7 @@ export function getHeroTree(heroId: string): SkillTreeDef | null {
 }
 
 export function isNodeUnlocked(hero: OwnedHero, nodeId: string): boolean {
-  return (hero.unlockedNodes ?? []).includes(nodeId);
+  return nodeRank(hero, nodeId) > 0;
 }
 
 export function canUnlockNode(
@@ -49,24 +53,18 @@ export function canUnlockNode(
   if (!tree) return { ok: false, reason: "No skill tree" };
   const node = tree.nodes.find((n) => n.id === nodeId);
   if (!node) return { ok: false, reason: "Unknown node" };
-  if (isNodeUnlocked(hero, nodeId)) {
-    return { ok: false, reason: "Already unlocked" };
+  const rank = nodeRank(hero, nodeId);
+  if (rank >= node.maxRank) {
+    return { ok: false, reason: "Max rank" };
   }
   for (const req of node.requires) {
-    if (!isNodeUnlocked(hero, req)) {
+    if (nodeRank(hero, req) < 1) {
       return { ok: false, reason: "Requires prior nodes" };
     }
   }
-  if (node.exclusiveGroup) {
-    const conflict = tree.nodes.find(
-      (n) =>
-        n.exclusiveGroup === node.exclusiveGroup &&
-        n.id !== node.id &&
-        isNodeUnlocked(hero, n.id),
-    );
-    if (conflict) {
-      return { ok: false, reason: `Chose ${conflict.name} path` };
-    }
+  const spent = spentSkillPoints(hero);
+  if ((node.pointsRequired ?? 0) > spent) {
+    return { ok: false, reason: `Need ${node.pointsRequired} pts in tree` };
   }
   if (availableSkillPoints(hero) < node.cost) {
     return { ok: false, reason: "Not enough skill points" };
@@ -83,6 +81,7 @@ export function unlockSkillNode(
   if (!hero) return { error: "Hero not found" };
   const check = canUnlockNode(hero, nodeId);
   if (!check.ok) return { error: check.reason };
+  const nextRank = nodeRank(hero, nodeId) + 1;
 
   return {
     ...progress,
@@ -90,43 +89,46 @@ export function unlockSkillNode(
       h.instanceId === heroInstanceId
         ? {
             ...h,
-            unlockedNodes: [...(h.unlockedNodes ?? []), nodeId],
+            treeRanks: { ...(h.treeRanks ?? {}), [nodeId]: nextRank },
           }
         : h,
     ),
   };
 }
 
-function unlockedNodes(hero: OwnedHero): SkillTreeNodeDef[] {
-  const tree = getHeroTree(hero.heroId);
-  if (!tree) return [];
-  const unlocked = new Set(hero.unlockedNodes ?? []);
-  return tree.nodes.filter((n) => unlocked.has(n.id));
-}
-
-/** Sum flat stat bonuses from unlocked stat nodes. */
+/** Sum flat stat bonuses from ranked nodes (bonus × rank). */
 export function resolveTreeStatBonus(hero: OwnedHero): SkillStatBonus {
+  const tree = getHeroTree(hero.heroId);
   const bonus: SkillStatBonus = {};
-  for (const node of unlockedNodes(hero)) {
-    if (node.kind !== "stat" || !node.statBonus) continue;
+  if (!tree) return bonus;
+  for (const node of tree.nodes) {
+    const rank = nodeRank(hero, node.id);
+    if (rank < 1 || node.kind !== "stat" || !node.statBonus) continue;
     const s = node.statBonus;
-    if (s.hp) bonus.hp = (bonus.hp ?? 0) + s.hp;
-    if (s.atk) bonus.atk = (bonus.atk ?? 0) + s.atk;
-    if (s.def) bonus.def = (bonus.def ?? 0) + s.def;
-    if (s.spd) bonus.spd = (bonus.spd ?? 0) + s.spd;
-    if (s.crit) bonus.crit = (bonus.crit ?? 0) + s.crit;
+    if (s.hp) bonus.hp = (bonus.hp ?? 0) + s.hp * rank;
+    if (s.atk) bonus.atk = (bonus.atk ?? 0) + s.atk * rank;
+    if (s.def) bonus.def = (bonus.def ?? 0) + s.def * rank;
+    if (s.spd) bonus.spd = (bonus.spd ?? 0) + s.spd * rank;
+    if (s.crit) bonus.crit = (bonus.crit ?? 0) + s.crit * rank;
   }
   return bonus;
 }
 
-/** Base kit + unlocked ability nodes. */
+/** Base kit + ability nodes with rank ≥ 1. */
 export function resolveBattleSkills(hero: OwnedHero): string[] {
   const def = HERO_BY_ID[hero.heroId];
   if (!def) return [];
-  const extra = unlockedNodes(hero)
-    .filter((n) => n.kind === "ability" && n.skillId)
-    .map((n) => n.skillId!)
-    .filter((id) => !!SKILL_BY_ID[id]);
+  const tree = getHeroTree(hero.heroId);
+  const extra =
+    tree?.nodes
+      .filter(
+        (n) =>
+          n.kind === "ability" &&
+          n.skillId &&
+          nodeRank(hero, n.id) >= 1 &&
+          !!SKILL_BY_ID[n.skillId],
+      )
+      .map((n) => n.skillId!) ?? [];
   const seen = new Set<string>();
   const out: string[] = [];
   for (const id of [...def.skills, ...extra]) {
@@ -137,7 +139,7 @@ export function resolveBattleSkills(hero: OwnedHero): string[] {
   return out;
 }
 
-/** Apply enhance + mutate nodes onto a skill definition. */
+/** Apply enhance (× rank) + mutate (if ranked) onto a skill definition. */
 export function resolveSkillDef(
   hero: OwnedHero | null | undefined,
   skillId: string,
@@ -145,22 +147,26 @@ export function resolveSkillDef(
   const base = SKILL_BY_ID[skillId];
   if (!base) return null;
   if (!hero) return { ...base };
+  const tree = getHeroTree(hero.heroId);
+  if (!tree) return { ...base };
   let next: SkillDef = { ...base };
-  for (const node of unlockedNodes(hero)) {
+  for (const node of tree.nodes) {
+    const rank = nodeRank(hero, node.id);
+    if (rank < 1) continue;
     if (node.kind === "enhance" && node.enhance?.targetSkillId === skillId) {
       const e = node.enhance;
       next = {
         ...next,
-        multiplier: next.multiplier + (e.multiplierDelta ?? 0),
-        power: next.power + (e.powerDelta ?? 0),
-        cooldown: Math.max(0, next.cooldown + (e.cooldownDelta ?? 0)),
+        multiplier: next.multiplier + (e.multiplierDelta ?? 0) * rank,
+        power: next.power + (e.powerDelta ?? 0) * rank,
+        cooldown: Math.max(0, next.cooldown + (e.cooldownDelta ?? 0) * rank),
       };
     }
     if (node.kind === "mutate" && node.mutate?.targetSkillId === skillId) {
       const m = node.mutate;
       next = {
         ...next,
-        name: m.namePrefix ? `${m.namePrefix} ${next.name}` : next.name,
+        name: m.namePrefix ? `${m.namePrefix} ${base.name}` : next.name,
         description: m.description ?? next.description,
         effect: m.effect ?? next.effect,
         target: m.target ?? next.target,
@@ -196,7 +202,11 @@ export function nodeKindLabel(kind: SkillTreeNodeDef["kind"]): string {
   }
 }
 
-export function describeNodeEffect(node: SkillTreeNodeDef): string {
+export function describeNodeEffect(
+  node: SkillTreeNodeDef,
+  rank = 1,
+): string {
+  const r = Math.max(1, rank);
   if (node.kind === "ability" && node.skillId) {
     const s = SKILL_BY_ID[node.skillId];
     return s
@@ -206,11 +216,11 @@ export function describeNodeEffect(node: SkillTreeNodeDef): string {
   if (node.kind === "stat" && node.statBonus) {
     const parts: string[] = [];
     const s = node.statBonus;
-    if (s.hp) parts.push(`+${s.hp} HP`);
-    if (s.atk) parts.push(`+${s.atk} ATK`);
-    if (s.def) parts.push(`+${s.def} DEF`);
-    if (s.spd) parts.push(`+${s.spd} SPD`);
-    if (s.crit) parts.push(`+${s.crit}% Crit`);
+    if (s.hp) parts.push(`+${s.hp * r} HP`);
+    if (s.atk) parts.push(`+${s.atk * r} ATK`);
+    if (s.def) parts.push(`+${s.def * r} DEF`);
+    if (s.spd) parts.push(`+${s.spd * r} SPD`);
+    if (s.crit) parts.push(`+${s.crit * r}% Crit`);
     return parts.join(" · ") || "Stat bonus";
   }
   if (node.kind === "enhance" && node.enhance) {
@@ -218,11 +228,9 @@ export function describeNodeEffect(node: SkillTreeNodeDef): string {
     const target = SKILL_BY_ID[e.targetSkillId]?.name ?? e.targetSkillId;
     const parts: string[] = [`Enhance ${target}`];
     if (e.multiplierDelta)
-      parts.push(`mult ${e.multiplierDelta > 0 ? "+" : ""}${e.multiplierDelta}`);
-    if (e.powerDelta)
-      parts.push(`pwr ${e.powerDelta > 0 ? "+" : ""}${e.powerDelta}`);
-    if (e.cooldownDelta)
-      parts.push(`CD ${e.cooldownDelta > 0 ? "+" : ""}${e.cooldownDelta}`);
+      parts.push(`mult +${(e.multiplierDelta * r).toFixed(2)}`);
+    if (e.powerDelta) parts.push(`pwr +${(e.powerDelta * r).toFixed(2)}`);
+    if (e.cooldownDelta) parts.push(`CD ${e.cooldownDelta * r}`);
     return parts.join(" · ");
   }
   if (node.kind === "mutate" && node.mutate) {
@@ -235,7 +243,7 @@ export function describeNodeEffect(node: SkillTreeNodeDef): string {
   return node.blurb;
 }
 
-/** Edges for SVG paths: parent → child from requires[]. */
+/** Edges for SVG: parent → child from requires[]. */
 export function treeEdges(
   tree: SkillTreeDef,
 ): { from: SkillTreeNodeDef; to: SkillTreeNodeDef }[] {
@@ -248,4 +256,8 @@ export function treeEdges(
     }
   }
   return edges;
+}
+
+export function treeRowCount(tree: SkillTreeDef): number {
+  return Math.max(0, ...tree.nodes.map((n) => n.row)) + 1;
 }

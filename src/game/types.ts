@@ -103,32 +103,33 @@ export interface SkillTreeNodeDef {
   name: string;
   blurb: string;
   kind: SkillTreeNodeKind;
-  /** Skill points required to unlock this node. */
+  /** Points spent per rank. */
   cost: number;
-  /** Parent node ids (AND) — drawn as edges. */
+  /** Max ranks (1 = single unlock; 3 = classic 1/3–3/3). */
+  maxRank: number;
+  /** Parent node ids — each must have ≥1 rank. */
   requires: string[];
-  /**
-   * Only one node in this group may be unlocked (branching specialization).
-   */
-  exclusiveGroup?: string;
-  /** Graph position in % of the tree canvas (0–100). */
-  x: number;
-  y: number;
-  /** Unlock a new battle ability. */
+  /** Minimum total points already spent in this tree to unlock. */
+  pointsRequired?: number;
+  /** Classic grid column (0–3). */
+  col: number;
+  /** Classic grid row (0 = top). */
+  row: number;
+  /** Unlock a new battle ability (granted at rank ≥ 1). */
   skillId?: string;
-  /** Flat combat stat bonuses. */
+  /** Flat combat stat bonuses (multiplied by rank). */
   statBonus?: SkillStatBonus;
-  /** Buff numbers on an existing ability. */
+  /** Buff numbers on an existing ability (scaled by rank). */
   enhance?: SkillEnhanceMod;
-  /** Change how an ability behaves. */
+  /** Change how an ability behaves (applies at rank ≥ 1). */
   mutate?: SkillMutateMod;
 }
 
 export interface SkillTreeDef {
   heroId: string;
   title: string;
-  /** Short left/right branch labels for the graph. */
-  branches: { left: string; right: string };
+  /** Flavor columns for the forever tree. */
+  columns: [string, string, string, string];
   nodes: SkillTreeNodeDef[];
 }
 
@@ -209,8 +210,8 @@ export interface OwnedHero {
   xp: number;
   /** Equipped owned-item instance ids per slot. */
   equipped: HeroEquipment;
-  /** Unlocked skill-tree node ids (grants extra battle abilities). */
-  unlockedNodes: string[];
+  /** Skill-tree ranks: nodeId → current rank (0 omitted). */
+  treeRanks: Record<string, number>;
 }
 
 export interface TeamSlot {

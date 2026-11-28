@@ -2027,3 +2027,118 @@ input {
 .skill-graph-btn:not(:disabled):hover {
   background: rgba(212, 168, 75, 0.2);
 }
+
+.skill-graph-wrap.forever {
+  max-height: min(70vh, 640px);
+  display: flex;
+  flex-direction: column;
+}
+
+.skill-graph-columns {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.25rem;
+  padding: 0.45rem 0.75rem 0.25rem;
+  font-family: var(--font-display), Georgia, serif;
+  font-size: 0.68rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--hoh-gold-soft);
+  text-align: center;
+  flex-shrink: 0;
+}
+
+.skill-graph-scroll {
+  overflow: auto;
+  -webkit-overflow-scrolling: touch;
+  flex: 1;
+  padding-bottom: 0.5rem;
+}
+
+.skill-graph-wrap.forever .skill-graph {
+  min-width: 720px;
+  max-height: none;
+  height: auto;
+}
+
+@media (max-width: 640px) {
+  .skill-graph-wrap.forever {
+    max-height: 55vh;
+  }
+
+  .skill-graph-columns {
+    font-size: 0.58rem;
+    padding-left: 0.35rem;
+    padding-right: 0.35rem;
+  }
+}
+
+/* —— Skill tree modal —— */
+.skill-tree-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: grid;
+  place-items: stretch;
+  padding: 0.75rem;
+}
+
+.skill-tree-modal-backdrop {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  background: rgba(3, 5, 10, 0.78);
+  cursor: pointer;
+}
+
+.skill-tree-modal-panel {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  width: min(1100px, 100%);
+  max-height: calc(100vh - 1.5rem);
+  margin: 0 auto;
+  padding: 0.85rem 0.9rem 1rem;
+  border: 1px solid rgba(212, 168, 75, 0.4);
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(212, 168, 75, 0.08), transparent 45%),
+    linear-gradient(180deg, rgba(12, 16, 26, 0.98), rgba(6, 8, 14, 0.99));
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
+  overflow: hidden;
+}
+
+.skill-tree-modal-top {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+  margin-bottom: 0.65rem;
+  flex-shrink: 0;
+}
+
+.skill-tree-modal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0.55rem;
+}
+
+.skill-tree-modal-panel .skill-graph-wrap.forever {
+  flex: 1;
+  min-height: 0;
+  max-height: none;
+}
+
+@media (max-width: 640px) {
+  .skill-tree-modal {
+    padding: 0.35rem;
+  }
+
+  .skill-tree-modal-panel {
+    max-height: calc(100vh - 0.7rem);
+    padding: 0.65rem 0.55rem 0.75rem;
+  }
+}

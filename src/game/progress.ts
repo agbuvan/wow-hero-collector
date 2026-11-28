@@ -63,7 +63,7 @@ function makeStarterKit(
       stars: 1,
       xp: 0,
       equipped,
-      unlockedNodes: [],
+      treeRanks: {},
     },
   };
 }
