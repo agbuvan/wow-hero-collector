@@ -4,6 +4,7 @@ import {
   FARM_XP_SCALE,
 } from "@/content/constants";
 import type {
+  GrindSpotDef,
   MaterialDropDef,
   RegionDef,
   StageDef,
@@ -605,34 +606,110 @@ function questName(
   return name;
 }
 
+const FLAVOR_TEMPLATES = [
+  (place: string, verb: string, zone: string) =>
+    `A courier from ${place} begs you to ${verb.toLowerCase()} the trail before dusk. ${zone} will not wait.`,
+  (place: string, verb: string) =>
+    `Whispers say ${place} is no longer safe. ${verb} what nests there — and bring proof.`,
+  (place: string) =>
+    `Old markers near ${place} have been torn down. Someone wants the path forgotten.`,
+  (place: string, verb: string) =>
+    `The local watch offers a thin purse to ${verb.toLowerCase()} ${place}. Thin, but honest.`,
+  (place: string) =>
+    `You find a bloodied note pointing toward ${place}. The ink is still wet.`,
+  (place: string, verb: string, zone: string) =>
+    `Travelers refuse the road past ${place}. ${verb} the threat, or ${zone} stays closed.`,
+  (place: string) =>
+    `A hermit at ${place} swears the shadows move against the wind. Investigate, carefully.`,
+  (place: string, verb: string) =>
+    `Supply wagons never returned from ${place}. ${verb} the route and recover what you can.`,
+];
+
+function questFlavor(
+  zone: ZoneBlueprint,
+  place: string,
+  verb: string,
+  qi: number,
+): string {
+  const tmpl = FLAVOR_TEMPLATES[qi % FLAVOR_TEMPLATES.length]!;
+  return tmpl(place, verb, zone.name);
+}
+
+function questObjectives(
+  place: string,
+  verb: string,
+  tough: boolean,
+): string[] {
+  const lines = [
+    `${verb} the hostiles near ${place}`,
+    `Report the trail clear`,
+  ];
+  if (tough) {
+    lines.splice(1, 0, "Defeat the pack leader");
+  }
+  return lines;
+}
+
+/**
+ * Build prereq indices: mostly linear spine with light forks that merge.
+ * Quest 0 is always open; forks appear every ~7 steps when space allows.
+ */
+function buildRequireIndices(count: number): number[][] {
+  const req: number[][] = Array.from({ length: count }, () => []);
+  if (count <= 1) return req;
+  let prev = 0;
+  let i = 1;
+  while (i < count) {
+    const remaining = count - i;
+    const wantBranch = remaining >= 3 && (i % 7 === 0 || remaining === 3);
+    if (wantBranch) {
+      req[i] = [prev];
+      req[i + 1] = [prev];
+      req[i + 2] = [i, i + 1];
+      prev = i + 2;
+      i += 3;
+    } else {
+      req[i] = [prev];
+      prev = i;
+      i += 1;
+    }
+  }
+  return req;
+}
+
 function buildZoneQuests(zone: ZoneBlueprint): StageDef[] {
   const usedNames = new Set<string>();
   const count = zone.questCount;
-  return Array.from({ length: count }, (_, qi) => {
+  const requireIdx = buildRequireIndices(count);
+
+  const drafts: StageDef[] = Array.from({ length: count }, (_, qi) => {
     const t = count <= 1 ? 1 : qi / (count - 1);
     const level = Math.max(
       zone.levelMin,
       Math.round(lerp(zone.levelMin + 1, zone.levelMax, t)),
     );
+    const place = zone.places[qi % zone.places.length]!;
+    const verb =
+      zone.verbs[Math.floor(qi / zone.places.length) % zone.verbs.length]!;
     const name = questName(zone, qi, usedNames);
     const farmTag = zone.farmTags[qi % zone.farmTags.length]!;
     const tough = qi === count - 1 || (qi + 1) % 12 === 0;
-    const enemyCount = tough ? 5 : 3 + (qi % 3 === 0 ? 1 : 0) + (level > zone.levelMin + 4 ? 1 : 0);
+    const enemyCount =
+      tough
+        ? 5
+        : 3 + (qi % 3 === 0 ? 1 : 0) + (level > zone.levelMin + 4 ? 1 : 0);
     const clearGold = Math.round(lerp(zone.goldRange[0], zone.goldRange[1], t));
     const clearXp = Math.round(lerp(zone.xpRange[0], zone.xpRange[1], t));
-    const farmXp = Math.round(
-      lerp(zone.farmXpRange[0], zone.farmXpRange[1], t),
-    );
-    // Sparse shards — not every quest.
     const clearShards =
       tough ? Math.max(1, Math.round(1 + t * 4)) : (qi + 1) % 8 === 0 ? 1 : 0;
+    const id = `${zone.id}-${slugify(name)}-${qi + 1}`;
 
     return {
-      id: `${zone.id}-${slugify(name)}-${qi + 1}`,
+      id,
       regionId: zone.id,
       regionName: zone.name,
       name,
-      index: 0, // filled after flatten
+      index: 0,
       difficulty: tough ? ("hard" as const) : ("normal" as const),
       enemies: foes(level, enemyCount, tough),
       rewards: {
@@ -640,11 +717,79 @@ function buildZoneQuests(zone: ZoneBlueprint): StageDef[] {
         xp: Math.max(1, Math.round(clearXp * CLEAR_XP_SCALE)),
         ...(clearShards > 0 ? { shards: clearShards } : {}),
       },
-      farmXp: Math.max(1, Math.round(farmXp * FARM_XP_SCALE)),
+      flavor: questFlavor(zone, place, verb, qi),
+      objectives: questObjectives(place, verb, tough),
+      requires: [],
       farmTag,
       farmMaterials: materialTable(zone.materialIds, qi),
     };
   });
+
+  return drafts.map((draft, qi) => ({
+    ...draft,
+    requires: (requireIdx[qi] ?? []).map((idx) => drafts[idx]!.id),
+  }));
+}
+
+/** Open-world grind nodes — separate from the quest log. */
+function buildZoneGrinds(zone: ZoneBlueprint): GrindSpotDef[] {
+  const mid = Math.round((zone.levelMin + zone.levelMax) / 2);
+  const spots: GrindSpotDef[] = [
+    {
+      id: `grind-${zone.id}-wilds`,
+      regionId: zone.id,
+      regionName: zone.name,
+      name: `Hunt ${zone.name} Wildlife`,
+      blurb:
+        "Wander open ground for random hostiles — sparse XP, gold, and crafting mats. No quest credit.",
+      farmTag: "Wilds",
+      level: mid,
+      farmXp: Math.max(
+        1,
+        Math.round(
+          lerp(zone.farmXpRange[0], zone.farmXpRange[1], 0.5) * FARM_XP_SCALE,
+        ),
+      ),
+      farmMaterials: materialTable(zone.materialIds, 0),
+    },
+  ];
+
+  const named = Math.min(3, zone.farmTags.length);
+  for (let i = 0; i < named; i++) {
+    const t = (i + 1) / (named + 1);
+    const level = Math.round(lerp(zone.levelMin + 1, zone.levelMax - 1, t));
+    const tag = zone.farmTags[i]!;
+    const farmXp = Math.round(
+      lerp(zone.farmXpRange[0], zone.farmXpRange[1], t) * FARM_XP_SCALE,
+    );
+    spots.push({
+      id: `grind-${zone.id}-${slugify(tag)}-${i + 1}`,
+      regionId: zone.id,
+      regionName: zone.name,
+      name: `${tag} Patrol`,
+      blurb: `Repeatable outdoor packs near the ${tag.toLowerCase()} — grind for XP, bounty gold, and mats.`,
+      farmTag: tag,
+      level,
+      farmXp: Math.max(1, farmXp),
+      farmMaterials: materialTable(zone.materialIds, i + 1),
+    });
+  }
+  return spots;
+}
+
+/** Roll a random outdoor pack for a grind spot (soft-gated by level only). */
+export function rollGrindEnemies(
+  spot: GrindSpotDef,
+  seed: number,
+): StageEnemy[] {
+  const jitter = ((seed % 5) + 5) % 5; // 0–4
+  const level = Math.max(
+    1,
+    Math.min(80, spot.level + jitter - 2),
+  );
+  const count = 3 + (seed % 3); // 3–5
+  const tough = seed % 5 === 0;
+  return foes(level, count, tough);
 }
 
 export const REGIONS: RegionDef[] = ZONE_BLUEPRINTS.map((zone) => ({
@@ -660,18 +805,34 @@ export const STAGES: StageDef[] = ZONE_BLUEPRINTS.flatMap((zone) =>
   buildZoneQuests(zone),
 ).map((stage, i) => ({ ...stage, index: i + 1 }));
 
+export const GRIND_SPOTS: GrindSpotDef[] = ZONE_BLUEPRINTS.flatMap((zone) =>
+  buildZoneGrinds(zone),
+);
+
 export const CAMPAIGN_STAGE_COUNT = STAGES.length;
 
 export const STAGE_BY_ID = Object.fromEntries(
   STAGES.map((s) => [s.id, s]),
 ) as Record<string, StageDef>;
 
+export const GRIND_BY_ID = Object.fromEntries(
+  GRIND_SPOTS.map((g) => [g.id, g]),
+) as Record<string, GrindSpotDef>;
+
 export const REGION_BY_ID = Object.fromEntries(
   REGIONS.map((r) => [r.id, r]),
 ) as Record<string, RegionDef>;
 
+export function isGrindId(id: string): boolean {
+  return id in GRIND_BY_ID;
+}
+
 export function stagesByRegion(regionId: string) {
   return STAGES.filter((s) => s.regionId === regionId);
+}
+
+export function grindsByRegion(regionId: string) {
+  return GRIND_SPOTS.filter((g) => g.regionId === regionId);
 }
 
 /** Quest counts per forever zone (for tooling / reports). */

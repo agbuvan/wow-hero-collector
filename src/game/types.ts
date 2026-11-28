@@ -238,11 +238,33 @@ export interface StageDef {
   enemies: StageEnemy[];
   /** One-time quest clear purse. */
   rewards: { gold: number; xp: number; shards?: number };
-  /** XP granted every victory for forever leveling. */
-  farmXp: number;
-  /** Short farm-node label (Mine, Grove, Ruins…). */
+  /** Quest story / giver flavor (shown in the accept sheet). */
+  flavor: string;
+  /** Short objective lines for the accept sheet. */
+  objectives: string[];
+  /** Prerequisite quest ids that must be cleared first (chain / light branch). */
+  requires: string[];
+  /** Short trail label (Mine, Grove, Ruins…). */
   farmTag: string;
-  /** Area-specific crafting material table. */
+  /** One-time crafting material table on quest clear. */
+  farmMaterials: MaterialDropDef[];
+}
+
+/**
+ * Open-world grind node — separate from quests. Repeatable sparse XP/gold/mats.
+ * Enemy packs are rolled at fight start (random outdoor hostiles).
+ */
+export interface GrindSpotDef {
+  id: string;
+  regionId: string;
+  regionName: string;
+  name: string;
+  blurb: string;
+  farmTag: string;
+  /** Mid-band level used when rolling random packs. */
+  level: number;
+  /** Sparse forever-farm XP per victory. */
+  farmXp: number;
   farmMaterials: MaterialDropDef[];
 }
 
@@ -291,6 +313,8 @@ export interface PlayerProgress {
   knownRecipes: string[];
   team: TeamSlot[];
   stages: Record<string, StageProgress>;
+  /** Quest ids accepted into the log (not yet cleared). */
+  acceptedQuests: string[];
   /** Relic dungeon clear counters. */
   dungeons: Record<string, DungeonProgress>;
   summonPity: number;
@@ -317,6 +341,9 @@ export interface VictoryRewardSummary {
   /** True when this was a dungeon clear. */
   dungeon?: boolean;
   dungeonName?: string;
+  /** True when this was an open-world grind fight (not a quest). */
+  grind?: boolean;
+  grindName?: string;
 }
 
 export interface DungeonLootEntry {
@@ -447,7 +474,7 @@ export type BattleEvent =
   | { type: "defeat" }
   | { type: "log"; text: string };
 
-export type EncounterKind = "stage" | "dungeon";
+export type EncounterKind = "stage" | "dungeon" | "grind";
 
 export interface BattleState {
   seed: number;

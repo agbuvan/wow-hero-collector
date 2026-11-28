@@ -17,7 +17,7 @@ import {
   STARTER_KITS_BY_CLASS,
 } from "@/content/items";
 import { MATERIAL_BY_ID } from "@/content/materials";
-import { STAGE_BY_ID } from "@/content/stages";
+import { GRIND_BY_ID, STAGE_BY_ID, isGrindId } from "@/content/stages";
 import { classEquipError } from "./classGear";
 import {
   rollRecipeDropsForDungeon,
@@ -41,6 +41,7 @@ import type {
   OwnedHero,
   OwnedItem,
   PlayerProgress,
+  StageDef,
   StageProgress,
   TeamSlot,
   VictoryRewardSummary,
@@ -98,6 +99,7 @@ export function createNewProgress(now = Date.now()): PlayerProgress {
     knownRecipes: [],
     team,
     stages: {},
+    acceptedQuests: [],
     dungeons: {},
     summonPity: 0,
     createdAt: now,
@@ -112,31 +114,23 @@ function splitXp(total: number, count: number): number[] {
   return Array.from({ length: count }, (_, i) => base + (i < rem ? 1 : 0));
 }
 
-/** Soft gold from defeated foes on a stage. */
-export function killGoldForStage(stageId: string): number {
-  const stage = STAGE_BY_ID[stageId];
-  if (!stage) return 0;
-  return stage.enemies.reduce(
-    (sum, e) => sum + KILL_GOLD_BASE + e.level * KILL_GOLD_PER_LEVEL,
+/** Soft gold from a list of foe levels. */
+export function killGoldForLevels(levels: number[]): number {
+  return levels.reduce(
+    (sum, level) => sum + KILL_GOLD_BASE + level * KILL_GOLD_PER_LEVEL,
     0,
   );
 }
 
-/** Zones are always enterable — enemy power alone gates success. */
-export function isStageUnlocked(
-  _progress: PlayerProgress,
-  stageId: string,
-): boolean {
-  return !!STAGE_BY_ID[stageId];
+/** Soft gold from defeated foes on a stage. */
+export function killGoldForStage(stageId: string): number {
+  const stage = STAGE_BY_ID[stageId];
+  if (!stage) return 0;
+  return killGoldForLevels(stage.enemies.map((e) => e.level));
 }
 
-export function applyBattleVictory(
-  progress: PlayerProgress,
-  stageId: string,
-  survivingInstanceIds: string[],
-): { progress: PlayerProgress; rewards: VictoryRewardSummary } {
-  const stage = STAGE_BY_ID[stageId];
-  const empty: VictoryRewardSummary = {
+function emptyVictory(extra?: Partial<VictoryRewardSummary>): VictoryRewardSummary {
+  return {
     questClear: false,
     questGold: 0,
     questXp: 0,
@@ -149,7 +143,119 @@ export function applyBattleVictory(
     lootCount: 0,
     materials: [],
     recipesFound: [],
+    ...extra,
   };
+}
+
+/** True when every prerequisite quest is cleared. */
+export function questPrereqsMet(
+  progress: PlayerProgress,
+  stage: StageDef,
+): boolean {
+  return stage.requires.every((id) => !!progress.stages[id]?.cleared);
+}
+
+/** Quest is available to open/accept (prereqs met, not cleared, not already accepted). */
+export function isQuestAvailable(
+  progress: PlayerProgress,
+  stageId: string,
+): boolean {
+  const stage = STAGE_BY_ID[stageId];
+  if (!stage) return false;
+  if (progress.stages[stageId]?.cleared) return false;
+  if ((progress.acceptedQuests ?? []).includes(stageId)) return false;
+  return questPrereqsMet(progress, stage);
+}
+
+export function isQuestAccepted(
+  progress: PlayerProgress,
+  stageId: string,
+): boolean {
+  return (progress.acceptedQuests ?? []).includes(stageId);
+}
+
+export function isQuestComplete(
+  progress: PlayerProgress,
+  stageId: string,
+): boolean {
+  return !!progress.stages[stageId]?.cleared;
+}
+
+/**
+ * Quest fight entry: must be accepted and not yet cleared.
+ * Soft gate only afterward — enemy packs punish the undergeared.
+ */
+export function canEnterQuest(
+  progress: PlayerProgress,
+  stageId: string,
+): { ok: true } | { ok: false; error: string } {
+  const stage = STAGE_BY_ID[stageId];
+  if (!stage) return { ok: false, error: "Unknown quest" };
+  if (progress.stages[stageId]?.cleared) {
+    return { ok: false, error: "Quest already complete" };
+  }
+  if (!questPrereqsMet(progress, stage)) {
+    return { ok: false, error: "Quest locked — finish earlier trails first" };
+  }
+  if (!isQuestAccepted(progress, stageId)) {
+    return { ok: false, error: "Accept this quest first" };
+  }
+  return { ok: true };
+}
+
+/** @deprecated Prefer canEnterQuest / isQuestAvailable — kept for soft discoverability. */
+export function isStageUnlocked(
+  progress: PlayerProgress,
+  stageId: string,
+): boolean {
+  if (isGrindId(stageId)) return !!GRIND_BY_ID[stageId];
+  const stage = STAGE_BY_ID[stageId];
+  if (!stage) return false;
+  if (progress.stages[stageId]?.cleared) return false;
+  return questPrereqsMet(progress, stage);
+}
+
+export function acceptQuest(
+  progress: PlayerProgress,
+  stageId: string,
+): PlayerProgress | { error: string } {
+  const stage = STAGE_BY_ID[stageId];
+  if (!stage) return { error: "Unknown quest" };
+  if (progress.stages[stageId]?.cleared) {
+    return { error: "Quest already complete" };
+  }
+  if (!questPrereqsMet(progress, stage)) {
+    return { error: "Finish earlier trails first" };
+  }
+  const accepted = progress.acceptedQuests ?? [];
+  if (accepted.includes(stageId)) return progress;
+  return {
+    ...progress,
+    acceptedQuests: [...accepted, stageId],
+  };
+}
+
+/** Visible quest log for a zone: available, accepted, and completed (not locked). */
+export function visibleQuestsForRegion(
+  progress: PlayerProgress,
+  regionId: string,
+  stages: StageDef[],
+): StageDef[] {
+  return stages.filter((s) => {
+    if (s.regionId !== regionId) return false;
+    if (progress.stages[s.id]?.cleared) return true;
+    if ((progress.acceptedQuests ?? []).includes(s.id)) return true;
+    return questPrereqsMet(progress, s);
+  });
+}
+
+export function applyBattleVictory(
+  progress: PlayerProgress,
+  stageId: string,
+  survivingInstanceIds: string[],
+): { progress: PlayerProgress; rewards: VictoryRewardSummary } {
+  const stage = STAGE_BY_ID[stageId];
+  const empty = emptyVictory();
   if (!stage) return { progress, rewards: empty };
 
   let next = progress;
@@ -157,20 +263,25 @@ export function applyBattleVictory(
     stars: 0,
     cleared: false,
   };
-  const questClear = !prev.cleared;
+  // Quests are not repeatable — already-cleared fights grant nothing.
+  if (prev.cleared) {
+    return { progress, rewards: empty };
+  }
+
+  const questClear = true;
   const killGold = killGoldForStage(stageId);
-  const questGold = questClear ? stage.rewards.gold : 0;
-  const questXp = questClear ? stage.rewards.xp : 0;
-  const questShards = questClear ? (stage.rewards.shards ?? 0) : 0;
-  const farmXp = stage.farmXp;
+  const questGold = stage.rewards.gold;
+  const questXp = stage.rewards.xp;
+  const questShards = stage.rewards.shards ?? 0;
   const gold = killGold + questGold;
-  const xp = questXp + farmXp;
+  const xp = questXp;
   const shards = questShards;
 
   next = {
     ...next,
     gold: next.gold + gold,
     shards: next.shards + shards,
+    acceptedQuests: (next.acceptedQuests ?? []).filter((id) => id !== stageId),
   };
 
   const stageStars = Math.min(
@@ -262,10 +373,113 @@ export function applyBattleVictory(
       questXp,
       questShards,
       killGold,
-      farmXp,
+      farmXp: 0,
       gold,
       xp,
       shards,
+      lootCount: drops.length,
+      materials: materialGains,
+      recipesFound: recipeRoll.found,
+    },
+  };
+}
+
+/** Repeatable open-world grind — sparse XP/gold/mats, no quest credit. */
+export function applyGrindVictory(
+  progress: PlayerProgress,
+  grindId: string,
+  survivingInstanceIds: string[],
+  enemyLevels: number[] = [],
+): { progress: PlayerProgress; rewards: VictoryRewardSummary } {
+  const spot = GRIND_BY_ID[grindId];
+  const empty = emptyVictory({ grind: true, grindName: spot?.name });
+  if (!spot) return { progress, rewards: empty };
+
+  let next = progress;
+  const levels =
+    enemyLevels.length > 0
+      ? enemyLevels
+      : [spot.level, spot.level, spot.level];
+  const killGold = killGoldForLevels(levels);
+  const farmXp = spot.farmXp;
+  const gold = killGold;
+  const xp = farmXp;
+
+  next = {
+    ...next,
+    gold: next.gold + gold,
+  };
+
+  if (xp > 0 && survivingInstanceIds.length) {
+    const shares = splitXp(xp, survivingInstanceIds.length);
+    const xpById = new Map(
+      survivingInstanceIds.map((id, i) => [id, shares[i] ?? 0]),
+    );
+    next.heroes = next.heroes.map((h) => {
+      const gain = xpById.get(h.instanceId) ?? 0;
+      return gain > 0 ? applyXp(h, gain) : h;
+    });
+  }
+
+  const rng = createRng(
+    hashSeed(
+      grindId,
+      survivingInstanceIds.join(","),
+      next.createdAt,
+      Date.now(),
+    ),
+  );
+  const drops: OwnedItem[] = [];
+  for (let i = 0; i < survivingInstanceIds.length; i++) {
+    if (rng.next() > VICTORY_ITEM_DROP_CHANCE) continue;
+    const def = rng.pick(ITEMS);
+    drops.push({
+      instanceId: newItemInstanceId(def.id, hashSeed(grindId, i, Date.now())),
+      itemId: def.id,
+    });
+  }
+  if (drops.length) {
+    next = { ...next, inventory: [...next.inventory, ...drops] };
+  }
+
+  const materialGains: MaterialGain[] = [];
+  const materialBag = { ...(next.materials ?? {}) };
+  for (const drop of spot.farmMaterials) {
+    const def = MATERIAL_BY_ID[drop.materialId];
+    if (!def) continue;
+    let chance = drop.chance;
+    if (rng.next() < VICTORY_MATERIAL_BONUS_CHANCE) {
+      chance = Math.min(1, chance + 0.2);
+    }
+    if (rng.next() > chance) continue;
+    const span = Math.max(0, drop.max - drop.min);
+    const amount = drop.min + Math.floor(rng.next() * (span + 1));
+    if (amount <= 0) continue;
+    materialBag[def.id] = (materialBag[def.id] ?? 0) + amount;
+    materialGains.push({
+      materialId: def.id,
+      name: def.name,
+      amount,
+    });
+  }
+  next = { ...next, materials: materialBag };
+
+  const recipeRoll = rollRecipeDropsForStage(
+    next,
+    spot.regionId,
+    false,
+    rng,
+  );
+  next = { ...next, knownRecipes: recipeRoll.knownRecipes };
+
+  return {
+    progress: next,
+    rewards: {
+      ...emptyVictory({ grind: true, grindName: spot.name }),
+      killGold,
+      farmXp,
+      gold,
+      xp,
       lootCount: drops.length,
       materials: materialGains,
       recipesFound: recipeRoll.found,

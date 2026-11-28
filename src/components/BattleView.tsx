@@ -6,6 +6,7 @@ import Link from "next/link";
 import { isDungeonId } from "@/content/dungeons";
 import { HERO_BY_ID } from "@/content/heroes";
 import { SKILL_BY_ID } from "@/content/skills";
+import { isGrindId } from "@/content/stages";
 import {
   battleTick,
   castPlayerSkill,
@@ -15,7 +16,7 @@ import {
   setBattleAuto,
   setBattleSpeed,
 } from "@/game/battle";
-import { canEnterDungeon } from "@/game/progress";
+import { canEnterDungeon, canEnterQuest } from "@/game/progress";
 import type { BattleState, VictoryRewardSummary } from "@/game/types";
 import { useGame } from "./GameProvider";
 
@@ -23,6 +24,7 @@ export function BattleView({ stageId }: { stageId: string }) {
   const { progress, recordVictory, canBattle } = useGame();
   const encounter = resolveEncounter(stageId);
   const dungeon = isDungeonId(stageId);
+  const grind = isGrindId(stageId);
   const [battle, setBattle] = useState<BattleState | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [rewarded, setRewarded] = useState(false);
@@ -42,6 +44,12 @@ export function BattleView({ stageId }: { stageId: string }) {
     }
     if (dungeon) {
       const gate = canEnterDungeon(progress, stageId);
+      if (!gate.ok) {
+        setError(gate.error);
+        return;
+      }
+    } else if (!grind) {
+      const gate = canEnterQuest(progress, stageId);
       if (!gate.ok) {
         setError(gate.error);
         return;
@@ -80,7 +88,10 @@ export function BattleView({ stageId }: { stageId: string }) {
     const survivors = battle.units
       .filter((u) => u.side === "player" && u.alive && u.instanceId)
       .map((u) => u.instanceId!);
-    const summary = recordVictory(stageId, survivors);
+    const enemyLevels = battle.units
+      .filter((u) => u.side === "enemy")
+      .map((u) => u.level);
+    const summary = recordVictory(stageId, survivors, { enemyLevels });
     setRewards(summary);
     setRewarded(true);
   }, [battle, rewarded, recordVictory, stageId]);
@@ -230,28 +241,36 @@ export function BattleView({ stageId }: { stageId: string }) {
                     Farm · +{rewards.farmXp} XP · bounty +{rewards.killGold}g
                   </p>
                   {rewards.lootNames && rewards.lootNames.length > 0 ? (
-                    <p>
-                      Loot · {rewards.lootNames.join(" · ")}
-                    </p>
+                    <p>Loot · {rewards.lootNames.join(" · ")}</p>
                   ) : (
                     <p className="muted">No gear this run — try again</p>
                   )}
+                </>
+              ) : grind ? (
+                <>
+                  <p className="muted">Open-world grind — no quest credit</p>
+                  <p>
+                    Hunt · +{rewards.farmXp} XP · bounty +{rewards.killGold}g
+                    {rewards.lootCount > 0
+                      ? ` · ${rewards.lootCount} gear drop${rewards.lootCount === 1 ? "" : "s"}`
+                      : ""}
+                  </p>
                 </>
               ) : (
                 <>
                   {rewards.questClear ? (
                     <p>
-                      Quest clear · +{rewards.questGold}g · +{rewards.questXp}{" "}
-                      XP
+                      Quest complete · +{rewards.questGold}g · +
+                      {rewards.questXp} XP
                       {rewards.questShards
                         ? ` · +${rewards.questShards} shards`
                         : ""}
                     </p>
                   ) : (
-                    <p className="muted">Area cleared — forever farm run</p>
+                    <p className="muted">Quest already complete</p>
                   )}
                   <p>
-                    Farm · +{rewards.farmXp} XP · bounty +{rewards.killGold}g
+                    Bounty · +{rewards.killGold}g
                     {rewards.lootCount > 0
                       ? ` · ${rewards.lootCount} gear drop${rewards.lootCount === 1 ? "" : "s"}`
                       : ""}
@@ -279,7 +298,7 @@ export function BattleView({ stageId }: { stageId: string }) {
             </div>
           )}
           <div className="battle-result-actions">
-            {dungeon && battle.winner === "player" && (
+            {(dungeon || grind) && battle.winner === "player" && (
               <button
                 type="button"
                 className="lof-btn primary"
@@ -287,7 +306,7 @@ export function BattleView({ stageId }: { stageId: string }) {
                   window.location.assign(`/play/battle/${stageId}`);
                 }}
               >
-                Run again
+                {grind ? "Hunt again" : "Run again"}
               </button>
             )}
             <Link href={backHref} className="lof-btn">

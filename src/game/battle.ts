@@ -1,7 +1,12 @@
 import { HERO_BY_ID } from "@/content/heroes";
 import { SKILL_BY_ID } from "@/content/skills";
 import { DUNGEON_BY_ID, isDungeonId } from "@/content/dungeons";
-import { STAGE_BY_ID } from "@/content/stages";
+import {
+  GRIND_BY_ID,
+  STAGE_BY_ID,
+  isGrindId,
+  rollGrindEnemies,
+} from "@/content/stages";
 import { DEFAULT_TEAM_ROWS } from "@/content/constants";
 import { affinityMultiplier } from "./affinity";
 import { createRng, hashSeed, type Rng } from "./rng";
@@ -27,7 +32,10 @@ import type {
   TeamSlot,
 } from "./types";
 
-export function resolveEncounter(encounterId: string): {
+export function resolveEncounter(
+  encounterId: string,
+  seed = Date.now(),
+): {
   kind: EncounterKind;
   name: string;
   regionName: string;
@@ -40,6 +48,15 @@ export function resolveEncounter(encounterId: string): {
       name: d.name,
       regionName: d.wing,
       enemies: d.enemies,
+    };
+  }
+  if (isGrindId(encounterId)) {
+    const g = GRIND_BY_ID[encounterId]!;
+    return {
+      kind: "grind",
+      name: g.name,
+      regionName: g.regionName,
+      enemies: rollGrindEnemies(g, seed),
     };
   }
   const stage = STAGE_BY_ID[encounterId];
@@ -132,11 +149,11 @@ export function createBattle(opts: {
   inventory?: OwnedItem[];
   seed?: number;
 }): BattleState {
-  const encounter = resolveEncounter(opts.stageId);
-  if (!encounter) throw new Error(`Unknown encounter ${opts.stageId}`);
   const seed =
     opts.seed ??
     hashSeed(opts.stageId, opts.heroes.map((h) => h.instanceId).join(","), Date.now());
+  const encounter = resolveEncounter(opts.stageId, seed);
+  if (!encounter) throw new Error(`Unknown encounter ${opts.stageId}`);
   const inventory = opts.inventory ?? [];
 
   const heroByInstance = Object.fromEntries(
@@ -200,7 +217,9 @@ export function createBattle(opts: {
         text:
           encounter.kind === "dungeon"
             ? `Dungeon delve — ${encounter.name}`
-            : `Battle begins — ${encounter.name}`,
+            : encounter.kind === "grind"
+              ? `Open wilds — ${encounter.name}`
+              : `Battle begins — ${encounter.name}`,
       },
     ],
     stageId: opts.stageId,
