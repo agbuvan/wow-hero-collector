@@ -1507,8 +1507,15 @@ input {
   height: 112px;
   border-radius: 50%;
   border: 2px solid color-mix(in srgb, var(--hero-accent, #d4a84b) 55%, transparent);
-  animation: char-gate-ring 0.9s ease-out both;
   pointer-events: none;
+}
+
+.char-load-ring-a {
+  animation: char-gate-ring-pulse 1.35s ease-out infinite;
+}
+
+.char-load-ring-b {
+  animation: char-gate-ring-pulse 1.35s ease-out 0.55s infinite;
 }
 
 .char-load-portrait {
@@ -1520,6 +1527,7 @@ input {
   border: 2px solid rgba(212, 168, 75, 0.55);
   background: rgba(0, 0, 0, 0.35);
   margin-bottom: 0.25rem;
+  animation: char-gate-portrait-breathe 1.8s ease-in-out infinite;
 }
 
 .char-load-portrait img {
@@ -1560,10 +1568,10 @@ input {
 .char-load-bar span {
   display: block;
   height: 100%;
-  width: 40%;
+  width: 42%;
   border-radius: 2px;
   background: linear-gradient(90deg, var(--hoh-gold), var(--hoh-teal));
-  animation: char-gate-bar 0.7s ease both;
+  animation: char-gate-bar 1.1s ease-in-out infinite;
 }
 
 @keyframes char-gate-in {
@@ -1582,20 +1590,36 @@ input {
   }
 }
 
-@keyframes char-gate-ring {
+@keyframes char-gate-ring-pulse {
   0% {
-    opacity: 0.85;
-    transform: scale(0.85);
+    opacity: 0.8;
+    transform: scale(0.88);
+  }
+  70% {
+    opacity: 0.15;
+    transform: scale(1.38);
   }
   100% {
     opacity: 0;
-    transform: scale(1.45);
+    transform: scale(1.5);
+  }
+}
+
+@keyframes char-gate-portrait-breathe {
+  0%,
+  100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--hero-accent, #d4a84b) 0%, transparent);
+  }
+  50% {
+    transform: scale(1.04);
+    box-shadow: 0 0 18px 2px color-mix(in srgb, var(--hero-accent, #d4a84b) 35%, transparent);
   }
 }
 
 @keyframes char-gate-bar {
-  from { transform: translateX(-120%); }
-  to { transform: translateX(220%); }
+  0% { transform: translateX(-120%); }
+  100% { transform: translateX(260%); }
 }
 
 /* —— Character pane (dedicated screen) —— */
@@ -1922,6 +1946,9 @@ input {
   .char-load-gate,
   .char-load-card,
   .char-load-ring,
+  .char-load-ring-a,
+  .char-load-ring-b,
+  .char-load-portrait,
   .char-load-bar span,
   .char-screen.char-enter,
   .char-panel-sticky {
@@ -1930,9 +1957,15 @@ input {
 
   .char-load-gate,
   .char-load-card,
+  .char-load-portrait,
   .char-screen.char-enter {
     opacity: 1;
     transform: none;
+  }
+
+  .char-load-ring-a,
+  .char-load-ring-b {
+    opacity: 0.45;
   }
 }
 
