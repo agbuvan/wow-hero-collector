@@ -29,7 +29,7 @@ export default function RosterPage() {
       accent: def?.accent,
     });
     window.setTimeout(() => {
-      router.push(`/play/roster/${instanceId}`);
+      router.push(`/play/roster/${instanceId}/stats`);
     }, GATE_MS);
     // Safety: if navigation stalls, don't leave the gate forever.
     window.setTimeout(() => setGate(null), GATE_MS + 2500);

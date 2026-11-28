@@ -1617,21 +1617,126 @@ input {
 }
 
 .char-chrome {
-  position: sticky;
-  top: 4.6rem;
-  z-index: 15;
-  margin: -0.35rem -0.15rem 0.85rem;
-  padding: 0.45rem 0.15rem 0.65rem;
-  background:
-    linear-gradient(180deg, rgba(5, 7, 12, 0.97), rgba(5, 7, 12, 0.92) 70%, rgba(5, 7, 12, 0.78));
-  backdrop-filter: blur(10px);
+  margin: 0 0 1rem;
+  padding: 0 0 0.75rem;
   border-bottom: 1px solid rgba(212, 168, 75, 0.22);
 }
 
+.char-chrome-pages {
+  position: sticky;
+  top: 4.6rem;
+  z-index: 15;
+  margin: -0.35rem -0.15rem 1rem;
+  padding: 0.45rem 0.15rem 0.75rem;
+  background:
+    linear-gradient(180deg, rgba(5, 7, 12, 0.97), rgba(5, 7, 12, 0.94) 80%, rgba(5, 7, 12, 0.85));
+  backdrop-filter: blur(10px);
+}
+
 @media (min-width: 720px) {
-  .char-chrome {
+  .char-chrome-pages {
     top: 6.4rem;
   }
+}
+
+.char-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+
+.char-nav-link {
+  appearance: none;
+  border: 1px solid rgba(212, 168, 75, 0.28);
+  background: rgba(8, 11, 18, 0.85);
+  color: var(--hoh-muted);
+  font-family: var(--font-display), Georgia, serif;
+  font-size: 0.72rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-decoration: none;
+  padding: 0.45rem 0.7rem;
+}
+
+.char-nav-link:hover {
+  border-color: var(--hoh-gold-soft);
+  color: var(--hoh-ink);
+}
+
+.char-nav-link.active {
+  color: var(--hoh-ink);
+  border-color: rgba(212, 168, 75, 0.7);
+  background: rgba(28, 22, 12, 0.95);
+  box-shadow: inset 0 0 0 1px rgba(212, 168, 75, 0.28);
+}
+
+.char-page-body {
+  min-height: 40vh;
+}
+
+.char-page {
+  padding-bottom: 1.5rem;
+  animation: char-tab-panel 0.22s ease both;
+}
+
+.char-page.panel {
+  padding: 1rem 1.05rem 1.25rem;
+  border: 1px solid rgba(212, 168, 75, 0.25);
+  background: rgba(8, 11, 18, 0.72);
+}
+
+.char-stat-grid-page {
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 0.55rem 1rem;
+  margin-top: 0.85rem;
+}
+
+.char-skills-page {
+  gap: 0.75rem;
+  margin-top: 0.85rem;
+}
+
+.char-skill-card {
+  padding: 0.75rem 0.85rem;
+  border: 1px solid rgba(212, 168, 75, 0.22);
+  background: rgba(5, 7, 12, 0.65);
+}
+
+.char-skill-card header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.35rem 0.75rem;
+  margin-bottom: 0.35rem;
+}
+
+.char-skill-card p {
+  margin: 0;
+  font-size: 0.9rem;
+  color: rgba(244, 239, 230, 0.82);
+}
+
+.char-tree-page-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+  margin-bottom: 0.85rem;
+}
+
+.char-tree-page-graph {
+  min-height: min(70vh, 720px);
+  border: 1px solid rgba(212, 168, 75, 0.28);
+  background: rgba(5, 7, 12, 0.55);
+}
+
+.char-tree-page-graph .st-layout {
+  min-height: min(68vh, 700px);
+}
+
+.char-tree-page-graph .skill-graph-wrap.forever {
+  max-height: none;
+  height: min(68vh, 700px);
 }
 
 .char-topbar {
@@ -1691,11 +1796,8 @@ input {
 }
 
 .char-panel-sticky {
-  max-height: min(38vh, 320px);
-  overflow: auto;
-  scrollbar-width: thin;
-  scrollbar-color: rgba(212, 168, 75, 0.4) transparent;
-  animation: char-tab-panel 0.22s ease both;
+  /* legacy sticky tab panel — unused after sub-routes */
+  max-height: none;
 }
 
 @keyframes char-tab-panel {
