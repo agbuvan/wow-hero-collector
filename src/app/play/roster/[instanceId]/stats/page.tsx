@@ -3,7 +3,7 @@
 import { useParams } from "next/navigation";
 import { useCharacter } from "@/components/character/useCharacter";
 import { MAX_HERO_LEVEL } from "@/content/constants";
-import { resolveSkillDef } from "@/game/skillTree";
+import { formatCooldown, resolveSkillDef } from "@/game/skillTree";
 import { xpToNextLevel } from "@/game/stats";
 
 export default function CharacterStatsPage() {
@@ -94,7 +94,7 @@ export default function CharacterStatsPage() {
               <header>
                 <strong>{skill.name}</strong>
                 <span className="muted">
-                  {isBase ? "Base" : "Tree"} · CD {skill.cooldown || "—"}
+                  {isBase ? "Base" : "Tree"} · {formatCooldown(skill.cooldown)}
                 </span>
               </header>
               <p>{skill.description}</p>
