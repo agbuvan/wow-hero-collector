@@ -160,7 +160,7 @@ function makeEnemyUnit(opts: {
 }): BattleUnit {
   const def = ENEMY_BY_ID[opts.enemyId];
   if (!def) throw new Error(`Unknown enemy ${opts.enemyId}`);
-  const gearScore = opts.gearScore ?? Math.round(opts.level * 32);
+  const gearScore = opts.gearScore ?? Math.round(opts.level * 21);
   const stars = opts.stars ?? 1;
   const stats = scaleCombatStats(def, opts.level, gearScore, stars);
   const kit = attachSkills([...def.skills]);
@@ -194,6 +194,12 @@ export function createBattle(opts: {
   heroes: OwnedHero[];
   inventory?: OwnedItem[];
   seed?: number;
+  /**
+   * Optional per-hero gear score overrides (keyed by instanceId).
+   * Used by headless encounter sims so readiness bands can be scripted
+   * without synthesizing a full inventory.
+   */
+  gearScoreOverrides?: Record<string, number>;
 }): BattleState {
   const seed =
     opts.seed ??
@@ -211,6 +217,7 @@ export function createBattle(opts: {
     if (!slot.instanceId) return;
     const owned = heroByInstance[slot.instanceId];
     if (!owned) return;
+    const override = opts.gearScoreOverrides?.[owned.instanceId];
     playerUnits.push(
       makeHeroUnit({
         uid: `p-${i}-${owned.instanceId}`,
@@ -219,7 +226,10 @@ export function createBattle(opts: {
         level: owned.level,
         row: slot.row,
         instanceId: owned.instanceId,
-        gearScore: computeGearScore(owned, inventory),
+        gearScore:
+          override !== undefined
+            ? override
+            : computeGearScore(owned, inventory),
         stars: owned.stars,
         skillIds: resolveBattleSkills(owned),
         skillDefs: resolveAllSkillDefs(owned),
@@ -232,18 +242,15 @@ export function createBattle(opts: {
     throw new Error("No heroes in team");
   }
 
-  // Dungeon foes get a small GS boost so instances feel harder than outdoor.
-  const enemyGsMult = encounter.kind === "dungeon" ? 1.35 : 1;
+  // Fallback GS if content omitted it — outdoor ~L×20, dungeon hotter.
+  const enemyGsMult = encounter.kind === "dungeon" ? 26 : 20;
   const enemyUnits = encounter.enemies.map((e, i) =>
     makeEnemyUnit({
       uid: `e-${i}-${e.enemyId}`,
       enemyId: e.enemyId,
       level: e.level,
       row: (DEFAULT_TEAM_ROWS[i] ?? "back") as Row,
-      // Prefer content-tuned GS; dungeons bump the fallback further.
-      gearScore:
-        e.gearScore ??
-        Math.round(e.level * 32 * enemyGsMult),
+      gearScore: e.gearScore ?? Math.round(e.level * enemyGsMult),
       stars: e.stars ?? 1,
     }),
   );
@@ -410,9 +417,11 @@ function applySkill(
     }
 
     const { mult, tag } = affinityMultiplier(actor.essence, target.essence);
+    // Multiplicative mitigation: when ATK≈DEF, basic hits deal ~ATK.
+    // Old `atk/(def*0.35)` produced ~5 dmg vs 1k HP and fights never ended.
     const raw =
-      (actor.atk * skill.multiplier * skill.power) /
-      Math.max(1, target.def * 0.35);
+      (actor.atk * skill.multiplier * skill.power * 2 * actor.atk) /
+      Math.max(1, actor.atk + target.def);
     const variance = 0.9 + rng.next() * 0.2;
     let amount = Math.max(1, Math.round(raw * mult * variance));
 
