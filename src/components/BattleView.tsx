@@ -14,7 +14,7 @@ import {
   setBattleAuto,
   setBattleSpeed,
 } from "@/game/battle";
-import type { BattleState } from "@/game/types";
+import type { BattleState, VictoryRewardSummary } from "@/game/types";
 import { useGame } from "./GameProvider";
 
 export function BattleView({ stageId }: { stageId: string }) {
@@ -24,6 +24,7 @@ export function BattleView({ stageId }: { stageId: string }) {
   const [battle, setBattle] = useState<BattleState | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [rewarded, setRewarded] = useState(false);
+  const [rewards, setRewards] = useState<VictoryRewardSummary | null>(null);
   const started = useRef(false);
 
   useEffect(() => {
@@ -74,7 +75,8 @@ export function BattleView({ stageId }: { stageId: string }) {
     const survivors = battle.units
       .filter((u) => u.side === "player" && u.alive && u.instanceId)
       .map((u) => u.instanceId!);
-    recordVictory(stageId, survivors);
+    const summary = recordVictory(stageId, survivors);
+    setRewards(summary);
     setRewarded(true);
   }, [battle, rewarded, recordVictory, stageId]);
 
@@ -201,17 +203,34 @@ export function BattleView({ stageId }: { stageId: string }) {
       {battle.finished && (
         <div className="battle-result">
           <h2>{battle.winner === "player" ? "Victory" : "Defeat"}</h2>
-          {battle.winner === "player" && stage && (
-            <p>
-              +{stage.rewards.gold} gold · +{stage.rewards.xp} XP
-              {stage.rewards.shards
-                ? ` · +${stage.rewards.shards} shards`
-                : ""}
-            </p>
+          {battle.winner === "player" && rewards && (
+            <div className="battle-reward-breakdown">
+              {rewards.questClear ? (
+                <p>
+                  Quest clear · +{rewards.questGold}g · +{rewards.questXp} XP
+                  {rewards.questShards
+                    ? ` · +${rewards.questShards} shards`
+                    : ""}
+                </p>
+              ) : (
+                <p className="muted">Quest already cleared — bounty run</p>
+              )}
+              <p>
+                Kill bounty · +{rewards.killGold}g
+                {rewards.lootCount > 0
+                  ? ` · ${rewards.lootCount} loot drop${rewards.lootCount === 1 ? "" : "s"}`
+                  : ""}
+              </p>
+              <p>
+                Total · +{rewards.gold} gold
+                {rewards.xp > 0 ? ` · +${rewards.xp} XP` : ""}
+                {rewards.shards > 0 ? ` · +${rewards.shards} shards` : ""}
+              </p>
+            </div>
           )}
           <div className="battle-result-actions">
             <Link href="/play/campaign" className="lof-btn">
-              Campaign
+              Quests
             </Link>
             <Link href="/play" className="lof-btn ghost">
               Bastion

@@ -1,5 +1,5 @@
-export const SAVE_VERSION = 10;
-export const SAVE_KEY = "hoh-save-v10";
+export const SAVE_VERSION = 11;
+export const SAVE_KEY = "hoh-save-v11";
 export const GAME_TITLE = "Heroes of Honor";
 export const GAME_TAGLINE = "Summon legends. Become eternal.";
 
@@ -18,10 +18,9 @@ export const STARTER_HERO_IDS = [
 
 export const SUMMON_COST = 1;
 
-export const IDLE_TICK_MS = 60_000; // accrue every minute of offline
-export const IDLE_CAP_MS = 8 * 60 * 60 * 1000; // 8h cap
-export const IDLE_BASE_GOLD_PER_MIN = 4;
-export const IDLE_BASE_XP_PER_MIN = 4;
+/** Soft gold from defeating foes (quests still grant the stage clear purse). */
+export const KILL_GOLD_BASE = 6;
+export const KILL_GOLD_PER_LEVEL = 10;
 
 /** XP to next level ≈ BASE + PER_LEVEL·L + QUAD·L² (gentle climb to 80). */
 export const LEVEL_XP_BASE = 35;

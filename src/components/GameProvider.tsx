@@ -15,7 +15,6 @@ import { loadProgress, resetProgress, saveProgress } from "@/game/persistence";
 import {
   applyBattleVictory,
   ascendWithDuplicate,
-  claimIdleChest,
   equipItem,
   refreshStamina,
   spendStamina,
@@ -28,6 +27,7 @@ import type {
   OwnedHero,
   PlayerProgress,
   TeamSlot,
+  VictoryRewardSummary,
 } from "@/game/types";
 
 type GameContextValue = {
@@ -40,8 +40,10 @@ type GameContextValue = {
   setTeamSlot: (index: number, instanceId: string | null) => void;
   swapTeamSlots: (a: number, b: number) => void;
   spendStaminaForStage: (cost: number) => boolean;
-  recordVictory: (stageId: string, survivingIds: string[]) => void;
-  claimIdle: () => { gold: number; xp: number };
+  recordVictory: (
+    stageId: string,
+    survivingIds: string[],
+  ) => VictoryRewardSummary | null;
   equip: (
     heroInstanceId: string,
     slot: EquipSlot,
@@ -161,23 +163,17 @@ export function GameProvider({ children }: { children: ReactNode }) {
 
   const recordVictory = useCallback(
     (stageId: string, survivingIds: string[]) => {
-      setProgressState((p) =>
-        p ? applyBattleVictory(p, stageId, survivingIds) : p,
-      );
+      let summary: VictoryRewardSummary | null = null;
+      setProgressState((p) => {
+        if (!p) return p;
+        const result = applyBattleVictory(p, stageId, survivingIds);
+        summary = result.rewards;
+        return result.progress;
+      });
+      return summary;
     },
     [],
   );
-
-  const claimIdle = useCallback(() => {
-    let result = { gold: 0, xp: 0 };
-    setProgressState((p) => {
-      if (!p) return p;
-      const claimed = claimIdleChest(p);
-      result = { gold: claimed.gold, xp: claimed.xp };
-      return claimed.progress;
-    });
-    return result;
-  }, []);
 
   const equip = useCallback(
     (
@@ -253,7 +249,6 @@ export function GameProvider({ children }: { children: ReactNode }) {
       swapTeamSlots,
       spendStaminaForStage,
       recordVictory,
-      claimIdle,
       equip,
       ascend,
       unlockNode,
@@ -269,7 +264,6 @@ export function GameProvider({ children }: { children: ReactNode }) {
     swapTeamSlots,
     spendStaminaForStage,
     recordVictory,
-    claimIdle,
     equip,
     ascend,
     unlockNode,

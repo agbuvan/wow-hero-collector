@@ -697,54 +697,7 @@ input {
   font-size: 0.9rem;
 }
 
-/* Idle chest */
-.idle-chest {
-  display: grid;
-  gap: 1rem;
-  grid-template-columns: auto 1fr;
-  align-items: center;
-}
-
-.idle-chest-visual {
-  position: relative;
-  width: 78px;
-  height: 96px;
-  border: 1px solid var(--hoh-gold);
-  background: #05070c;
-  overflow: hidden;
-  display: grid;
-  place-items: center;
-  box-shadow: 0 0 24px rgba(212, 168, 75, 0.25);
-}
-
-.idle-chest-fill {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 100%;
-  transform-origin: bottom;
-  background: linear-gradient(
-    180deg,
-    rgba(46, 196, 182, 0.2),
-    rgba(212, 168, 75, 0.65)
-  );
-  transition: transform 0.4s ease;
-}
-
-.idle-chest-icon {
-  position: relative;
-  z-index: 1;
-  color: var(--hoh-gold);
-  font-size: 1.7rem;
-  text-shadow: 0 0 12px rgba(212, 168, 75, 0.6);
-}
-
-.idle-chest-body h2 {
-  margin-top: 0;
-}
-
-.idle-chest-stats {
+.hub-stat-row {
   display: flex;
   flex-wrap: wrap;
   gap: 0.6rem;
@@ -753,14 +706,21 @@ input {
   font-size: 0.9rem;
 }
 
-.idle-chest-stats .warn {
-  color: var(--hoh-gold);
-}
-
 .idle-toast {
   margin: 0.6rem 0 0;
   color: #9fe0d5;
   animation: riseIn 0.35s ease-out both;
+}
+
+.battle-reward-breakdown {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0.5rem 0 0;
+  font-size: 0.95rem;
+}
+
+.battle-reward-breakdown p {
+  margin: 0;
 }
 
 /* Heroes — shared chrome on every card (clean portrait + CSS frame) */
@@ -1440,10 +1400,6 @@ input {
 }
 
 @media (max-width: 640px) {
-  .idle-chest {
-    grid-template-columns: 1fr;
-  }
-
   .lof-btn,
   .hoh-btn {
     min-height: 44px;

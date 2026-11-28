@@ -1,5 +1,7 @@
 import {
   DEFAULT_TEAM_ROWS,
+  KILL_GOLD_BASE,
+  KILL_GOLD_PER_LEVEL,
   SAVE_VERSION,
   STAMINA_MAX,
   STAMINA_REGEN_MS,
@@ -32,9 +34,9 @@ import type {
   PlayerProgress,
   StageProgress,
   TeamSlot,
+  VictoryRewardSummary,
 } from "./types";
 import { applyXp } from "./stats";
-import { computeIdleAccrual } from "./idle";
 import { createRng, hashSeed } from "./rng";
 
 export { unlockSkillNode };
@@ -87,10 +89,19 @@ export function createNewProgress(now = Date.now()): PlayerProgress {
     inventory,
     team,
     stages: {},
-    idle: { lastClaimAt: now, lastAccrualAt: now },
     summonPity: 0,
     createdAt: now,
   };
+}
+
+/** Soft gold from defeated foes on a stage. */
+export function killGoldForStage(stageId: string): number {
+  const stage = STAGE_BY_ID[stageId];
+  if (!stage) return 0;
+  return stage.enemies.reduce(
+    (sum, e) => sum + KILL_GOLD_BASE + e.level * KILL_GOLD_PER_LEVEL,
+    0,
+  );
 }
 
 export function refreshStamina(
@@ -133,14 +144,39 @@ export function applyBattleVictory(
   progress: PlayerProgress,
   stageId: string,
   survivingInstanceIds: string[],
-): PlayerProgress {
+): { progress: PlayerProgress; rewards: VictoryRewardSummary } {
   const stage = STAGE_BY_ID[stageId];
-  if (!stage) return progress;
+  const empty: VictoryRewardSummary = {
+    questClear: false,
+    questGold: 0,
+    questXp: 0,
+    questShards: 0,
+    killGold: 0,
+    gold: 0,
+    xp: 0,
+    shards: 0,
+    lootCount: 0,
+  };
+  if (!stage) return { progress, rewards: empty };
+
   let next = refreshStamina(progress);
+  const prev: StageProgress = next.stages[stageId] ?? {
+    stars: 0,
+    cleared: false,
+  };
+  const questClear = !prev.cleared;
+  const killGold = killGoldForStage(stageId);
+  const questGold = questClear ? stage.rewards.gold : 0;
+  const questXp = questClear ? stage.rewards.xp : 0;
+  const questShards = questClear ? (stage.rewards.shards ?? 0) : 0;
+  const gold = killGold + questGold;
+  const xp = questXp;
+  const shards = questShards;
+
   next = {
     ...next,
-    gold: next.gold + stage.rewards.gold,
-    shards: next.shards + (stage.rewards.shards ?? 0),
+    gold: next.gold + gold,
+    shards: next.shards + shards,
   };
 
   const stageStars = Math.min(
@@ -154,10 +190,6 @@ export function applyBattleVictory(
           : 1,
     ),
   );
-  const prev: StageProgress = next.stages[stageId] ?? {
-    stars: 0,
-    cleared: false,
-  };
   next.stages = {
     ...next.stages,
     [stageId]: {
@@ -166,12 +198,12 @@ export function applyBattleVictory(
     },
   };
 
-  const xpEach = Math.floor(
-    stage.rewards.xp / Math.max(1, survivingInstanceIds.length),
-  );
-  next.heroes = next.heroes.map((h) =>
-    survivingInstanceIds.includes(h.instanceId) ? applyXp(h, xpEach) : h,
-  );
+  if (xp > 0 && survivingInstanceIds.length) {
+    const xpEach = Math.floor(xp / survivingInstanceIds.length);
+    next.heroes = next.heroes.map((h) =>
+      survivingInstanceIds.includes(h.instanceId) ? applyXp(h, xpEach) : h,
+    );
+  }
 
   const rng = createRng(
     hashSeed(
@@ -193,36 +225,19 @@ export function applyBattleVictory(
   if (drops.length) {
     next = { ...next, inventory: [...next.inventory, ...drops] };
   }
-  return next;
-}
 
-export function claimIdleChest(
-  progress: PlayerProgress,
-  now = Date.now(),
-): { progress: PlayerProgress; gold: number; xp: number } {
-  const accrual = computeIdleAccrual(progress.idle, progress, now);
-  if (accrual.gold <= 0 && accrual.xp <= 0) {
-    return { progress, gold: 0, xp: 0 };
-  }
-  let heroes = progress.heroes;
-  const teamIds = progress.team
-    .map((t) => t.instanceId)
-    .filter((id): id is string => !!id);
-  const recipients = teamIds.length
-    ? teamIds
-    : heroes.slice(0, 3).map((h) => h.instanceId);
-  const xpEach = Math.floor(accrual.xp / Math.max(1, recipients.length));
-  heroes = heroes.map((h) =>
-    recipients.includes(h.instanceId) ? applyXp(h, xpEach) : h,
-  );
   return {
-    gold: accrual.gold,
-    xp: accrual.xp,
-    progress: {
-      ...progress,
-      gold: progress.gold + accrual.gold,
-      heroes,
-      idle: { lastClaimAt: now, lastAccrualAt: now },
+    progress: next,
+    rewards: {
+      questClear,
+      questGold,
+      questXp,
+      questShards,
+      killGold,
+      gold,
+      xp,
+      shards,
+      lootCount: drops.length,
     },
   };
 }
