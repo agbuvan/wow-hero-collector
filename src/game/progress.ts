@@ -17,7 +17,7 @@ import {
   STARTER_KITS_BY_CLASS,
 } from "@/content/items";
 import { MATERIAL_BY_ID } from "@/content/materials";
-import { STAGE_BY_ID, STAGES } from "@/content/stages";
+import { STAGE_BY_ID } from "@/content/stages";
 import { classEquipError } from "./classGear";
 import {
   rollRecipeDropsForDungeon,
@@ -122,15 +122,12 @@ export function killGoldForStage(stageId: string): number {
   );
 }
 
+/** Zones are always enterable — enemy power alone gates success. */
 export function isStageUnlocked(
-  progress: PlayerProgress,
+  _progress: PlayerProgress,
   stageId: string,
 ): boolean {
-  const stage = STAGE_BY_ID[stageId];
-  if (!stage) return false;
-  if (stage.index === 1) return true;
-  const prev = STAGES.find((s) => s.index === stage.index - 1);
-  return !!prev && !!progress.stages[prev.id]?.cleared;
+  return !!STAGE_BY_ID[stageId];
 }
 
 export function applyBattleVictory(
@@ -290,7 +287,10 @@ export type DungeonReadiness = {
   clears: number;
 };
 
-/** Gate by prior dungeon clear + level/GS readiness — never stamina. */
+/**
+ * Soft readiness only — never blocks entry. Prior clears / level / GS are
+ * advisories; enemy packs punish undergeared parties in combat.
+ */
 export function dungeonReadiness(
   progress: PlayerProgress,
   dungeonId: string,
@@ -311,14 +311,12 @@ export function dungeonReadiness(
   }
 
   const reasons: string[] = [];
-  let unlocked = true;
   if (dungeon.requiresDungeonId) {
     const prior = progress.dungeons?.[dungeon.requiresDungeonId]?.clears ?? 0;
     if (prior < 1) {
-      unlocked = false;
       const priorName =
         DUNGEON_BY_ID[dungeon.requiresDungeonId]?.name ?? "prior dungeon";
-      reasons.push(`Clear ${priorName} first`);
+      reasons.push(`Clear ${priorName} first recommended`);
     }
   }
 
@@ -334,8 +332,8 @@ export function dungeonReadiness(
     partyGs >= Math.floor(dungeon.recommendedGearScore * 0.75);
 
   return {
-    unlocked,
-    ready: unlocked && softReady,
+    unlocked: true,
+    ready: softReady,
     reasons,
     partyLevel,
     partyGs,
@@ -343,30 +341,13 @@ export function dungeonReadiness(
   };
 }
 
-/** Hard gate: prior dungeon clear + minimum readiness floor. */
+/** Entry is always allowed for known dungeons — no level/GS/prior-clear deny. */
 export function canEnterDungeon(
-  progress: PlayerProgress,
+  _progress: PlayerProgress,
   dungeonId: string,
 ): { ok: true } | { ok: false; error: string } {
   const dungeon = DUNGEON_BY_ID[dungeonId];
   if (!dungeon) return { ok: false, error: "Unknown dungeon" };
-  const readiness = dungeonReadiness(progress, dungeonId);
-  if (!readiness.unlocked) {
-    return { ok: false, error: readiness.reasons[0] ?? "Locked" };
-  }
-  // Absolute floor: 4 levels under + 50% GS — still no stamina.
-  if (readiness.partyLevel < dungeon.recommendedLevel - 4) {
-    return {
-      ok: false,
-      error: `Party too low (need ~Lv ${dungeon.recommendedLevel})`,
-    };
-  }
-  if (readiness.partyGs < Math.floor(dungeon.recommendedGearScore * 0.5)) {
-    return {
-      ok: false,
-      error: `Gear score too low (need ~${dungeon.recommendedGearScore} GS)`,
-    };
-  }
   return { ok: true };
 }
 

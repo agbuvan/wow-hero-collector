@@ -150,7 +150,7 @@ export default function BastionPage() {
             </Link>
             <Link href="/play/dungeons" className="hub-link">
               <strong>Relic Dungeons</strong>
-              <span>Farm rare BiS gear — gated by level & GS</span>
+              <span>Farm rare BiS gear — foes punish the undergeared</span>
             </Link>
             <Link href="/play/forge" className="hub-link">
               <strong>Forge</strong>

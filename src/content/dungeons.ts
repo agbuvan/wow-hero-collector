@@ -56,8 +56,9 @@ function loot(
 }
 
 /**
- * Relic dungeons — harder than outdoor quests, gated by level/GS readiness.
- * Drop rates stay low so farming repeats is the chase loop.
+ * Relic dungeons — harder than outdoor quests. Recommended level/GS are soft
+ * advisories only; entry is never locked. Drop rates stay low so farming
+ * repeats is the chase loop.
  */
 export const DUNGEONS: DungeonDef[] = [
   {

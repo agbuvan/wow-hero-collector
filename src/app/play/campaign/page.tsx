@@ -69,18 +69,12 @@ export default function CampaignPage() {
         const zoneCleared = stages.filter(
           (s) => progress.stages[s.id]?.cleared,
         ).length;
-        const unlockedHere = stages.some((s) =>
-          isStageUnlocked(progress, s.id),
-        );
         const inBand =
           partyLevel >= region.levelMin - 2 &&
           partyLevel <= region.levelMax + 4;
         const open = !!resolvedOpen[region.id];
         return (
-          <section
-            key={region.id}
-            className={`panel zone-panel ${unlockedHere ? "" : "zone-locked"}`}
-          >
+          <section key={region.id} className="panel zone-panel">
             <button
               type="button"
               className="zone-header zone-toggle"
@@ -128,7 +122,7 @@ export default function CampaignPage() {
 
                 <div className="stage-list">
                   {stages.map((stage) => {
-                    const unlocked = isStageUnlocked(progress, stage.id);
+                    const enterable = isStageUnlocked(progress, stage.id);
                     const st = progress.stages[stage.id];
                     const stars = st?.stars ?? 0;
                     const done = !!st?.cleared;
@@ -138,11 +132,11 @@ export default function CampaignPage() {
                     const enemyLv = Math.max(
                       ...stage.enemies.map((e) => e.level),
                     );
+                    const outOfBand =
+                      partyLevel < region.levelMin - 2 ||
+                      partyLevel > region.levelMax + 4;
                     return (
-                      <div
-                        key={stage.id}
-                        className={`stage-row ${unlocked ? "" : "locked"}`}
-                      >
+                      <div key={stage.id} className="stage-row">
                         <div>
                           <strong>
                             <span className="farm-tag">{stage.farmTag}</span>{" "}
@@ -170,6 +164,9 @@ export default function CampaignPage() {
                                   : ""}
                               </>
                             )}
+                            {outOfBand && !done ? (
+                              <> · Level band {region.levelMin}–{region.levelMax} recommended</>
+                            ) : null}
                             {stars > 0 && (
                               <span className="stars">
                                 {" "}
@@ -179,15 +176,19 @@ export default function CampaignPage() {
                             )}
                           </div>
                         </div>
-                        {unlocked ? (
+                        {enterable && canBattle ? (
                           <Link
                             href={`/play/battle/${stage.id}`}
                             className="lof-btn compact"
                           >
                             {done ? "Farm" : "Accept"}
                           </Link>
+                        ) : enterable ? (
+                          <button type="button" className="lof-btn compact" disabled>
+                            Need team
+                          </button>
                         ) : (
-                          <span className="muted">Locked</span>
+                          <span className="muted">Unknown</span>
                         )}
                       </div>
                     );
@@ -200,9 +201,9 @@ export default function CampaignPage() {
       })}
 
       <p className="muted" style={{ fontSize: "0.85rem" }}>
-        Unlock quests in order across {STAGES.length} trails · materials stack
-        in your Bastion satchel. Undergeared parties will struggle — level,
-        gear, stars, and skill trees are the gate.
+        All {STAGES.length} trails are open anytime · materials stack in your
+        Bastion satchel. Undergeared parties will struggle — enemy packs, not
+        entry locks, gate progress.
       </p>
     </div>
   );
