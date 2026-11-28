@@ -72,23 +72,63 @@ export interface SkillDef {
   effect?: "heal" | "shield" | "burn" | "slow" | "empower";
 }
 
+export type SkillTreeNodeKind = "ability" | "stat" | "enhance" | "mutate";
+
+export interface SkillStatBonus {
+  hp?: number;
+  atk?: number;
+  def?: number;
+  spd?: number;
+  crit?: number;
+}
+
+export interface SkillEnhanceMod {
+  targetSkillId: string;
+  multiplierDelta?: number;
+  powerDelta?: number;
+  cooldownDelta?: number;
+}
+
+export interface SkillMutateMod {
+  targetSkillId: string;
+  effect?: SkillDef["effect"];
+  target?: SkillDef["target"];
+  cooldown?: number;
+  namePrefix?: string;
+  description?: string;
+}
+
 export interface SkillTreeNodeDef {
   id: string;
-  /** Ability granted when unlocked (must exist in SKILLS). */
-  skillId: string;
   name: string;
   blurb: string;
+  kind: SkillTreeNodeKind;
   /** Skill points required to unlock this node. */
   cost: number;
-  /** Other node ids that must already be unlocked. */
+  /** Parent node ids (AND) — drawn as edges. */
   requires: string[];
-  tier: 1 | 2 | 3;
-  column: number;
+  /**
+   * Only one node in this group may be unlocked (branching specialization).
+   */
+  exclusiveGroup?: string;
+  /** Graph position in % of the tree canvas (0–100). */
+  x: number;
+  y: number;
+  /** Unlock a new battle ability. */
+  skillId?: string;
+  /** Flat combat stat bonuses. */
+  statBonus?: SkillStatBonus;
+  /** Buff numbers on an existing ability. */
+  enhance?: SkillEnhanceMod;
+  /** Change how an ability behaves. */
+  mutate?: SkillMutateMod;
 }
 
 export interface SkillTreeDef {
   heroId: string;
   title: string;
+  /** Short left/right branch labels for the graph. */
+  branches: { left: string; right: string };
   nodes: SkillTreeNodeDef[];
 }
 
@@ -223,6 +263,8 @@ export interface BattleUnit {
   turnMeter: number;
   skillCds: Record<string, number>;
   skillIds: string[];
+  /** Resolved skill defs (base + tree enhance/mutate) for this unit. */
+  skillDefs: Record<string, SkillDef>;
   alive: boolean;
   accent: string;
   glyph: string;

@@ -5,7 +5,12 @@ import { DEFAULT_TEAM_ROWS } from "@/content/constants";
 import { affinityMultiplier } from "./affinity";
 import { createRng, hashSeed, type Rng } from "./rng";
 import { computeGearScore } from "./gear";
-import { resolveBattleSkills } from "./skillTree";
+import {
+  resolveAllSkillDefs,
+  resolveBattleSkills,
+  resolveSkillDef,
+  resolveTreeStatBonus,
+} from "./skillTree";
 import { scaledStats } from "./stats";
 import type {
   BattleEvent,
@@ -15,6 +20,7 @@ import type {
   OwnedHero,
   OwnedItem,
   Row,
+  SkillDef,
   TeamSlot,
 } from "./types";
 
@@ -26,6 +32,7 @@ function cloneState(state: BattleState): BattleState {
     units: state.units.map((u) => ({
       ...u,
       skillCds: { ...u.skillCds },
+      skillDefs: { ...u.skillDefs },
     })),
     log: [...state.log],
   };
@@ -41,13 +48,28 @@ function makeUnit(opts: {
   gearScore?: number;
   stars?: number;
   skillIds?: string[];
+  skillDefs?: Record<string, SkillDef>;
+  treeBonus?: ReturnType<typeof resolveTreeStatBonus>;
 }): BattleUnit {
   const def = HERO_BY_ID[opts.heroId];
   if (!def) throw new Error(`Unknown hero ${opts.heroId}`);
   const gearScore = opts.gearScore ?? Math.round(opts.level * 15);
   const stars = opts.stars ?? 1;
-  const stats = scaledStats(opts.heroId, opts.level, gearScore, stars);
+  const stats = scaledStats(
+    opts.heroId,
+    opts.level,
+    gearScore,
+    stars,
+    opts.treeBonus ?? {},
+  );
   const skillIds = opts.skillIds?.length ? opts.skillIds : [...def.skills];
+  const skillDefs: Record<string, SkillDef> = { ...(opts.skillDefs ?? {}) };
+  for (const sid of skillIds) {
+    if (!skillDefs[sid]) {
+      const base = SKILL_BY_ID[sid];
+      if (base) skillDefs[sid] = { ...base };
+    }
+  }
   const skillCds: Record<string, number> = {};
   for (const sid of skillIds) skillCds[sid] = 0;
   return {
@@ -68,6 +90,7 @@ function makeUnit(opts: {
     turnMeter: 0,
     skillCds,
     skillIds,
+    skillDefs,
     alive: true,
     accent: def.accent,
     glyph: def.glyph,
@@ -108,6 +131,8 @@ export function createBattle(opts: {
         gearScore: computeGearScore(owned, inventory),
         stars: owned.stars,
         skillIds: resolveBattleSkills(owned),
+        skillDefs: resolveAllSkillDefs(owned),
+        treeBonus: resolveTreeStatBonus(owned),
       }),
     );
   });
@@ -165,13 +190,17 @@ function checkEnd(state: BattleState): BattleState {
   return state;
 }
 
+function unitSkill(actor: BattleUnit, skillId: string): SkillDef | null {
+  return actor.skillDefs[skillId] ?? resolveSkillDef(null, skillId);
+}
+
 function pickTarget(
   actor: BattleUnit,
   skillId: string,
   units: BattleUnit[],
   rng: Rng,
 ): BattleUnit[] {
-  const skill = SKILL_BY_ID[skillId];
+  const skill = unitSkill(actor, skillId);
   if (!skill) return [];
   const foes = living(units, actor.side === "player" ? "enemy" : "player");
   const allies = living(units, actor.side);
@@ -205,7 +234,7 @@ function readySkill(unit: BattleUnit): string | null {
   for (let i = unit.skillIds.length - 1; i >= 0; i--) {
     const id = unit.skillIds[i]!;
     if ((unit.skillCds[id] ?? 0) <= 0) {
-      const skill = SKILL_BY_ID[id];
+      const skill = unitSkill(unit, id);
       if (skill && skill.cooldown > 0) return id;
     }
   }
@@ -225,7 +254,7 @@ function applySkill(
   let next = cloneState(state);
   const actor = next.units.find((u) => u.uid === actorUid);
   if (!actor || !actor.alive || next.finished) return state;
-  const skill = SKILL_BY_ID[skillId];
+  const skill = unitSkill(actor, skillId);
   if (!skill) return state;
   if ((actor.skillCds[skillId] ?? 0) > 0) return state;
 

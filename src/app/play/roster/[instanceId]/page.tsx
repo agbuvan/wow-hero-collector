@@ -8,7 +8,6 @@ import { useGame } from "@/components/GameProvider";
 import { HERO_BY_ID } from "@/content/heroes";
 import { FACTION_BY_ID } from "@/content/factions";
 import { ITEM_BY_ID } from "@/content/items";
-import { SKILL_BY_ID } from "@/content/skills";
 import {
   GEAR_TIER_LABEL,
   MAX_HERO_STARS,
@@ -23,13 +22,12 @@ import {
 } from "@/game/gear";
 import { classEquipError } from "@/game/classGear";
 import { listDuplicates } from "@/game/progress";
+import { SkillTreeGraph } from "@/components/SkillTreeGraph";
 import {
   availableSkillPoints,
-  canUnlockNode,
   getHeroTree,
-  isNodeUnlocked,
-  nodesByTier,
   resolveBattleSkills,
+  resolveSkillDef,
   spentSkillPoints,
   totalSkillPoints,
 } from "@/game/skillTree";
@@ -378,9 +376,11 @@ export default function CharacterPage() {
           <h2 className="equip-heading">Battle kit</h2>
           <div className="char-skills">
             {battleSkills.map((sid) => {
-              const skill = SKILL_BY_ID[sid];
+              const skill = resolveSkillDef(hero, sid);
               if (!skill) return null;
-              const isBase = def.skills.includes(sid as (typeof def.skills)[number]);
+              const isBase = def.skills.includes(
+                sid as (typeof def.skills)[number],
+              );
               return (
                 <div key={sid}>
                   <strong>{skill.name}</strong>
@@ -393,6 +393,21 @@ export default function CharacterPage() {
               );
             })}
           </div>
+          {stats.treeBonus &&
+            Object.values(stats.treeBonus).some((v) => !!v) && (
+              <p className="muted char-stat-note">
+                Tree stats:{" "}
+                {[
+                  stats.treeBonus.hp && `+${stats.treeBonus.hp} HP`,
+                  stats.treeBonus.atk && `+${stats.treeBonus.atk} ATK`,
+                  stats.treeBonus.def && `+${stats.treeBonus.def} DEF`,
+                  stats.treeBonus.spd && `+${stats.treeBonus.spd} SPD`,
+                  stats.treeBonus.crit && `+${stats.treeBonus.crit}% Crit`,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </p>
+            )}
         </section>
       </div>
 
@@ -403,88 +418,32 @@ export default function CharacterPage() {
               <p className="eyebrow">Skill tree</p>
               <h2 className="skill-tree-title">{tree.title}</h2>
               <p className="muted skill-tree-lead">
-                Unique to {def.name}. Spend points from levels and stars to
-                unlock new battle abilities — free, no paywall.
+                Branching paths unique to {def.name}. Specialize — unlock
+                abilities, gain stats, enhance or mutate skills. Points from
+                levels &amp; stars; free, no paywall.
               </p>
             </div>
             <div className="skill-points-pill">
               <span className="eyebrow">Points</span>
-              <strong>
-                {pointsLeft} free
-              </strong>
+              <strong>{pointsLeft} free</strong>
               <span className="muted">
                 {pointsSpent} spent · {pointsTotal} total
               </span>
             </div>
           </div>
 
-          <div className="skill-tree-tiers">
-            {nodesByTier(tree).map((tierNodes, idx) => (
-              <div key={idx} className="skill-tree-tier">
-                <p className="skill-tree-tier-label">Tier {idx + 1}</p>
-                <div className="skill-tree-row">
-                  {tierNodes.map((node) => {
-                    const unlocked = isNodeUnlocked(hero, node.id);
-                    const check = canUnlockNode(hero, node.id);
-                    const skill = SKILL_BY_ID[node.skillId];
-                    return (
-                      <div
-                        key={node.id}
-                        className={[
-                          "skill-node",
-                          unlocked ? "unlocked" : "",
-                          check.ok ? "available" : "",
-                        ]
-                          .filter(Boolean)
-                          .join(" ")}
-                      >
-                        <div className="skill-node-meta">
-                          <strong>{node.name}</strong>
-                          <span className="skill-node-cost">
-                            {node.cost} pt{node.cost === 1 ? "" : "s"}
-                          </span>
-                        </div>
-                        <p className="skill-node-blurb">{node.blurb}</p>
-                        {skill && (
-                          <p className="muted skill-node-desc">
-                            CD {skill.cooldown || "—"} · {skill.description}
-                          </p>
-                        )}
-                        {node.requires.length > 0 && (
-                          <p className="muted skill-node-req">
-                            Needs:{" "}
-                            {node.requires
-                              .map(
-                                (rid) =>
-                                  tree.nodes.find((n) => n.id === rid)?.name ??
-                                  rid,
-                              )
-                              .join(" + ")}
-                          </p>
-                        )}
-                        {unlocked ? (
-                          <span className="skill-node-status">Unlocked</span>
-                        ) : (
-                          <button
-                            type="button"
-                            className="lof-btn compact"
-                            disabled={!check.ok}
-                            onClick={() => {
-                              const res = unlockNode(hero.instanceId, node.id);
-                              if (res.error) flash(res.error);
-                              else flash(`Unlocked ${node.name}`);
-                            }}
-                          >
-                            {check.ok ? "Unlock ability" : check.reason}
-                          </button>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            ))}
-          </div>
+          <SkillTreeGraph
+            tree={tree}
+            hero={hero}
+            onUnlock={(nodeId) => {
+              const res = unlockNode(hero.instanceId, nodeId);
+              if (res.error) flash(res.error);
+              else {
+                const node = tree.nodes.find((n) => n.id === nodeId);
+                flash(`Unlocked ${node?.name ?? "node"}`);
+              }
+            }}
+          />
         </section>
       )}
 
