@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
+import type { MouseEvent, ReactNode } from "react";
 import { CharacterNav } from "@/components/character/CharacterNav";
 import { useCharacter } from "@/components/character/useCharacter";
 import { FACTION_BY_ID } from "@/content/factions";
@@ -11,18 +12,25 @@ import { GEAR_TIER_LABEL } from "@/game/gear";
 export default function CharacterLayout({
   children,
 }: {
-  children: React.ReactNode;
+  children: ReactNode;
 }) {
   const params = useParams<{ instanceId: string }>();
   const instanceId = params.instanceId;
+  const router = useRouter();
   const { hero, def, stats, tier } = useCharacter(instanceId);
+
+  function backToRoster(event: MouseEvent<HTMLAnchorElement>) {
+    // Replace so leaving the character does not leave it sticky in history.
+    event.preventDefault();
+    router.replace("/play/roster");
+  }
 
   if (!hero || !def || !stats) {
     return (
       <div className="char-missing">
         <p className="eyebrow">Character</p>
         <h1 className="page-title">Champion not found</h1>
-        <Link href="/play/roster" className="lof-btn">
+        <Link href="/play/roster" className="lof-btn" onClick={backToRoster}>
           Back to roster
         </Link>
       </div>
@@ -33,7 +41,11 @@ export default function CharacterLayout({
     <div className="char-screen char-enter">
       <header className="char-chrome char-chrome-pages">
         <div className="char-topbar char-topbar-compact">
-          <Link href="/play/roster" className="char-back">
+          <Link
+            href="/play/roster"
+            className="char-back"
+            onClick={backToRoster}
+          >
             ← Roster
           </Link>
           <div className="char-top-meta">
