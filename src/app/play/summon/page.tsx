@@ -46,7 +46,7 @@ export default function SummonPage() {
         <div className="summon-stage">
           <Image
             className="stage-bg"
-            src="/concepts/heroes-of-honor-summon-glamour.jpg"
+            src="/concepts/heroes-of-honor-summon-backdrop.jpg"
             alt=""
             fill
             sizes="(max-width: 1120px) 100vw, 820px"
