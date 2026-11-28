@@ -16,18 +16,20 @@ const NAV = [
 function CurrencyBar() {
   const { progress } = useGame();
   return (
-    <div className="flex flex-wrap items-center gap-3 text-sm">
+    <div className="lof-chips" aria-label="Resources">
       <span className="lof-chip">
         <span className="lof-chip-label">Gold</span>
-        {progress.gold}
+        <span className="lof-chip-value">{progress.gold}</span>
       </span>
       <span className="lof-chip">
         <span className="lof-chip-label">Shards</span>
-        {progress.shards}
+        <span className="lof-chip-value">{progress.shards}</span>
       </span>
       <span className="lof-chip">
         <span className="lof-chip-label">Stamina</span>
-        {progress.stamina}/{STAMINA_MAX}
+        <span className="lof-chip-value">
+          {progress.stamina}/{STAMINA_MAX}
+        </span>
       </span>
     </div>
   );
