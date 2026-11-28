@@ -2,22 +2,35 @@
 
 import Link from "next/link";
 import { useGame } from "@/components/GameProvider";
-import { STAGES, REGIONS } from "@/content/stages";
+import { MATERIAL_BY_ID } from "@/content/materials";
+import {
+  CAMPAIGN_STAGE_COUNT,
+  REGIONS,
+  STAGES,
+  stagesByRegion,
+} from "@/content/stages";
 import { isStageUnlocked, killGoldForStage } from "@/game/progress";
-import { CAMPAIGN_STAGE_COUNT } from "@/content/constants";
 
 export default function CampaignPage() {
   const { progress, canBattle } = useGame();
   const cleared = Object.values(progress.stages).filter((s) => s.cleared).length;
+  const partyLevel =
+    progress.heroes.length > 0
+      ? Math.round(
+          progress.heroes.reduce((s, h) => s + h.level, 0) /
+            progress.heroes.length,
+        )
+      : 1;
 
   return (
     <div>
-      <p className="eyebrow">Campaign quests</p>
-      <h1 className="page-title">Ashen Marches → Mistshore</h1>
+      <p className="eyebrow">Forever leveling zones</p>
+      <h1 className="page-title">Campaign Trails</h1>
       <p className="page-lead">
-        Ten quests of original fantasy conquest. {cleared}/{CAMPAIGN_STAGE_COUNT}{" "}
-        cleared. First clear pays the quest purse (gold, XP, shards). Slay foes
-        for bounty gold every run — loot drops on victory.
+        Classic forever zones with original names — clear each area once for a
+        quest purse, then farm forever for XP, gold, gear, and crafting
+        materials. Party avg Lv {partyLevel} · {cleared}/{CAMPAIGN_STAGE_COUNT}{" "}
+        areas cleared.
       </p>
 
       {!canBattle && (
@@ -28,14 +41,52 @@ export default function CampaignPage() {
       )}
 
       {REGIONS.map((region) => {
-        const stages = STAGES.filter((s) => s.regionId === region.id);
+        const stages = stagesByRegion(region.id);
         if (!stages.length) return null;
+        const zoneCleared = stages.filter(
+          (s) => progress.stages[s.id]?.cleared,
+        ).length;
+        const unlockedHere = stages.some((s) =>
+          isStageUnlocked(progress, s.id),
+        );
+        const inBand =
+          partyLevel >= region.levelMin - 2 &&
+          partyLevel <= region.levelMax + 4;
         return (
-          <section key={region.id} className="panel">
-            <h2>{region.name}</h2>
-            <p className="muted" style={{ marginTop: 0 }}>
-              {region.blurb}
-            </p>
+          <section
+            key={region.id}
+            className={`panel zone-panel ${unlockedHere ? "" : "zone-locked"}`}
+          >
+            <div className="zone-header">
+              <div>
+                <p className="eyebrow" style={{ marginBottom: "0.2rem" }}>
+                  Lv {region.levelMin}–{region.levelMax}
+                  {inBand ? " · recommended" : ""}
+                </p>
+                <h2 style={{ marginBottom: "0.25rem" }}>{region.name}</h2>
+                <p className="muted" style={{ margin: 0 }}>
+                  {region.blurb}
+                </p>
+              </div>
+              <div className="zone-cleared muted">
+                {zoneCleared}/{stages.length} cleared
+              </div>
+            </div>
+
+            <div className="zone-mats" aria-label={`${region.name} materials`}>
+              {region.materialIds.map((id) => {
+                const mat = MATERIAL_BY_ID[id];
+                if (!mat) return null;
+                const owned = progress.materials?.[id] ?? 0;
+                return (
+                  <span key={id} className="mat-chip" title={mat.blurb}>
+                    <span className="mat-chip-name">{mat.name}</span>
+                    <span className="mat-chip-count">×{owned}</span>
+                  </span>
+                );
+              })}
+            </div>
+
             <div className="stage-list">
               {stages.map((stage) => {
                 const unlocked = isStageUnlocked(progress, stage.id);
@@ -43,6 +94,8 @@ export default function CampaignPage() {
                 const stars = st?.stars ?? 0;
                 const done = !!st?.cleared;
                 const bounty = killGoldForStage(stage.id);
+                const primaryMat =
+                  MATERIAL_BY_ID[stage.farmMaterials[0]?.materialId ?? ""];
                 return (
                   <div
                     key={stage.id}
@@ -50,15 +103,15 @@ export default function CampaignPage() {
                   >
                     <div>
                       <strong>
-                        Quest {stage.index}. {stage.name}
+                        <span className="farm-tag">{stage.farmTag}</span>{" "}
+                        {stage.name}
                       </strong>
                       <div className="muted" style={{ fontSize: "0.85rem" }}>
-                        Stamina {stage.staminaCost}
+                        Stamina {stage.staminaCost} · farm +{stage.farmXp} XP ·
+                        bounty ~{bounty}g
+                        {primaryMat ? ` · ${primaryMat.name}` : ""}
                         {done ? (
-                          <>
-                            {" "}
-                            · Cleared · bounty ~{bounty}g
-                          </>
+                          <> · Cleared</>
                         ) : (
                           <>
                             {" "}
@@ -66,8 +119,7 @@ export default function CampaignPage() {
                             {stage.rewards.xp} XP
                             {stage.rewards.shards
                               ? ` / +${stage.rewards.shards} shards`
-                              : ""}{" "}
-                            · bounty ~{bounty}g
+                              : ""}
                           </>
                         )}
                         {stars > 0 && (
@@ -84,7 +136,7 @@ export default function CampaignPage() {
                         href={`/play/battle/${stage.id}`}
                         className="lof-btn compact"
                       >
-                        {done ? "Replay" : "Accept"}
+                        {done ? "Farm" : "Accept"}
                       </Link>
                     ) : (
                       <span className="muted">Locked</span>
@@ -96,6 +148,11 @@ export default function CampaignPage() {
           </section>
         );
       })}
+
+      <p className="muted" style={{ fontSize: "0.85rem" }}>
+        Unlock areas in order across {STAGES.length} farms · materials stack in
+        your Bastion satchel.
+      </p>
     </div>
   );
 }

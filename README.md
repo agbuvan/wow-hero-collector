@@ -1,6 +1,6 @@
 # Heroes of Honor
 
-Free browser hero-collector (repo: `wow-hero-collector`). Summon original champions, build a **5-hero** front/back party, and clear a **10-quest** campaign with **full auto + tap-to-skill** combat. Gold comes from quest clears and kill bounties — no idle offline chest. Progress saves in `localStorage` — no account or paywall for MVP.
+Free browser hero-collector (repo: `wow-hero-collector`). Summon original champions, build a **5-hero** front/back party, and level forever across **classic-style zone campaigns** with **full auto + tap-to-skill** combat. Gold, XP, gear, and crafting materials come from quest clears and farm runs — no idle offline chest. Progress saves in `localStorage` — no account or paywall for MVP.
 
 ## Stack
 
@@ -28,11 +28,11 @@ Open [http://localhost:3000](http://localhost:3000).
 | Path | Screen |
 |------|--------|
 | `/` | Branded landing |
-| `/play` | Bastion hub + quest board |
+| `/play` | Bastion hub + zone board + crafting satchel |
 | `/play/summon` | Summon Gate |
 | `/play/roster` | Hero roster |
 | `/play/team` | 5-slot formation |
-| `/play/campaign` | 10 campaign quests |
+| `/play/campaign` | Forever leveling zones + farm mats |
 | `/play/battle/[stageId]` | Auto + tap-to-skill battle |
 
 ## IP

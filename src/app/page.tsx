@@ -22,8 +22,8 @@ export default function LandingPage() {
             <span>{GAME_TAGLINE}</span>
           </h1>
           <p className="landing-tagline">
-            Summon glamorous champions, form a party of five, and clear campaign
-            quests for gold, loot, and XP — free to play.
+            Summon glamorous champions, form a party of five, and level forever
+            across classic-style zones for gold, mats, and XP — free to play.
           </p>
           <div className="landing-ctas">
             <Link href="/play" className="lof-btn primary">

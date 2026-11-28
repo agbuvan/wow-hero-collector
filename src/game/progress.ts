@@ -8,6 +8,7 @@ import {
   STARTER_HERO_IDS,
   TEAM_SIZE,
   VICTORY_ITEM_DROP_CHANCE,
+  VICTORY_MATERIAL_BONUS_CHANCE,
 } from "@/content/constants";
 import { HERO_BY_ID } from "@/content/heroes";
 import {
@@ -16,6 +17,7 @@ import {
   STARTER_EQUIP_SLOTS,
   STARTER_KITS_BY_CLASS,
 } from "@/content/items";
+import { MATERIAL_BY_ID } from "@/content/materials";
 import { STAGE_BY_ID, STAGES } from "@/content/stages";
 import { classEquipError } from "./classGear";
 import {
@@ -29,6 +31,7 @@ import { unlockSkillNode } from "./skillTree";
 import type {
   EquipSlot,
   HeroClass,
+  MaterialGain,
   OwnedHero,
   OwnedItem,
   PlayerProgress,
@@ -87,6 +90,7 @@ export function createNewProgress(now = Date.now()): PlayerProgress {
     staminaUpdatedAt: now,
     heroes,
     inventory,
+    materials: {},
     team,
     stages: {},
     summonPity: 0,
@@ -152,10 +156,12 @@ export function applyBattleVictory(
     questXp: 0,
     questShards: 0,
     killGold: 0,
+    farmXp: 0,
     gold: 0,
     xp: 0,
     shards: 0,
     lootCount: 0,
+    materials: [],
   };
   if (!stage) return { progress, rewards: empty };
 
@@ -169,8 +175,9 @@ export function applyBattleVictory(
   const questGold = questClear ? stage.rewards.gold : 0;
   const questXp = questClear ? stage.rewards.xp : 0;
   const questShards = questClear ? (stage.rewards.shards ?? 0) : 0;
+  const farmXp = stage.farmXp;
   const gold = killGold + questGold;
-  const xp = questXp;
+  const xp = questXp + farmXp;
   const shards = questShards;
 
   next = {
@@ -226,6 +233,28 @@ export function applyBattleVictory(
     next = { ...next, inventory: [...next.inventory, ...drops] };
   }
 
+  const materialGains: MaterialGain[] = [];
+  const materialBag = { ...(next.materials ?? {}) };
+  for (const drop of stage.farmMaterials) {
+    const def = MATERIAL_BY_ID[drop.materialId];
+    if (!def) continue;
+    let chance = drop.chance;
+    if (rng.next() < VICTORY_MATERIAL_BONUS_CHANCE) {
+      chance = Math.min(1, chance + 0.2);
+    }
+    if (rng.next() > chance) continue;
+    const span = Math.max(0, drop.max - drop.min);
+    const amount = drop.min + Math.floor(rng.next() * (span + 1));
+    if (amount <= 0) continue;
+    materialBag[def.id] = (materialBag[def.id] ?? 0) + amount;
+    materialGains.push({
+      materialId: def.id,
+      name: def.name,
+      amount,
+    });
+  }
+  next = { ...next, materials: materialBag };
+
   return {
     progress: next,
     rewards: {
@@ -234,12 +263,19 @@ export function applyBattleVictory(
       questXp,
       questShards,
       killGold,
+      farmXp,
       gold,
       xp,
       shards,
       lootCount: drops.length,
+      materials: materialGains,
     },
   };
+}
+
+/** Total stacked crafting materials in the satchel. */
+export function materialCount(progress: PlayerProgress): number {
+  return Object.values(progress.materials ?? {}).reduce((a, b) => a + b, 0);
 }
 
 export function teamIsValid(progress: PlayerProgress): boolean {

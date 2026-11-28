@@ -1,5 +1,5 @@
-export const SAVE_VERSION = 11;
-export const SAVE_KEY = "hoh-save-v11";
+export const SAVE_VERSION = 12;
+export const SAVE_KEY = "hoh-save-v12";
 export const GAME_TITLE = "Heroes of Honor";
 export const GAME_TAGLINE = "Summon legends. Become eternal.";
 
@@ -28,8 +28,8 @@ export const LEVEL_XP_PER_LEVEL = 18;
 export const LEVEL_XP_QUAD = 0.35;
 export const MAX_HERO_LEVEL = 80;
 
-/** MVP campaign stage count */
-export const CAMPAIGN_STAGE_COUNT = 10;
+/** Chance each survivor drops a gear item on victory */
+export const VICTORY_ITEM_DROP_CHANCE = 0.4;
 
-/** Chance each survivor drops a loot item on victory */
-export const VICTORY_ITEM_DROP_CHANCE = 0.55;
+/** Extra chance to roll a zone crafting material on victory */
+export const VICTORY_MATERIAL_BONUS_CHANCE = 0.15;

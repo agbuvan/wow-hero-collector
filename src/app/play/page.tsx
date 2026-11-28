@@ -3,13 +3,31 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useGame } from "@/components/GameProvider";
-import { CAMPAIGN_STAGE_COUNT, GAME_TITLE } from "@/content/constants";
-import { STAGES } from "@/content/stages";
+import { GAME_TITLE } from "@/content/constants";
+import { MATERIAL_BY_ID, MATERIALS } from "@/content/materials";
+import {
+  CAMPAIGN_STAGE_COUNT,
+  REGIONS,
+  STAGES,
+} from "@/content/stages";
+import { materialCount } from "@/game/progress";
 
 export default function BastionPage() {
   const { progress, reset, canBattle } = useGame();
   const cleared = Object.values(progress.stages).filter((s) => s.cleared).length;
   const nextQuest = STAGES.find((s) => !progress.stages[s.id]?.cleared) ?? null;
+  const nextRegion = nextQuest
+    ? REGIONS.find((r) => r.id === nextQuest.regionId)
+    : null;
+  const matsOwned = materialCount(progress);
+  const topMats = MATERIALS.filter(
+    (m) => (progress.materials?.[m.id] ?? 0) > 0,
+  )
+    .sort(
+      (a, b) =>
+        (progress.materials?.[b.id] ?? 0) - (progress.materials?.[a.id] ?? 0),
+    )
+    .slice(0, 8);
 
   return (
     <div>
@@ -29,43 +47,72 @@ export default function BastionPage() {
           </h1>
           <p className="page-lead" style={{ marginBottom: 0 }}>
             Your stronghold. Summon champions, set a five-hero formation, and
-            clear campaign quests for gold, loot, and XP — earned in the field,
-            not while idle.
+            level forever across classic-style zones — gold, XP, and crafting
+            materials earned in the field.
           </p>
         </div>
       </div>
 
       <div className="hub-grid">
         <div className="panel">
-          <h2>Quest board</h2>
+          <h2>Zone board</h2>
           <p>
-            Each campaign stage is a quest. First clear pays the purse (gold,
-            XP, shards). Every victory also pays bounty gold for foes slain,
-            plus a chance at relic loot.
+            Campaigns are forever leveling zones. First clear pays the quest
+            purse; every farm run pays bounty gold, farm XP, gear chance, and
+            area crafting mats.
           </p>
           <div className="hub-stat-row">
             <span>
-              {cleared}/{CAMPAIGN_STAGE_COUNT} quests cleared
+              {cleared}/{CAMPAIGN_STAGE_COUNT} areas cleared
             </span>
             <span>{progress.gold} gold</span>
-            <span>{progress.shards} shards</span>
+            <span>{matsOwned} mats</span>
           </div>
-          {nextQuest ? (
+          {nextQuest && nextRegion ? (
             <p className="muted" style={{ marginTop: 0 }}>
-              Next quest:{" "}
+              Next trail:{" "}
               <strong>
-                {nextQuest.index}. {nextQuest.name}
+                {nextRegion.name} · {nextQuest.name}
               </strong>{" "}
-              · clear purse +{nextQuest.rewards.gold}g / +{nextQuest.rewards.xp}{" "}
-              XP
+              (Lv {nextRegion.levelMin}–{nextRegion.levelMax}) · clear +
+              {nextQuest.rewards.gold}g / +{nextQuest.rewards.xp} XP · farm +
+              {nextQuest.farmXp} XP
             </p>
           ) : (
             <p className="muted" style={{ marginTop: 0 }}>
-              Campaign complete — replay stages for bounty gold and loot.
+              All trails cleared — farm any zone forever for mats and XP.
             </p>
           )}
           <Link href="/play/campaign" className="lof-btn primary">
-            Open campaign
+            Open zones
+          </Link>
+        </div>
+        <div className="panel">
+          <h2>Crafting satchel</h2>
+          <p>
+            Farm specific areas for cloth, ore, leather, herbs, and essences.
+            Mats stack by zone — more on the campaign trails.
+          </p>
+          {topMats.length === 0 ? (
+            <p className="muted">No materials yet — clear a zone area.</p>
+          ) : (
+            <div className="zone-mats" style={{ marginBottom: "0.85rem" }}>
+              {topMats.map((mat) => (
+                <span
+                  key={mat.id}
+                  className="mat-chip"
+                  title={MATERIAL_BY_ID[mat.id]?.blurb}
+                >
+                  <span className="mat-chip-name">{mat.name}</span>
+                  <span className="mat-chip-count">
+                    ×{progress.materials?.[mat.id] ?? 0}
+                  </span>
+                </span>
+              ))}
+            </div>
+          )}
+          <Link href="/play/campaign" className="lof-btn ghost compact">
+            Farm for mats
           </Link>
         </div>
         <div className="panel">
@@ -84,9 +131,9 @@ export default function BastionPage() {
               </span>
             </Link>
             <Link href="/play/campaign" className="hub-link">
-              <strong>Campaign Quests</strong>
+              <strong>Zone Campaigns</strong>
               <span>
-                {cleared}/{CAMPAIGN_STAGE_COUNT} cleared · one-time purses
+                {REGIONS.length} zones · {cleared}/{CAMPAIGN_STAGE_COUNT} cleared
               </span>
             </Link>
             <Link href="/play/roster" className="hub-link">
