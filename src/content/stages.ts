@@ -1,3 +1,8 @@
+import {
+  CLEAR_GOLD_SCALE,
+  CLEAR_XP_SCALE,
+  FARM_XP_SCALE,
+} from "@/content/constants";
 import type {
   MaterialDropDef,
   RegionDef,
@@ -544,11 +549,11 @@ export const STAGES: StageDef[] = ZONE_SEEDS.flatMap((zone, zi) =>
       staminaCost: area.stamina,
       enemies: foes(area.level, area.enemyCount),
       rewards: {
-        gold: area.clearGold,
-        xp: area.clearXp,
+        gold: Math.max(1, Math.round(area.clearGold * CLEAR_GOLD_SCALE)),
+        xp: Math.max(1, Math.round(area.clearXp * CLEAR_XP_SCALE)),
         shards: area.clearShards,
       },
-      farmXp: area.farmXp,
+      farmXp: Math.max(1, Math.round(area.farmXp * FARM_XP_SCALE)),
       farmTag: area.farmTag,
       farmMaterials: area.farmMaterials,
     };

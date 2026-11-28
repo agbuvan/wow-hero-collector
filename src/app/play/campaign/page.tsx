@@ -28,9 +28,9 @@ export default function CampaignPage() {
       <h1 className="page-title">Campaign Trails</h1>
       <p className="page-lead">
         Classic forever zones with original names — clear each area once for a
-        quest purse, then farm forever for XP, gold, gear, and crafting
-        materials. Party avg Lv {partyLevel} · {cleared}/{CAMPAIGN_STAGE_COUNT}{" "}
-        areas cleared.
+        slim quest purse, then grind forever for XP, gold, gear, and crafting
+        materials. Level 80 is a long road. Party avg Lv {partyLevel} ·{" "}
+        {cleared}/{CAMPAIGN_STAGE_COUNT} areas cleared.
       </p>
 
       {!canBattle && (

@@ -1,6 +1,6 @@
 # Heroes of Honor
 
-Free browser hero-collector (repo: `wow-hero-collector`). Summon original champions, build a **5-hero** front/back party, and level forever across **classic-style zone campaigns** with **full auto + tap-to-skill** combat. Gold, XP, gear, and crafting materials come from quest clears and farm runs — no idle offline chest. Progress saves in `localStorage` — no account or paywall for MVP.
+Free browser hero-collector (repo: `wow-hero-collector`). Summon original champions, build a **5-hero** front/back party, and grind forever across **classic-style zone campaigns** with **full auto + tap-to-skill** combat. Gold, XP, gear, and crafting materials come from quest clears and farm runs — leveling to 80 is intentionally slow. No idle offline chest. Progress saves in `localStorage` — no account or paywall for MVP.
 
 ## Stack
 
