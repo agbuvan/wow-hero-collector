@@ -232,6 +232,52 @@ export function freeItemsForSlot(
   });
 }
 
+/** Power currently worn in a slot (0 if empty). */
+export function equippedSlotPower(
+  hero: OwnedHero,
+  inventory: OwnedItem[],
+  slot: EquipSlot,
+): number {
+  const worn = itemByInstance(inventory, hero.equipped[slot]);
+  return worn ? ownedItemPower(worn) : 0;
+}
+
+/**
+ * Class-legal free inventory pieces stronger than what is equipped
+ * (or any legal piece when the slot is empty).
+ */
+export function betterItemsForSlot(
+  progress: PlayerProgress,
+  hero: OwnedHero,
+  slot: EquipSlot,
+  className: string,
+): OwnedItem[] {
+  const current = equippedSlotPower(hero, progress.inventory, slot);
+  return freeItemsForSlot(progress, slot, className).filter(
+    (i) => ownedItemPower(i) > current,
+  );
+}
+
+export function hasBetterGearForSlot(
+  progress: PlayerProgress,
+  hero: OwnedHero,
+  slot: EquipSlot,
+  className: string,
+): boolean {
+  return betterItemsForSlot(progress, hero, slot, className).length > 0;
+}
+
+/** Slots where inventory holds an easy upgrade for this hero. */
+export function slotsWithBetterGear(
+  progress: PlayerProgress,
+  hero: OwnedHero,
+  className: string,
+): EquipSlot[] {
+  return EQUIP_SLOTS.filter((slot) =>
+    hasBetterGearForSlot(progress, hero, slot, className),
+  );
+}
+
 /** Slot-matching free items this class is not allowed to wear. */
 export function blockedItemsForSlot(
   progress: PlayerProgress,

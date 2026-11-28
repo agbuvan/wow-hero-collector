@@ -43,9 +43,19 @@ export default function CharacterTreePage() {
             L80.
           </p>
         </div>
-        <div className="skill-points-pill">
+        <div
+          className={[
+            "skill-points-pill",
+            pointsLeft > 0 ? "has-unspent" : "",
+          ]
+            .filter(Boolean)
+            .join(" ")}
+        >
           <span className="eyebrow">Points</span>
-          <strong>{pointsLeft} free</strong>
+          <strong>
+            {pointsLeft} free
+            {pointsLeft > 0 ? " · assign" : ""}
+          </strong>
           <span className="muted">
             {pointsSpent} spent · {pointsTotal} total
           </span>

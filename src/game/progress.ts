@@ -37,6 +37,7 @@ import type {
   DungeonProgress,
   EquipSlot,
   HeroClass,
+  LevelUpNotice,
   MaterialGain,
   OwnedHero,
   OwnedItem,
@@ -50,6 +51,39 @@ import { applyXp } from "./stats";
 import { createRng, hashSeed } from "./rng";
 
 export { unlockSkillNode };
+
+/** Split XP across survivors and collect any level-ups. */
+function applyXpToSurvivors(
+  heroes: OwnedHero[],
+  survivingInstanceIds: string[],
+  xp: number,
+): { heroes: OwnedHero[]; levelUps: LevelUpNotice[] } {
+  if (xp <= 0 || survivingInstanceIds.length === 0) {
+    return { heroes, levelUps: [] };
+  }
+  const shares = splitXp(xp, survivingInstanceIds.length);
+  const xpById = new Map(
+    survivingInstanceIds.map((id, i) => [id, shares[i] ?? 0]),
+  );
+  const levelUps: LevelUpNotice[] = [];
+  const nextHeroes = heroes.map((h) => {
+    const gain = xpById.get(h.instanceId) ?? 0;
+    if (gain <= 0) return h;
+    const fromLevel = h.level;
+    const updated = applyXp(h, gain);
+    if (updated.level > fromLevel) {
+      const def = HERO_BY_ID[h.heroId];
+      levelUps.push({
+        instanceId: h.instanceId,
+        name: def?.name ?? "Champion",
+        fromLevel,
+        toLevel: updated.level,
+      });
+    }
+    return updated;
+  });
+  return { heroes: nextHeroes, levelUps };
+}
 
 function makeStarterKit(
   heroId: string,
@@ -143,6 +177,7 @@ function emptyVictory(extra?: Partial<VictoryRewardSummary>): VictoryRewardSumma
     lootCount: 0,
     materials: [],
     recipesFound: [],
+    levelUps: [],
     ...extra,
   };
 }
@@ -303,15 +338,15 @@ export function applyBattleVictory(
     },
   };
 
+  let levelUps: LevelUpNotice[] = [];
   if (xp > 0 && survivingInstanceIds.length) {
-    const shares = splitXp(xp, survivingInstanceIds.length);
-    const xpById = new Map(
-      survivingInstanceIds.map((id, i) => [id, shares[i] ?? 0]),
+    const applied = applyXpToSurvivors(
+      next.heroes,
+      survivingInstanceIds,
+      xp,
     );
-    next.heroes = next.heroes.map((h) => {
-      const gain = xpById.get(h.instanceId) ?? 0;
-      return gain > 0 ? applyXp(h, gain) : h;
-    });
+    next.heroes = applied.heroes;
+    levelUps = applied.levelUps;
   }
 
   const rng = createRng(
@@ -380,6 +415,7 @@ export function applyBattleVictory(
       lootCount: drops.length,
       materials: materialGains,
       recipesFound: recipeRoll.found,
+      levelUps,
     },
   };
 }
@@ -410,15 +446,15 @@ export function applyGrindVictory(
     gold: next.gold + gold,
   };
 
+  let levelUps: LevelUpNotice[] = [];
   if (xp > 0 && survivingInstanceIds.length) {
-    const shares = splitXp(xp, survivingInstanceIds.length);
-    const xpById = new Map(
-      survivingInstanceIds.map((id, i) => [id, shares[i] ?? 0]),
+    const applied = applyXpToSurvivors(
+      next.heroes,
+      survivingInstanceIds,
+      xp,
     );
-    next.heroes = next.heroes.map((h) => {
-      const gain = xpById.get(h.instanceId) ?? 0;
-      return gain > 0 ? applyXp(h, gain) : h;
-    });
+    next.heroes = applied.heroes;
+    levelUps = applied.levelUps;
   }
 
   const rng = createRng(
@@ -483,6 +519,7 @@ export function applyGrindVictory(
       lootCount: drops.length,
       materials: materialGains,
       recipesFound: recipeRoll.found,
+      levelUps,
     },
   };
 }
@@ -633,15 +670,15 @@ export function applyDungeonVictory(
     },
   };
 
+  let levelUps: LevelUpNotice[] = [];
   if (xp > 0 && survivingInstanceIds.length) {
-    const shares = splitXp(xp, survivingInstanceIds.length);
-    const xpById = new Map(
-      survivingInstanceIds.map((id, i) => [id, shares[i] ?? 0]),
+    const applied = applyXpToSurvivors(
+      next.heroes,
+      survivingInstanceIds,
+      xp,
     );
-    next.heroes = next.heroes.map((h) => {
-      const gain = xpById.get(h.instanceId) ?? 0;
-      return gain > 0 ? applyXp(h, gain) : h;
-    });
+    next.heroes = applied.heroes;
+    levelUps = applied.levelUps;
   }
 
   const rng = createRng(
@@ -711,6 +748,7 @@ export function applyDungeonVictory(
       materials: materialGains,
       lootNames,
       recipesFound: recipeRoll.found,
+      levelUps,
       dungeon: true,
       dungeonName: dungeon.name,
     },
