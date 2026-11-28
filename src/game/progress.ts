@@ -3,8 +3,6 @@ import {
   KILL_GOLD_BASE,
   KILL_GOLD_PER_LEVEL,
   SAVE_VERSION,
-  STAMINA_MAX,
-  STAMINA_REGEN_MS,
   STARTER_HERO_IDS,
   TEAM_SIZE,
   VICTORY_ITEM_DROP_CHANCE,
@@ -86,8 +84,6 @@ export function createNewProgress(now = Date.now()): PlayerProgress {
     version: SAVE_VERSION,
     gold: 80,
     shards: 5,
-    stamina: STAMINA_MAX,
-    staminaUpdatedAt: now,
     heroes,
     inventory,
     materials: {},
@@ -116,22 +112,6 @@ export function killGoldForStage(stageId: string): number {
   );
 }
 
-export function refreshStamina(
-  progress: PlayerProgress,
-  now = Date.now(),
-): PlayerProgress {
-  if (progress.stamina >= STAMINA_MAX) {
-    return { ...progress, staminaUpdatedAt: now };
-  }
-  const elapsed = now - progress.staminaUpdatedAt;
-  const gained = Math.floor(elapsed / STAMINA_REGEN_MS);
-  if (gained <= 0) return progress;
-  const stamina = Math.min(STAMINA_MAX, progress.stamina + gained);
-  const staminaUpdatedAt =
-    progress.staminaUpdatedAt + gained * STAMINA_REGEN_MS;
-  return { ...progress, stamina, staminaUpdatedAt };
-}
-
 export function isStageUnlocked(
   progress: PlayerProgress,
   stageId: string,
@@ -141,15 +121,6 @@ export function isStageUnlocked(
   if (stage.index === 1) return true;
   const prev = STAGES.find((s) => s.index === stage.index - 1);
   return !!prev && !!progress.stages[prev.id]?.cleared;
-}
-
-export function spendStamina(
-  progress: PlayerProgress,
-  cost: number,
-): PlayerProgress | null {
-  const next = refreshStamina(progress);
-  if (next.stamina < cost) return null;
-  return { ...next, stamina: next.stamina - cost };
 }
 
 export function applyBattleVictory(
@@ -173,7 +144,7 @@ export function applyBattleVictory(
   };
   if (!stage) return { progress, rewards: empty };
 
-  let next = refreshStamina(progress);
+  let next = progress;
   const prev: StageProgress = next.stages[stageId] ?? {
     stars: 0,
     cleared: false,

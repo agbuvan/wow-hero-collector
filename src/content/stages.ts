@@ -32,32 +32,58 @@ function mats(
   }));
 }
 
-function foes(level: number, count: number): StageEnemy[] {
-  const n = Math.max(2, Math.min(5, count));
-  return Array.from({ length: n }, (_, i) => ({
-    heroId: HERO_POOL[(level + i) % HERO_POOL.length]!,
-    level: Math.max(1, level - (i % 2)),
-  }));
+function lerp(a: number, b: number, t: number) {
+  return a + (b - a) * t;
 }
 
-type AreaSeed = {
-  id: string;
-  name: string;
-  farmTag: string;
-  level: number;
-  stamina: number;
-  enemyCount: number;
-  clearGold: number;
-  clearXp: number;
-  clearShards: number;
-  farmXp: number;
-  farmMaterials: MaterialDropDef[];
+function slugify(name: string) {
+  return name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+}
+
+/**
+ * Enemy packs: on-band parties with proper GS win; undergeared / underleveled
+ * packs struggle. GS ≈ level×32 (mid kit), leads run hot.
+ */
+function foes(level: number, count: number, tough = false): StageEnemy[] {
+  const n = Math.max(3, Math.min(5, count));
+  return Array.from({ length: n }, (_, i) => {
+    const isLead = i === 0;
+    const raw =
+      level + (isLead && tough ? 1 : 0) - (i > 2 ? 1 : 0);
+    const lvl = Math.max(1, Math.min(80, raw));
+    const gsMult = tough ? 36 : 32;
+    return {
+      heroId: HERO_POOL[(level + i * 3) % HERO_POOL.length]!,
+      level: lvl,
+      gearScore: Math.round(lvl * gsMult + (isLead ? lvl * 4 : 0)),
+      stars: tough && isLead ? 2 : 1,
+    };
+  });
+}
+
+type ZoneBlueprint = RegionDef & {
+  /** Target classic forever density (50–80). */
+  questCount: number;
+  places: string[];
+  verbs: string[];
+  farmTags: string[];
+  /** Pre-scale clear gold at zone entry → exit. */
+  goldRange: [number, number];
+  /** Pre-scale clear XP at zone entry → exit. */
+  xpRange: [number, number];
+  /** Pre-scale forever-farm XP at zone entry → exit. */
+  farmXpRange: [number, number];
 };
 
-type ZoneSeed = RegionDef & { areas: AreaSeed[] };
-
-/** Classic forever-style leveling zones (original IP). */
-export const ZONE_SEEDS: ZoneSeed[] = [
+/**
+ * Classic forever-style leveling zones (original IP).
+ * Quests are generated to classic-zone density; rewards stay scarce via
+ * CLEAR_* / FARM_* scales (do not soften the #24 XP curve).
+ */
+const ZONE_BLUEPRINTS: ZoneBlueprint[] = [
   {
     id: "brindle-meadows",
     name: "Brindle Meadows",
@@ -65,57 +91,59 @@ export const ZONE_SEEDS: ZoneSeed[] = [
     levelMin: 1,
     levelMax: 12,
     materialIds: ["coarse-linen", "soft-hide", "meadow-herb"],
-    areas: [
-      {
-        id: "brindle-willowbrook",
-        name: "Willowbrook Road",
-        farmTag: "Road",
-        level: 2,
-        stamina: 4,
-        enemyCount: 3,
-        clearGold: 60,
-        clearXp: 80,
-        clearShards: 1,
-        farmXp: 28,
-        farmMaterials: mats(
-          ["coarse-linen", 0.7, 1, 3],
-          ["meadow-herb", 0.55, 1, 2],
-        ),
-      },
-      {
-        id: "brindle-knolls",
-        name: "Meadow Knolls",
-        farmTag: "Hills",
-        level: 5,
-        stamina: 5,
-        enemyCount: 3,
-        clearGold: 80,
-        clearXp: 110,
-        clearShards: 1,
-        farmXp: 36,
-        farmMaterials: mats(
-          ["soft-hide", 0.65, 1, 3],
-          ["coarse-linen", 0.5, 1, 2],
-        ),
-      },
-      {
-        id: "brindle-mill",
-        name: "Old Mill Hollow",
-        farmTag: "Mill",
-        level: 9,
-        stamina: 5,
-        enemyCount: 4,
-        clearGold: 100,
-        clearXp: 150,
-        clearShards: 1,
-        farmXp: 48,
-        farmMaterials: mats(
-          ["meadow-herb", 0.7, 1, 3],
-          ["soft-hide", 0.45, 1, 2],
-          ["coarse-linen", 0.4, 1, 2],
-        ),
-      },
+    questCount: 64,
+    places: [
+      "Willowbrook",
+      "Meadow Knolls",
+      "Old Mill Hollow",
+      "Brindle Ford",
+      "Pasture Gate",
+      "Hayrick Rise",
+      "Copperwell",
+      "Sheepfold Bend",
+      "Miller's Lane",
+      "Sunlit Hedgerow",
+      "Lowbarn Road",
+      "Thatcher's Copse",
+      "Reedmill Path",
+      "Drover's Rest",
+      "Amberfield",
+      "Stonestile",
+      "Clover Hitch",
+      "Windmill Spur",
+      "Brookside Camp",
+      "Orchard Fence",
+      "Cartwright Yard",
+      "Softsoil Trail",
+      "Lantern Bridge",
+      "Greenharrow",
+      "Pebblecreek",
+      "Farrier's Walk",
+      "Barley Rise",
+      "Quiet Pasture",
+      "Millstone Bank",
+      "Hearthlane",
+      "Nestled Cot",
+      "Dewdrop Hollow",
     ],
+    verbs: [
+      "Clear",
+      "Scout",
+      "Patrol",
+      "Reclaim",
+      "Cull",
+      "Secure",
+      "Investigate",
+      "Drive off",
+      "Recover",
+      "Defend",
+      "Sweep",
+      "Quiet",
+    ],
+    farmTags: ["Road", "Hills", "Mill", "Farm", "Ford", "Grove", "Camp", "Path"],
+    goldRange: [18, 55],
+    xpRange: [22, 70],
+    farmXpRange: [8, 22],
   },
   {
     id: "hollowfen-reach",
@@ -124,57 +152,58 @@ export const ZONE_SEEDS: ZoneSeed[] = [
     levelMin: 10,
     levelMax: 20,
     materialIds: ["bog-silk", "marsh-hide", "fen-reed"],
-    areas: [
-      {
-        id: "hollowfen-reedpath",
-        name: "Reedpath Crossing",
-        farmTag: "Crossing",
-        level: 12,
-        stamina: 5,
-        enemyCount: 4,
-        clearGold: 120,
-        clearXp: 180,
-        clearShards: 1,
-        farmXp: 55,
-        farmMaterials: mats(
-          ["fen-reed", 0.7, 1, 3],
-          ["bog-silk", 0.5, 1, 2],
-        ),
-      },
-      {
-        id: "hollowfen-cairn",
-        name: "Boglight Cairn",
-        farmTag: "Cairn",
-        level: 15,
-        stamina: 6,
-        enemyCount: 4,
-        clearGold: 145,
-        clearXp: 220,
-        clearShards: 2,
-        farmXp: 68,
-        farmMaterials: mats(
-          ["bog-silk", 0.7, 1, 3],
-          ["marsh-hide", 0.55, 1, 2],
-        ),
-      },
-      {
-        id: "hollowfen-bridge",
-        name: "Fenwatch Bridge",
-        farmTag: "Bridge",
-        level: 18,
-        stamina: 6,
-        enemyCount: 5,
-        clearGold: 170,
-        clearXp: 260,
-        clearShards: 2,
-        farmXp: 80,
-        farmMaterials: mats(
-          ["marsh-hide", 0.7, 1, 3],
-          ["fen-reed", 0.5, 1, 2],
-          ["bog-silk", 0.4, 1, 2],
-        ),
-      },
+    questCount: 62,
+    places: [
+      "Reedpath Crossing",
+      "Boglight Cairn",
+      "Fenwatch Bridge",
+      "Mistpool",
+      "Siltreed Bank",
+      "Will-o' Bend",
+      "Murkfen Trail",
+      "Cairn of Rushes",
+      "Hollow Dock",
+      "Peatcutter Camp",
+      "Lantern Marsh",
+      "Soggy Causeway",
+      "Blackwater Eddy",
+      "Fenlamp Rise",
+      "Mosslight Glade",
+      "Rotwood Jetty",
+      "Bogwalker Path",
+      "Stillwater Shelf",
+      "Reedcut Flat",
+      "Glimmerpool",
+      "Sedgewatch",
+      "Fogreed Hollow",
+      "Cinderfen Edge",
+      "Pale Cairn",
+      "Drowned Stile",
+      "Marshfire Nest",
+      "Softmire",
+      "Warden's Boardwalk",
+      "Tanglepool",
+      "Deepfen Spur",
+      "Heron Roost",
     ],
+    verbs: [
+      "Wade",
+      "Clear",
+      "Scout",
+      "Light",
+      "Cull",
+      "Secure",
+      "Investigate",
+      "Drain",
+      "Patrol",
+      "Recover",
+      "Silence",
+      "Chart",
+    ],
+    farmTags: ["Crossing", "Cairn", "Bridge", "Marsh", "Pool", "Dock", "Trail", "Nest"],
+    goldRange: [40, 90],
+    xpRange: [55, 120],
+    farmXpRange: [18, 40],
   },
   {
     id: "ashen-marches",
@@ -183,57 +212,57 @@ export const ZONE_SEEDS: ZoneSeed[] = [
     levelMin: 18,
     levelMax: 28,
     materialIds: ["cinder-ore", "scorched-hide", "emberwort"],
-    areas: [
-      {
-        id: "ashen-outskirts",
-        name: "Cinder Outskirts",
-        farmTag: "Road",
-        level: 20,
-        stamina: 6,
-        enemyCount: 4,
-        clearGold: 190,
-        clearXp: 300,
-        clearShards: 2,
-        farmXp: 92,
-        farmMaterials: mats(
-          ["cinder-ore", 0.65, 1, 3],
-          ["emberwort", 0.55, 1, 2],
-        ),
-      },
-      {
-        id: "ashen-gate",
-        name: "Smoldering Gate",
-        farmTag: "Gate",
-        level: 23,
-        stamina: 7,
-        enemyCount: 5,
-        clearGold: 220,
-        clearXp: 340,
-        clearShards: 2,
-        farmXp: 105,
-        farmMaterials: mats(
-          ["scorched-hide", 0.65, 1, 3],
-          ["cinder-ore", 0.5, 1, 2],
-        ),
-      },
-      {
-        id: "ashen-rise",
-        name: "Ember Lord's Rise",
-        farmTag: "Rise",
-        level: 26,
-        stamina: 7,
-        enemyCount: 5,
-        clearGold: 250,
-        clearXp: 390,
-        clearShards: 3,
-        farmXp: 120,
-        farmMaterials: mats(
-          ["emberwort", 0.7, 1, 3],
-          ["cinder-ore", 0.55, 1, 3],
-          ["scorched-hide", 0.4, 1, 2],
-        ),
-      },
+    questCount: 60,
+    places: [
+      "Cinder Outskirts",
+      "Smoldering Gate",
+      "Ember Lord's Rise",
+      "Charroad",
+      "Ashfall Ditch",
+      "Sootwatch",
+      "Pactbrand Camp",
+      "Cinderwell",
+      "Scorchline",
+      "Basalt Marker",
+      "Forgeglow Path",
+      "Embercoil Ravine",
+      "Blackened Arch",
+      "Pyre Field",
+      "Marcher's Rest",
+      "Cinder Spit",
+      "Heatcrack Ridge",
+      "Smolder Barracks",
+      "Ashen Mile",
+      "Coalscar Ford",
+      "Pactfire Beacon",
+      "Charred Stile",
+      "Emberwort Hollow",
+      "Ironbrand Yard",
+      "Singe Hollow",
+      "Redglow Quarry",
+      "March Tor",
+      "Cinder Stair",
+      "Burnt Banner Rise",
+      "Flarepit",
     ],
+    verbs: [
+      "Push",
+      "Clear",
+      "Hold",
+      "Reclaim",
+      "Cull",
+      "Secure",
+      "Assault",
+      "Scout",
+      "Quench",
+      "Patrol",
+      "Breach",
+      "Silence",
+    ],
+    farmTags: ["Road", "Gate", "Rise", "Camp", "Quarry", "Ridge", "Yard", "Beacon"],
+    goldRange: [70, 140],
+    xpRange: [95, 180],
+    farmXpRange: [30, 58],
   },
   {
     id: "mistshore",
@@ -242,57 +271,57 @@ export const ZONE_SEEDS: ZoneSeed[] = [
     levelMin: 26,
     levelMax: 36,
     materialIds: ["tide-silk", "brine-salt", "fogbloom"],
-    areas: [
-      {
-        id: "mistshore-pier",
-        name: "Salt Fog Pier",
-        farmTag: "Pier",
-        level: 28,
-        stamina: 7,
-        enemyCount: 5,
-        clearGold: 280,
-        clearXp: 430,
-        clearShards: 2,
-        farmXp: 130,
-        farmMaterials: mats(
-          ["tide-silk", 0.7, 1, 3],
-          ["brine-salt", 0.5, 1, 2],
-        ),
-      },
-      {
-        id: "mistshore-vault",
-        name: "Tideborn Vault",
-        farmTag: "Vault",
-        level: 31,
-        stamina: 8,
-        enemyCount: 5,
-        clearGold: 310,
-        clearXp: 480,
-        clearShards: 3,
-        farmXp: 145,
-        farmMaterials: mats(
-          ["brine-salt", 0.7, 1, 3],
-          ["fogbloom", 0.55, 1, 2],
-        ),
-      },
-      {
-        id: "mistshore-spire",
-        name: "Fogwatch Spire",
-        farmTag: "Spire",
-        level: 34,
-        stamina: 8,
-        enemyCount: 5,
-        clearGold: 350,
-        clearXp: 540,
-        clearShards: 3,
-        farmXp: 160,
-        farmMaterials: mats(
-          ["fogbloom", 0.7, 1, 3],
-          ["tide-silk", 0.5, 1, 3],
-          ["brine-salt", 0.4, 1, 2],
-        ),
-      },
+    questCount: 60,
+    places: [
+      "Salt Fog Pier",
+      "Tideborn Vault",
+      "Fogwatch Spire",
+      "Brinewalk",
+      "Kelpstairs",
+      "Driftglass Cove",
+      "Pearlnet Quay",
+      "Low Tide Arch",
+      "Saltlamp Dock",
+      "Reefwhisper",
+      "Mistladder",
+      "Tideborn Gallery",
+      "Fogbloom Terrace",
+      "Broken Jetty",
+      "Brine Market",
+      "Seaglass Path",
+      "Whalecall Point",
+      "Saltwind Ramp",
+      "Sunken Choir",
+      "Harbor of Veils",
+      "Pale Current",
+      "Netweaver's Rest",
+      "Driftwood Spire",
+      "Tideglass Hall",
+      "Murmur Pier",
+      "Salt-scar Steps",
+      "Deepfog Quay",
+      "Anchorlight",
+      "Spraycliff",
+      "Horizon Net",
     ],
+    verbs: [
+      "Chart",
+      "Clear",
+      "Dive",
+      "Reclaim",
+      "Cull",
+      "Secure",
+      "Investigate",
+      "Salvage",
+      "Patrol",
+      "Hush",
+      "Sweep",
+      "Anchor",
+    ],
+    farmTags: ["Pier", "Vault", "Spire", "Cove", "Dock", "Quay", "Reef", "Hall"],
+    goldRange: [100, 190],
+    xpRange: [140, 250],
+    farmXpRange: [42, 75],
   },
   {
     id: "thornveil-wilds",
@@ -301,57 +330,56 @@ export const ZONE_SEEDS: ZoneSeed[] = [
     levelMin: 34,
     levelMax: 46,
     materialIds: ["wildfiber", "briar-leather", "thornroot"],
-    areas: [
-      {
-        id: "thornveil-gate",
-        name: "Briar Gate",
-        farmTag: "Gate",
-        level: 36,
-        stamina: 8,
-        enemyCount: 5,
-        clearGold: 380,
-        clearXp: 600,
-        clearShards: 3,
-        farmXp: 175,
-        farmMaterials: mats(
-          ["briar-leather", 0.7, 1, 3],
-          ["thornroot", 0.55, 1, 2],
-        ),
-      },
-      {
-        id: "thornveil-glade",
-        name: "Heartwood Glade",
-        farmTag: "Grove",
-        level: 40,
-        stamina: 9,
-        enemyCount: 5,
-        clearGold: 420,
-        clearXp: 680,
-        clearShards: 3,
-        farmXp: 195,
-        farmMaterials: mats(
-          ["wildfiber", 0.7, 1, 3],
-          ["briar-leather", 0.5, 1, 2],
-        ),
-      },
-      {
-        id: "thornveil-crown",
-        name: "Veilthorn Crown",
-        farmTag: "Crown",
-        level: 44,
-        stamina: 9,
-        enemyCount: 5,
-        clearGold: 470,
-        clearXp: 760,
-        clearShards: 4,
-        farmXp: 215,
-        farmMaterials: mats(
-          ["thornroot", 0.7, 1, 3],
-          ["wildfiber", 0.55, 1, 3],
-          ["briar-leather", 0.4, 1, 2],
-        ),
-      },
+    questCount: 58,
+    places: [
+      "Briar Gate",
+      "Heartwood Glade",
+      "Veilthorn Crown",
+      "Tangleroot Path",
+      "Leafblade Hollow",
+      "Wildfiber Copse",
+      "Thornladder",
+      "Canopy Stair",
+      "Briar Nest",
+      "Greenwarden Circle",
+      "Snapvine Run",
+      "Mossveil Dell",
+      "Rootbound Arch",
+      "Wildhunt Camp",
+      "Needleleaf Rise",
+      "Shadebark Trail",
+      "Bloomthorn Grove",
+      "Warden's Snare",
+      "Deepcanopy",
+      "Thornroot Well",
+      "Vinebridge",
+      "Silent Thickets",
+      "Hartsong Meadow",
+      "Briarlight",
+      "Overgrown Reliquary",
+      "Leafstorm Clearing",
+      "Twinepath",
+      "Greenveil Spur",
+      "Crownroot",
     ],
+    verbs: [
+      "Cut",
+      "Clear",
+      "Scout",
+      "Reclaim",
+      "Cull",
+      "Secure",
+      "Investigate",
+      "Untangle",
+      "Patrol",
+      "Bind",
+      "Sweep",
+      "Quiet",
+    ],
+    farmTags: ["Gate", "Grove", "Crown", "Path", "Camp", "Dell", "Nest", "Circle"],
+    goldRange: [135, 250],
+    xpRange: [190, 340],
+    farmXpRange: [55, 95],
   },
   {
     id: "cinderpeak-foothills",
@@ -360,57 +388,55 @@ export const ZONE_SEEDS: ZoneSeed[] = [
     levelMin: 44,
     levelMax: 56,
     materialIds: ["volcanic-ore", "basalt-shard", "ashfern"],
-    areas: [
-      {
-        id: "cinderpeak-switchback",
-        name: "Basalt Switchback",
-        farmTag: "Mine",
-        level: 46,
-        stamina: 9,
-        enemyCount: 5,
-        clearGold: 510,
-        clearXp: 840,
-        clearShards: 3,
-        farmXp: 235,
-        farmMaterials: mats(
-          ["volcanic-ore", 0.7, 1, 3],
-          ["basalt-shard", 0.5, 1, 2],
-        ),
-      },
-      {
-        id: "cinderpeak-gulch",
-        name: "Forgewind Gulch",
-        farmTag: "Gulch",
-        level: 50,
-        stamina: 10,
-        enemyCount: 5,
-        clearGold: 560,
-        clearXp: 920,
-        clearShards: 4,
-        farmXp: 255,
-        farmMaterials: mats(
-          ["ashfern", 0.7, 1, 3],
-          ["volcanic-ore", 0.55, 1, 2],
-        ),
-      },
-      {
-        id: "cinderpeak-camp",
-        name: "Peakfire Camp",
-        farmTag: "Camp",
-        level: 54,
-        stamina: 10,
-        enemyCount: 5,
-        clearGold: 620,
-        clearXp: 1000,
-        clearShards: 4,
-        farmXp: 280,
-        farmMaterials: mats(
-          ["basalt-shard", 0.7, 1, 3],
-          ["volcanic-ore", 0.55, 1, 3],
-          ["ashfern", 0.4, 1, 2],
-        ),
-      },
+    questCount: 56,
+    places: [
+      "Basalt Switchback",
+      "Forgewind Gulch",
+      "Peakfire Camp",
+      "Ashfern Slope",
+      "Cinder Ladder",
+      "Volcanic Shelf",
+      "Sulfur Notch",
+      "Forgewind Pass",
+      "Basalt Quarry",
+      "Heatvein Mine",
+      "Peakwatch Tor",
+      "Cinderfall Trail",
+      "Magma Seam",
+      "Ashplume Ridge",
+      "Ironvent Camp",
+      "Scoria Steps",
+      "Furnace Gulch",
+      "Blackglass Rise",
+      "Peakfire Beacon",
+      "Orehorn Cut",
+      "Cinder Stairwell",
+      "Lava-scar Bend",
+      "Forge Echo",
+      "Sootpeak Spur",
+      "Basalt Gate",
+      "Embervent",
+      "High Ash Road",
+      "Crucible Notch",
     ],
+    verbs: [
+      "Climb",
+      "Clear",
+      "Hold",
+      "Reclaim",
+      "Cull",
+      "Secure",
+      "Mine",
+      "Scout",
+      "Breach",
+      "Patrol",
+      "Quench",
+      "Assault",
+    ],
+    farmTags: ["Mine", "Gulch", "Camp", "Ridge", "Pass", "Quarry", "Shelf", "Gate"],
+    goldRange: [180, 320],
+    xpRange: [260, 450],
+    farmXpRange: [75, 125],
   },
   {
     id: "iron-reliquary",
@@ -419,57 +445,54 @@ export const ZONE_SEEDS: ZoneSeed[] = [
     levelMin: 54,
     levelMax: 66,
     materialIds: ["relic-iron", "sanctified-cloth", "pale-marrow"],
-    areas: [
-      {
-        id: "reliquary-approach",
-        name: "Relic Approach",
-        farmTag: "Approach",
-        level: 56,
-        stamina: 10,
-        enemyCount: 5,
-        clearGold: 680,
-        clearXp: 1100,
-        clearShards: 4,
-        farmXp: 300,
-        farmMaterials: mats(
-          ["relic-iron", 0.7, 1, 3],
-          ["sanctified-cloth", 0.5, 1, 2],
-        ),
-      },
-      {
-        id: "reliquary-courtyard",
-        name: "Sanctum Courtyard",
-        farmTag: "Court",
-        level: 60,
-        stamina: 11,
-        enemyCount: 5,
-        clearGold: 740,
-        clearXp: 1200,
-        clearShards: 4,
-        farmXp: 325,
-        farmMaterials: mats(
-          ["sanctified-cloth", 0.7, 1, 3],
-          ["pale-marrow", 0.55, 1, 2],
-        ),
-      },
-      {
-        id: "reliquary-vault",
-        name: "Vault of Oaths",
-        farmTag: "Vault",
-        level: 64,
-        stamina: 11,
-        enemyCount: 5,
-        clearGold: 820,
-        clearXp: 1320,
-        clearShards: 5,
-        farmXp: 350,
-        farmMaterials: mats(
-          ["pale-marrow", 0.7, 1, 3],
-          ["relic-iron", 0.55, 1, 3],
-          ["sanctified-cloth", 0.4, 1, 2],
-        ),
-      },
+    questCount: 54,
+    places: [
+      "Relic Approach",
+      "Sanctum Courtyard",
+      "Vault of Oaths",
+      "Iron Cloister",
+      "Pale Choir",
+      "Oathbinder Hall",
+      "Relic Stairs",
+      "Sanctified Gallery",
+      "Marrow Crypt",
+      "Vigil Court",
+      "Silent Reliquary",
+      "Iron Scriptorium",
+      "Pale Altar",
+      "Oathgate",
+      "Shardvault",
+      "Honor Cloister",
+      "Sanctum Annex",
+      "Votive Walk",
+      "Iron Nave",
+      "Marrow Gallery",
+      "Relic Tribunal",
+      "Vowbridge",
+      "Sanctum Cellars",
+      "Pale Procession",
+      "Oath Archives",
+      "Iron Choir Loft",
+      "Final Relic",
     ],
+    verbs: [
+      "Consecrate",
+      "Clear",
+      "Guard",
+      "Reclaim",
+      "Cull",
+      "Secure",
+      "Investigate",
+      "Catalog",
+      "Patrol",
+      "Seal",
+      "Sweep",
+      "Uphold",
+    ],
+    farmTags: ["Approach", "Court", "Vault", "Hall", "Crypt", "Gallery", "Cloister", "Altar"],
+    goldRange: [240, 410],
+    xpRange: [340, 560],
+    farmXpRange: [95, 155],
   },
   {
     id: "astral-heights",
@@ -478,87 +501,164 @@ export const ZONE_SEEDS: ZoneSeed[] = [
     levelMin: 64,
     levelMax: 80,
     materialIds: ["starweave-thread", "void-ore", "luminous-petal"],
-    areas: [
-      {
-        id: "astral-terrace",
-        name: "Starfall Terrace",
-        farmTag: "Terrace",
-        level: 68,
-        stamina: 11,
-        enemyCount: 5,
-        clearGold: 900,
-        clearXp: 1450,
-        clearShards: 5,
-        farmXp: 380,
-        farmMaterials: mats(
-          ["starweave-thread", 0.7, 1, 3],
-          ["luminous-petal", 0.5, 1, 2],
-        ),
-      },
-      {
-        id: "astral-spire",
-        name: "Concord Spire",
-        farmTag: "Spire",
-        level: 74,
-        stamina: 12,
-        enemyCount: 5,
-        clearGold: 1000,
-        clearXp: 1600,
-        clearShards: 5,
-        farmXp: 420,
-        farmMaterials: mats(
-          ["void-ore", 0.7, 1, 3],
-          ["starweave-thread", 0.55, 1, 2],
-        ),
-      },
-      {
-        id: "astral-horizon",
-        name: "Eternal Horizon",
-        farmTag: "Horizon",
-        level: 80,
-        stamina: 12,
-        enemyCount: 5,
-        clearGold: 1200,
-        clearXp: 1800,
-        clearShards: 6,
-        farmXp: 460,
-        farmMaterials: mats(
-          ["luminous-petal", 0.7, 1, 3],
-          ["void-ore", 0.55, 1, 3],
-          ["starweave-thread", 0.45, 1, 2],
-        ),
-      },
+    /** Slightly below mid-zone density; endgame still dozens of trails. */
+    questCount: 52,
+    places: [
+      "Starfall Terrace",
+      "Concord Spire",
+      "Eternal Horizon",
+      "Voidseam Path",
+      "Luminous Stair",
+      "Astral Gallery",
+      "Starweave Court",
+      "Nightpetal Garden",
+      "Horizon Bridge",
+      "Void Ore Vein",
+      "Concord Observatory",
+      "Celestial Ramp",
+      "Pale Star Camp",
+      "Eclipse Notch",
+      "Astral Reliquary",
+      "Skyward Cloister",
+      "Lumen Walk",
+      "Voidlight Pier",
+      "Starforge Balcony",
+      "Concord Archives",
+      "Petal of Dawn",
+      "Far Horizon Gate",
+      "Astral Tribunal",
+      "Nightfall Terrace",
+      "Eternal Vigil",
+      "Starfall Crown",
     ],
+    verbs: [
+      "Ascend",
+      "Clear",
+      "Chart",
+      "Reclaim",
+      "Cull",
+      "Secure",
+      "Investigate",
+      "Align",
+      "Patrol",
+      "Bind",
+      "Sweep",
+      "Witness",
+    ],
+    farmTags: [
+      "Terrace",
+      "Spire",
+      "Horizon",
+      "Court",
+      "Vein",
+      "Garden",
+      "Bridge",
+      "Crown",
+    ],
+    goldRange: [320, 520],
+    xpRange: [450, 720],
+    farmXpRange: [120, 190],
   },
 ];
 
-export const REGIONS: RegionDef[] = ZONE_SEEDS.map(
-  ({ areas: _areas, ...region }) => region,
-);
+function materialTable(
+  materialIds: string[],
+  qi: number,
+): MaterialDropDef[] {
+  const primary = materialIds[qi % materialIds.length]!;
+  const secondary = materialIds[(qi + 1) % materialIds.length]!;
+  const tertiary = materialIds[(qi + 2) % materialIds.length]!;
+  const entries: [string, number, number, number][] = [
+    [primary, 0.68, 1, 3],
+    [secondary, 0.48, 1, 2],
+  ];
+  // Every third quest farms all three mats lightly.
+  if (qi % 3 === 2) {
+    entries.push([tertiary, 0.35, 1, 2]);
+  }
+  return mats(...entries);
+}
 
-export const STAGES: StageDef[] = ZONE_SEEDS.flatMap((zone, zi) =>
-  zone.areas.map((area, ai) => {
-    const index = zi * 3 + ai + 1;
+function questName(
+  zone: ZoneBlueprint,
+  qi: number,
+  used: Set<string>,
+): string {
+  const place = zone.places[qi % zone.places.length]!;
+  const verb = zone.verbs[Math.floor(qi / zone.places.length) % zone.verbs.length]!;
+  // Alternate patterns for classic forever feel.
+  const patterns = [
+    `${verb} ${place}`,
+    `${place} Patrol`,
+    `${place}: ${verb} the Trail`,
+    `Trouble at ${place}`,
+    `${place} Errand`,
+    `Return to ${place}`,
+  ];
+  let name = patterns[qi % patterns.length]!;
+  let n = 2;
+  while (used.has(name)) {
+    name = `${patterns[qi % patterns.length]} ${n}`;
+    n += 1;
+  }
+  used.add(name);
+  return name;
+}
+
+function buildZoneQuests(zone: ZoneBlueprint): StageDef[] {
+  const usedNames = new Set<string>();
+  const count = zone.questCount;
+  return Array.from({ length: count }, (_, qi) => {
+    const t = count <= 1 ? 1 : qi / (count - 1);
+    const level = Math.max(
+      zone.levelMin,
+      Math.round(lerp(zone.levelMin + 1, zone.levelMax, t)),
+    );
+    const name = questName(zone, qi, usedNames);
+    const farmTag = zone.farmTags[qi % zone.farmTags.length]!;
+    const tough = qi === count - 1 || (qi + 1) % 12 === 0;
+    const enemyCount = tough ? 5 : 3 + (qi % 3 === 0 ? 1 : 0) + (level > zone.levelMin + 4 ? 1 : 0);
+    const clearGold = Math.round(lerp(zone.goldRange[0], zone.goldRange[1], t));
+    const clearXp = Math.round(lerp(zone.xpRange[0], zone.xpRange[1], t));
+    const farmXp = Math.round(
+      lerp(zone.farmXpRange[0], zone.farmXpRange[1], t),
+    );
+    // Sparse shards — not every quest.
+    const clearShards =
+      tough ? Math.max(1, Math.round(1 + t * 4)) : (qi + 1) % 8 === 0 ? 1 : 0;
+
     return {
-      id: area.id,
+      id: `${zone.id}-${slugify(name)}-${qi + 1}`,
       regionId: zone.id,
       regionName: zone.name,
-      name: area.name,
-      index,
-      difficulty: "normal" as const,
-      staminaCost: area.stamina,
-      enemies: foes(area.level, area.enemyCount),
+      name,
+      index: 0, // filled after flatten
+      difficulty: tough ? ("hard" as const) : ("normal" as const),
+      enemies: foes(level, enemyCount, tough),
       rewards: {
-        gold: Math.max(1, Math.round(area.clearGold * CLEAR_GOLD_SCALE)),
-        xp: Math.max(1, Math.round(area.clearXp * CLEAR_XP_SCALE)),
-        shards: area.clearShards,
+        gold: Math.max(1, Math.round(clearGold * CLEAR_GOLD_SCALE)),
+        xp: Math.max(1, Math.round(clearXp * CLEAR_XP_SCALE)),
+        ...(clearShards > 0 ? { shards: clearShards } : {}),
       },
-      farmXp: Math.max(1, Math.round(area.farmXp * FARM_XP_SCALE)),
-      farmTag: area.farmTag,
-      farmMaterials: area.farmMaterials,
+      farmXp: Math.max(1, Math.round(farmXp * FARM_XP_SCALE)),
+      farmTag,
+      farmMaterials: materialTable(zone.materialIds, qi),
     };
-  }),
-);
+  });
+}
+
+export const REGIONS: RegionDef[] = ZONE_BLUEPRINTS.map((zone) => ({
+  id: zone.id,
+  name: zone.name,
+  blurb: zone.blurb,
+  levelMin: zone.levelMin,
+  levelMax: zone.levelMax,
+  materialIds: zone.materialIds,
+}));
+
+export const STAGES: StageDef[] = ZONE_BLUEPRINTS.flatMap((zone) =>
+  buildZoneQuests(zone),
+).map((stage, i) => ({ ...stage, index: i + 1 }));
 
 export const CAMPAIGN_STAGE_COUNT = STAGES.length;
 
@@ -573,3 +673,8 @@ export const REGION_BY_ID = Object.fromEntries(
 export function stagesByRegion(regionId: string) {
   return STAGES.filter((s) => s.regionId === regionId);
 }
+
+/** Quest counts per forever zone (for tooling / reports). */
+export const ZONE_QUEST_COUNTS: Record<string, number> = Object.fromEntries(
+  ZONE_BLUEPRINTS.map((z) => [z.id, z.questCount]),
+);

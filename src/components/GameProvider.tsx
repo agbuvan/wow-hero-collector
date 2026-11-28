@@ -16,8 +16,6 @@ import {
   applyBattleVictory,
   ascendWithDuplicate,
   equipItem,
-  refreshStamina,
-  spendStamina,
   teamIsValid,
   unlockSkillNode,
 } from "@/game/progress";
@@ -39,7 +37,6 @@ type GameContextValue = {
     | { error: string };
   setTeamSlot: (index: number, instanceId: string | null) => void;
   swapTeamSlots: (a: number, b: number) => void;
-  spendStaminaForStage: (cost: number) => boolean;
   recordVictory: (
     stageId: string,
     survivingIds: string[],
@@ -81,14 +78,6 @@ export function GameProvider({ children }: { children: ReactNode }) {
     if (!progress) return;
     saveProgress(progress);
   }, [progress]);
-
-  useEffect(() => {
-    if (!progress) return;
-    const id = window.setInterval(() => {
-      setProgressState((p) => (p ? refreshStamina(p) : p));
-    }, 30_000);
-    return () => window.clearInterval(id);
-  }, [progress?.staminaUpdatedAt]);
 
   const setProgress = useCallback(
     (updater: (p: PlayerProgress) => PlayerProgress) => {
@@ -147,18 +136,6 @@ export function GameProvider({ children }: { children: ReactNode }) {
         })),
       };
     });
-  }, []);
-
-  const spendStaminaForStage = useCallback((cost: number) => {
-    let ok = false;
-    setProgressState((p) => {
-      if (!p) return p;
-      const spent = spendStamina(p, cost);
-      if (!spent) return refreshStamina(p);
-      ok = true;
-      return spent;
-    });
-    return ok;
   }, []);
 
   const recordVictory = useCallback(
@@ -247,7 +224,6 @@ export function GameProvider({ children }: { children: ReactNode }) {
       summon,
       setTeamSlot,
       swapTeamSlots,
-      spendStaminaForStage,
       recordVictory,
       equip,
       ascend,
@@ -262,7 +238,6 @@ export function GameProvider({ children }: { children: ReactNode }) {
     summon,
     setTeamSlot,
     swapTeamSlots,
-    spendStaminaForStage,
     recordVictory,
     equip,
     ascend,

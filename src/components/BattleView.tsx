@@ -18,8 +18,7 @@ import type { BattleState, VictoryRewardSummary } from "@/game/types";
 import { useGame } from "./GameProvider";
 
 export function BattleView({ stageId }: { stageId: string }) {
-  const { progress, recordVictory, canBattle, spendStaminaForStage } =
-    useGame();
+  const { progress, recordVictory, canBattle } = useGame();
   const stage = STAGE_BY_ID[stageId];
   const [battle, setBattle] = useState<BattleState | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -36,10 +35,6 @@ export function BattleView({ stageId }: { stageId: string }) {
     }
     if (!canBattle) {
       setError("Assign at least one hero in Team Builder");
-      return;
-    }
-    if (!spendStaminaForStage(stage.staminaCost)) {
-      setError("Not enough stamina");
       return;
     }
     try {

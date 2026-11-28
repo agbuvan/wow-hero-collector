@@ -1220,9 +1220,45 @@ input {
   margin-bottom: 0.75rem;
 }
 
+.zone-toggle {
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+}
+
+.zone-toggle:focus-visible {
+  outline: 2px solid rgba(232, 201, 122, 0.55);
+  outline-offset: 4px;
+}
+
+.zone-header-meta {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  flex-shrink: 0;
+}
+
+.zone-chevron {
+  font-size: 1rem;
+  color: var(--hoh-gold-bright, #e8c97a);
+  width: 1rem;
+  text-align: center;
+}
+
 .zone-cleared {
   font-size: 0.85rem;
   white-space: nowrap;
+}
+
+.hard-tag {
+  margin-left: 0.35rem;
+  border-color: rgba(232, 120, 90, 0.55);
+  color: #f0a090;
 }
 
 .zone-mats {

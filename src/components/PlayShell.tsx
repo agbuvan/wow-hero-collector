@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { GameProvider, useGame } from "./GameProvider";
-import { GAME_TAGLINE, STAMINA_MAX } from "@/content/constants";
+import { GAME_TAGLINE } from "@/content/constants";
 
 const NAV = [
   { href: "/play", label: "Bastion", short: "Bastion", exact: true, icon: "◆" },
@@ -24,12 +24,6 @@ function CurrencyBar() {
       <span className="lof-chip">
         <span className="lof-chip-label">Shards</span>
         <span className="lof-chip-value">{progress.shards}</span>
-      </span>
-      <span className="lof-chip">
-        <span className="lof-chip-label">Stamina</span>
-        <span className="lof-chip-value">
-          {progress.stamina}/{STAMINA_MAX}
-        </span>
       </span>
     </div>
   );

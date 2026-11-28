@@ -210,6 +210,9 @@ export interface FactionDef {
 export interface StageEnemy {
   heroId: string;
   level: number;
+  /** Tuned GS so on-band/undergeared parties feel pressure. */
+  gearScore?: number;
+  stars?: number;
 }
 
 export interface RegionDef {
@@ -230,7 +233,6 @@ export interface StageDef {
   name: string;
   index: number;
   difficulty: Difficulty;
-  staminaCost: number;
   enemies: StageEnemy[];
   /** One-time quest clear purse. */
   rewards: { gold: number; xp: number; shards?: number };
@@ -271,8 +273,6 @@ export interface PlayerProgress {
   version: number;
   gold: number;
   shards: number;
-  stamina: number;
-  staminaUpdatedAt: number;
   heroes: OwnedHero[];
   inventory: OwnedItem[];
   /** Stacked crafting materials: materialId → count. */

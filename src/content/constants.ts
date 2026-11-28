@@ -1,10 +1,7 @@
-export const SAVE_VERSION = 12;
-export const SAVE_KEY = "hoh-save-v12";
+export const SAVE_VERSION = 13;
+export const SAVE_KEY = "hoh-save-v13";
 export const GAME_TITLE = "Heroes of Honor";
 export const GAME_TAGLINE = "Summon legends. Become eternal.";
-
-export const STAMINA_MAX = 60;
-export const STAMINA_REGEN_MS = 3 * 60 * 1000; // 1 stamina / 3 min
 
 export const TEAM_SIZE = 5;
 /** Front row slots: 0,1 — Back row: 2,3,4 */
