@@ -90,6 +90,21 @@ export default function CharacterPage() {
   const [activeSlot, setActiveSlot] = useState<EquipSlot | null>("mainHand");
   const [msg, setMsg] = useState<string | null>(null);
   const [treeOpen, setTreeOpen] = useState(false);
+  const [treeClosing, setTreeClosing] = useState(false);
+
+  function openTree() {
+    setTreeClosing(false);
+    setTreeOpen(true);
+  }
+
+  function closeTree() {
+    if (treeClosing) return;
+    setTreeClosing(true);
+    window.setTimeout(() => {
+      setTreeOpen(false);
+      setTreeClosing(false);
+    }, 280);
+  }
 
   const hero = useMemo(
     () => progress.heroes.find((h) => h.instanceId === instanceId) ?? null,
@@ -126,7 +141,7 @@ export default function CharacterPage() {
   useEffect(() => {
     if (!treeOpen) return;
     function onKey(e: KeyboardEvent) {
-      if (e.key === "Escape") setTreeOpen(false);
+      if (e.key === "Escape") closeTree();
     }
     window.addEventListener("keydown", onKey);
     const prev = document.body.style.overflow;
@@ -135,7 +150,9 @@ export default function CharacterPage() {
       window.removeEventListener("keydown", onKey);
       document.body.style.overflow = prev;
     };
-  }, [treeOpen]);
+    // closeTree is stable enough for Escape; treeClosing guards double-fire
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [treeOpen, treeClosing]);
 
   if (!hero || !def || !stats) {
     return (
@@ -452,11 +469,7 @@ export default function CharacterPage() {
               </span>
             </div>
           </div>
-          <button
-            type="button"
-            className="lof-btn"
-            onClick={() => setTreeOpen(true)}
-          >
+          <button type="button" className="lof-btn" onClick={openTree}>
             Open skill tree
           </button>
         </section>
@@ -473,7 +486,7 @@ export default function CharacterPage() {
 
       {tree && treeOpen && (
         <div
-          className="skill-tree-modal"
+          className={`skill-tree-modal${treeClosing ? " is-closing" : " is-open"}`}
           role="dialog"
           aria-modal="true"
           aria-labelledby="skill-tree-modal-title"
@@ -482,7 +495,7 @@ export default function CharacterPage() {
             type="button"
             className="skill-tree-modal-backdrop"
             aria-label="Close skill tree"
-            onClick={() => setTreeOpen(false)}
+            onClick={closeTree}
           />
           <div className="skill-tree-modal-panel">
             <div className="skill-tree-modal-top">
@@ -492,8 +505,8 @@ export default function CharacterPage() {
                   {tree.title}
                 </h2>
                 <p className="muted skill-tree-lead">
-                  Classic icon nodes — select one for flavor &amp; effect.
-                  ~80 points by L80. Close returns to the character screen.
+                  Classic icon nodes — select one to see its effect. ~80 points
+                  by L80. Close returns to the character screen.
                 </p>
               </div>
               <div className="skill-tree-modal-actions">
@@ -507,7 +520,7 @@ export default function CharacterPage() {
                 <button
                   type="button"
                   className="lof-btn ghost"
-                  onClick={() => setTreeOpen(false)}
+                  onClick={closeTree}
                 >
                   Close
                 </button>
