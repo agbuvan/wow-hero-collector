@@ -2109,7 +2109,15 @@ input {
 }
 
 .st-node:not(.available):not(.unlocked) .st-node-name {
-  color: rgba(244, 239, 230, 0.45);
+  color: rgba(244, 239, 230, 0.62);
+}
+
+.st-node:not(.available):not(.unlocked) .st-node-icon {
+  color: rgba(244, 239, 230, 0.5);
+}
+
+.st-node:not(.available):not(.unlocked) .st-node-disc {
+  stroke: rgba(212, 168, 75, 0.42);
 }
 
 /* Details panel */

@@ -18,7 +18,7 @@ import type {
 
 const COLS = 4;
 const CELL_W = 118;
-const CELL_H = 128;
+const CELL_H = 138;
 const PAD_X = 28;
 const PAD_Y = 36;
 const NODE_R = 26;
@@ -30,13 +30,13 @@ function cellCenter(node: SkillTreeNodeDef) {
   };
 }
 
-/** Classic talent-tree elbow connectors (vertical then horizontal then vertical). */
+/** Classic talent-tree elbow connectors; clear the name label under each node. */
 function edgePath(
   a: { cx: number; cy: number },
   b: { cx: number; cy: number },
 ): string {
-  const y1 = a.cy + NODE_R + 2;
-  const y2 = b.cy - NODE_R - 2;
+  const y1 = a.cy + NODE_R + 40; // past name + rank under the parent
+  const y2 = b.cy - NODE_R - 6;
   const mid = (y1 + y2) / 2;
   if (Math.abs(a.cx - b.cx) < 1) {
     return `M ${a.cx} ${y1} L ${b.cx} ${y2}`;
@@ -125,10 +125,11 @@ export function SkillTreeGraph({
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [hoverId, setHoverId] = useState<string | null>(null);
 
+  // Selection sticks; hover only previews when nothing is selected.
   const focusId = selectedId ?? hoverId;
   const focusNode =
-    tree.nodes.find((n) => n.id === focusId) ??
-    tree.nodes.find((n) => canUnlockNode(hero, n.id).ok) ??
+    (focusId ? tree.nodes.find((n) => n.id === focusId) : null) ??
+    (selectedId ? null : tree.nodes.find((n) => canUnlockNode(hero, n.id).ok)) ??
     tree.nodes[0] ??
     null;
 
