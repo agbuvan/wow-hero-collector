@@ -7,8 +7,7 @@ const LINKS = [
   { href: "stats", label: "Stats" },
   { href: "equip", label: "Equip" },
   { href: "ascend", label: "Ascend" },
-  { href: "kit", label: "Battle kit" },
-  { href: "tree", label: "Skill tree" },
+  { href: "tree", label: "Skill Tree" },
 ] as const;
 
 export function CharacterNav({ instanceId }: { instanceId: string }) {

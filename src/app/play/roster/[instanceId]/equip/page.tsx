@@ -7,14 +7,13 @@ import { SlotCell } from "@/components/character/SlotCell";
 import { useCharacter } from "@/components/character/useCharacter";
 import { GearSlotPicker } from "@/components/GearSlotPicker";
 import {
+  EQUIP_SLOTS,
   PANE_LEFT,
   PANE_RIGHT,
   PANE_WEAPONS,
   SLOT_LABEL,
   freeItemsForSlot,
-  itemByInstance,
 } from "@/game/gear";
-import { ITEM_BY_ID } from "@/content/items";
 import type { EquipSlot } from "@/game/types";
 
 export default function CharacterEquipPage() {
@@ -27,15 +26,10 @@ export default function CharacterEquipPage() {
 
   if (!hero || !def) return null;
 
-  const freeForActive =
-    activeSlot != null
-      ? freeItemsForSlot(progress, activeSlot, def.className)
-      : [];
-  const wornActive =
-    activeSlot != null
-      ? itemByInstance(progress.inventory, hero.equipped[activeSlot])
-      : null;
-  const wornActiveDef = wornActive ? ITEM_BY_ID[wornActive.itemId] : null;
+  const filledCount = EQUIP_SLOTS.filter((s) => hero.equipped[s]).length;
+  const slotsWithGear = EQUIP_SLOTS.filter(
+    (s) => freeItemsForSlot(progress, s, def.className).length > 0,
+  );
 
   function flash(text: string) {
     setMsg(text);
@@ -58,33 +52,37 @@ export default function CharacterEquipPage() {
   }
 
   return (
-    <section className="char-page">
-      <p className="eyebrow">Loadout</p>
-      <h2 className="page-title">Equip</h2>
-      <p className="page-lead">
-        Tap a paper-doll slot to open the gear picker. Only {def.className}
-        -legal relics are listed.
-      </p>
+    <section className="char-page char-equip-page">
+      <div className="char-equip-head">
+        <div>
+          <h2 className="char-section-title">Equip</h2>
+          <p className="char-section-lead">
+            {filledCount}/{EQUIP_SLOTS.length} slots filled · tap any slot to
+            change gear
+          </p>
+        </div>
+        {slotsWithGear.length > 0 && (
+          <p className="char-equip-hints muted">
+            Gear ready:{" "}
+            {slotsWithGear
+              .slice(0, 4)
+              .map((s) => SLOT_LABEL[s])
+              .join(", ")}
+            {slotsWithGear.length > 4
+              ? ` +${slotsWithGear.length - 4}`
+              : ""}
+          </p>
+        )}
+      </div>
 
-      {activeSlot && (
-        <p className="char-equip-current">
-          Last slot: {SLOT_LABEL[activeSlot]} —{" "}
-          {wornActiveDef
-            ? `${wornActiveDef.name} (+${wornActiveDef.power} GS)`
-            : "empty"}
-          {" · "}
-          {freeForActive.length} available
-        </p>
-      )}
-
-      <div className="char-pane">
+      <div className="char-pane char-pane-equip">
         <div className="char-slot-col">
           {PANE_LEFT.map((slot) => (
             <SlotCell
               key={slot}
               slot={slot}
               equippedId={hero.equipped[slot]}
-              active={activeSlot === slot}
+              active={activeSlot === slot && pickerOpen}
               onSelect={openSlotPicker}
             />
           ))}
@@ -104,16 +102,13 @@ export default function CharacterEquipPage() {
               priority
             />
           </div>
-          {def.quote && (
-            <p className="hero-quote char-quote">“{def.quote}”</p>
-          )}
           <div className="char-weapon-row">
             {PANE_WEAPONS.map((slot) => (
               <SlotCell
                 key={slot}
                 slot={slot}
                 equippedId={hero.equipped[slot]}
-                active={activeSlot === slot}
+                active={activeSlot === slot && pickerOpen}
                 onSelect={openSlotPicker}
               />
             ))}
@@ -126,12 +121,17 @@ export default function CharacterEquipPage() {
               key={slot}
               slot={slot}
               equippedId={hero.equipped[slot]}
-              active={activeSlot === slot}
+              active={activeSlot === slot && pickerOpen}
               onSelect={openSlotPicker}
             />
           ))}
         </div>
       </div>
+
+      <p className="muted char-equip-foot">
+        {def.className} gear rules apply. Empty pickers mean no free legal
+        piece for that slot — try another slot or win more relics.
+      </p>
 
       {msg && <p className="idle-toast">{msg}</p>}
 

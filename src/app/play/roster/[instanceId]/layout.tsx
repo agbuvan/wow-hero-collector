@@ -32,21 +32,21 @@ export default function CharacterLayout({
   return (
     <div className="char-screen char-enter">
       <header className="char-chrome char-chrome-pages">
-        <div className="char-topbar">
+        <div className="char-topbar char-topbar-compact">
           <Link href="/play/roster" className="char-back">
             ← Roster
           </Link>
           <div className="char-top-meta">
-            <p className="eyebrow">Character</p>
             <h1 className="char-name">{def.name}</h1>
             <p className="char-subtitle">
-              {def.className} · {def.title} ·{" "}
-              {FACTION_BY_ID[def.factionId]?.name} · Lv {hero.level}/
-              {MAX_HERO_LEVEL}
+              {def.className} · Lv {hero.level}/{MAX_HERO_LEVEL} ·{" "}
+              {FACTION_BY_ID[def.factionId]?.name}
             </p>
           </div>
-          <div className="char-gs-pill">
-            <span className="hero-gear-badge">{GEAR_TIER_LABEL[tier]}</span>
+          <div
+            className="char-gs-pill char-gs-pill-compact"
+            title={`${GEAR_TIER_LABEL[tier]} · ${hero.stars}★`}
+          >
             <strong>GS {stats.gearScore}</strong>
             <span className="char-stars" aria-label={`${hero.stars} stars`}>
               {"★".repeat(hero.stars)}

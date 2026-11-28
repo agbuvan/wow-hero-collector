@@ -21,9 +21,8 @@ export default function CharacterTreePage() {
 
   if (!tree) {
     return (
-      <section className="char-page panel">
-        <p className="eyebrow">Progression</p>
-        <h2 className="page-title">Skill tree</h2>
+      <section className="char-page">
+        <h2 className="char-section-title">Skill tree</h2>
         <p className="muted">No forever tree is defined for this champion.</p>
       </section>
     );
@@ -38,11 +37,9 @@ export default function CharacterTreePage() {
     <section className="char-page char-tree-page">
       <div className="char-tree-page-head">
         <div>
-          <p className="eyebrow">Forever talent tree</p>
-          <h2 className="page-title">{tree.title}</h2>
-          <p className="page-lead">
-            Classic icon nodes — select one to see its effect. ~80 points by
-            L80. One deep tree unique to this champion.
+          <h2 className="char-section-title">{tree.title}</h2>
+          <p className="char-section-lead">
+            Tap a node for its effect. ~80 points by L80.
           </p>
         </div>
         <div className="skill-points-pill">

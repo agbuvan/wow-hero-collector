@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { ITEM_BY_ID } from "@/content/items";
 import { SLOT_LABEL, freeItemsForSlot, itemByInstance } from "@/game/gear";
 import type { EquipSlot, OwnedHero, PlayerProgress } from "@/game/types";
@@ -24,9 +25,14 @@ export function GearSlotPicker({
   onEquip: (itemInstanceId: string, itemName: string) => void;
   onUnequip: () => void;
 }) {
+  const [mounted, setMounted] = useState(false);
   const worn = itemByInstance(progress.inventory, hero.equipped[slot]);
   const wornDef = worn ? ITEM_BY_ID[worn.itemId] : null;
   const legal = freeItemsForSlot(progress, slot, className);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
@@ -41,7 +47,9 @@ export function GearSlotPicker({
     };
   }, [onClose]);
 
-  return (
+  if (!mounted) return null;
+
+  return createPortal(
     <div
       className={`gear-picker-modal${closing ? " is-closing" : " is-open"}`}
       role="dialog"
@@ -94,10 +102,23 @@ export function GearSlotPicker({
         <div className="gear-picker-list-wrap">
           <p className="eyebrow">Available inventory</p>
           {legal.length === 0 ? (
-            <p className="muted gear-picker-empty">
-              No free {SLOT_LABEL[slot].toLowerCase()} pieces this class can
-              wear. Win stages or summon for more relics.
-            </p>
+            <div className="gear-picker-empty-block">
+              <p className="muted gear-picker-empty">
+                No free {SLOT_LABEL[slot].toLowerCase()} pieces this class can
+                wear right now.
+              </p>
+              <p className="muted gear-picker-empty">
+                Close and tap another slot on the paper doll, or win stages /
+                summon for more relics.
+              </p>
+              <button
+                type="button"
+                className="lof-btn"
+                onClick={onClose}
+              >
+                Back to paper doll
+              </button>
+            </div>
           ) : (
             <ul className="gear-picker-list">
               {legal.map((it) => {
@@ -124,6 +145,7 @@ export function GearSlotPicker({
           )}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

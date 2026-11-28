@@ -18,11 +18,10 @@ export default function CharacterAscendPage() {
   }
 
   return (
-    <section className="char-page panel">
-      <p className="eyebrow">Growth</p>
-      <h2 className="page-title">Ascend</h2>
-      <p className="page-lead">
-        Consume duplicate copies of {def.name} to raise star level. Current:{" "}
+    <section className="char-page">
+      <h2 className="char-section-title">Ascend</h2>
+      <p className="char-section-lead">
+        Consume duplicate {def.name} copies. Current:{" "}
         {"★".repeat(hero.stars)} ({hero.stars}/{MAX_HERO_STARS}).
       </p>
 
