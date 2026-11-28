@@ -3,21 +3,21 @@
 import { useParams } from "next/navigation";
 import { useCharacter } from "@/components/character/useCharacter";
 import { MAX_HERO_LEVEL } from "@/content/constants";
+import { resolveSkillDef } from "@/game/skillTree";
 import { xpToNextLevel } from "@/game/stats";
 
 export default function CharacterStatsPage() {
   const params = useParams<{ instanceId: string }>();
-  const { hero, stats } = useCharacter(params.instanceId);
-  if (!hero || !stats) return null;
+  const { hero, def, stats, battleSkills } = useCharacter(params.instanceId);
+  if (!hero || !def || !stats) return null;
 
   return (
-    <section className="char-page panel">
-      <p className="eyebrow">Overview</p>
-      <h2 className="page-title">Stats</h2>
-      <p className="page-lead">
-        Derived from base stats, equipped gear score, star ascension, and skill
-        tree bonuses.
+    <section className="char-page char-stats-page">
+      <h2 className="char-section-title">Stats</h2>
+      <p className="char-section-lead">
+        Power from base kit, gear score, stars, and the talent tree.
       </p>
+
       <dl className="char-stat-grid char-stat-grid-page">
         <div>
           <dt>HP</dt>
@@ -64,10 +64,11 @@ export default function CharacterStatsPage() {
           <dd>{"★".repeat(hero.stars)}</dd>
         </div>
       </dl>
+
       {stats.treeBonus &&
         Object.values(stats.treeBonus).some((v) => !!v) && (
           <p className="muted char-stat-note">
-            Tree stats:{" "}
+            Tree:{" "}
             {[
               stats.treeBonus.hp && `+${stats.treeBonus.hp} HP`,
               stats.treeBonus.atk && `+${stats.treeBonus.atk} ATK`,
@@ -79,6 +80,28 @@ export default function CharacterStatsPage() {
               .join(" · ")}
           </p>
         )}
+
+      <h3 className="char-subhead">Battle abilities</h3>
+      <div className="char-skills char-skills-page">
+        {battleSkills.map((sid) => {
+          const skill = resolveSkillDef(hero, sid);
+          if (!skill) return null;
+          const isBase = def.skills.includes(
+            sid as (typeof def.skills)[number],
+          );
+          return (
+            <article key={sid} className="char-skill-card">
+              <header>
+                <strong>{skill.name}</strong>
+                <span className="muted">
+                  {isBase ? "Base" : "Tree"} · CD {skill.cooldown || "—"}
+                </span>
+              </header>
+              <p>{skill.description}</p>
+            </article>
+          );
+        })}
+      </div>
     </section>
   );
 }

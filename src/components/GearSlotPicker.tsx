@@ -94,10 +94,23 @@ export function GearSlotPicker({
         <div className="gear-picker-list-wrap">
           <p className="eyebrow">Available inventory</p>
           {legal.length === 0 ? (
-            <p className="muted gear-picker-empty">
-              No free {SLOT_LABEL[slot].toLowerCase()} pieces this class can
-              wear. Win stages or summon for more relics.
-            </p>
+            <div className="gear-picker-empty-block">
+              <p className="muted gear-picker-empty">
+                No free {SLOT_LABEL[slot].toLowerCase()} pieces this class can
+                wear right now.
+              </p>
+              <p className="muted gear-picker-empty">
+                Close and tap another slot on the paper doll, or win stages /
+                summon for more relics.
+              </p>
+              <button
+                type="button"
+                className="lof-btn"
+                onClick={onClose}
+              >
+                Back to paper doll
+              </button>
+            </div>
           ) : (
             <ul className="gear-picker-list">
               {legal.map((it) => {
