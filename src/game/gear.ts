@@ -1,3 +1,4 @@
+import { ENCHANT_POWER_PER_RANK } from "@/content/constants";
 import { ITEM_BY_ID } from "@/content/items";
 import { classCanEquip } from "./classGear";
 import type {
@@ -139,6 +140,14 @@ export function itemByInstance(
   return inventory.find((i) => i.instanceId === instanceId) ?? null;
 }
 
+/** Base item power × enchant ranks. */
+export function ownedItemPower(owned: OwnedItem): number {
+  const def = ITEM_BY_ID[owned.itemId];
+  if (!def) return 0;
+  const enchant = Math.max(0, owned.enchantLevel ?? 0);
+  return Math.round(def.power * (1 + enchant * ENCHANT_POWER_PER_RANK));
+}
+
 export function computeGearScore(
   hero: OwnedHero,
   inventory: OwnedItem[],
@@ -147,10 +156,38 @@ export function computeGearScore(
   for (const slot of EQUIP_SLOTS) {
     const owned = itemByInstance(inventory, hero.equipped[slot]);
     if (!owned) continue;
-    const def = ITEM_BY_ID[owned.itemId];
-    if (def) total += def.power;
+    total += ownedItemPower(owned);
   }
   return total;
+}
+
+/** Sum of equipped gear scores across the current party. */
+export function partyGearScore(progress: PlayerProgress): number {
+  const heroById = Object.fromEntries(
+    progress.heroes.map((h) => [h.instanceId, h]),
+  );
+  let total = 0;
+  for (const slot of progress.team) {
+    if (!slot.instanceId) continue;
+    const hero = heroById[slot.instanceId];
+    if (hero) total += computeGearScore(hero, progress.inventory);
+  }
+  return total;
+}
+
+/** Average level of heroes currently on the team. */
+export function partyAverageLevel(progress: PlayerProgress): number {
+  const heroById = Object.fromEntries(
+    progress.heroes.map((h) => [h.instanceId, h]),
+  );
+  const levels: number[] = [];
+  for (const slot of progress.team) {
+    if (!slot.instanceId) continue;
+    const hero = heroById[slot.instanceId];
+    if (hero) levels.push(hero.level);
+  }
+  if (!levels.length) return 1;
+  return Math.round(levels.reduce((a, b) => a + b, 0) / levels.length);
 }
 
 export function equippedItemIds(heroes: OwnedHero[]): Set<string> {

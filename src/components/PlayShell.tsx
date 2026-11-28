@@ -11,6 +11,8 @@ const NAV = [
   { href: "/play/roster", label: "Roster", short: "Roster", icon: "☰" },
   { href: "/play/team", label: "Team", short: "Team", icon: "⛨" },
   { href: "/play/campaign", label: "Zones", short: "Zones", icon: "⚑" },
+  { href: "/play/dungeons", label: "Dungeons", short: "Dungeons", icon: "♜" },
+  { href: "/play/forge", label: "Forge", short: "Forge", icon: "⚒" },
 ] as const;
 
 function CurrencyBar() {

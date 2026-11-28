@@ -8,6 +8,7 @@ import {
   VICTORY_ITEM_DROP_CHANCE,
   VICTORY_MATERIAL_BONUS_CHANCE,
 } from "@/content/constants";
+import { DUNGEON_BY_ID } from "@/content/dungeons";
 import { HERO_BY_ID } from "@/content/heroes";
 import {
   ITEM_BY_ID,
@@ -24,9 +25,12 @@ import {
   equippedItemIds,
   itemFitsSlot,
   newItemInstanceId,
+  partyAverageLevel,
+  partyGearScore,
 } from "./gear";
 import { unlockSkillNode } from "./skillTree";
 import type {
+  DungeonProgress,
   EquipSlot,
   HeroClass,
   MaterialGain,
@@ -89,6 +93,7 @@ export function createNewProgress(now = Date.now()): PlayerProgress {
     materials: {},
     team,
     stages: {},
+    dungeons: {},
     summonPity: 0,
     createdAt: now,
   };
@@ -259,6 +264,242 @@ export function applyBattleVictory(
 /** Total stacked crafting materials in the satchel. */
 export function materialCount(progress: PlayerProgress): number {
   return Object.values(progress.materials ?? {}).reduce((a, b) => a + b, 0);
+}
+
+export type DungeonReadiness = {
+  unlocked: boolean;
+  ready: boolean;
+  reasons: string[];
+  partyLevel: number;
+  partyGs: number;
+  clears: number;
+};
+
+/** Gate by prior dungeon clear + level/GS readiness — never stamina. */
+export function dungeonReadiness(
+  progress: PlayerProgress,
+  dungeonId: string,
+): DungeonReadiness {
+  const dungeon = DUNGEON_BY_ID[dungeonId];
+  const partyLevel = partyAverageLevel(progress);
+  const partyGs = partyGearScore(progress);
+  const clears = progress.dungeons?.[dungeonId]?.clears ?? 0;
+  if (!dungeon) {
+    return {
+      unlocked: false,
+      ready: false,
+      reasons: ["Unknown dungeon"],
+      partyLevel,
+      partyGs,
+      clears,
+    };
+  }
+
+  const reasons: string[] = [];
+  let unlocked = true;
+  if (dungeon.requiresDungeonId) {
+    const prior = progress.dungeons?.[dungeon.requiresDungeonId]?.clears ?? 0;
+    if (prior < 1) {
+      unlocked = false;
+      const priorName =
+        DUNGEON_BY_ID[dungeon.requiresDungeonId]?.name ?? "prior dungeon";
+      reasons.push(`Clear ${priorName} first`);
+    }
+  }
+
+  if (partyLevel < dungeon.recommendedLevel - 2) {
+    reasons.push(`Party Lv ${dungeon.recommendedLevel}+ recommended`);
+  }
+  if (partyGs < dungeon.recommendedGearScore * 0.75) {
+    reasons.push(`Party GS ~${dungeon.recommendedGearScore}+ recommended`);
+  }
+
+  const softReady =
+    partyLevel >= dungeon.recommendedLevel - 2 &&
+    partyGs >= Math.floor(dungeon.recommendedGearScore * 0.75);
+
+  return {
+    unlocked,
+    ready: unlocked && softReady,
+    reasons,
+    partyLevel,
+    partyGs,
+    clears,
+  };
+}
+
+/** Hard gate: prior dungeon clear + minimum readiness floor. */
+export function canEnterDungeon(
+  progress: PlayerProgress,
+  dungeonId: string,
+): { ok: true } | { ok: false; error: string } {
+  const dungeon = DUNGEON_BY_ID[dungeonId];
+  if (!dungeon) return { ok: false, error: "Unknown dungeon" };
+  const readiness = dungeonReadiness(progress, dungeonId);
+  if (!readiness.unlocked) {
+    return { ok: false, error: readiness.reasons[0] ?? "Locked" };
+  }
+  // Absolute floor: 4 levels under + 50% GS — still no stamina.
+  if (readiness.partyLevel < dungeon.recommendedLevel - 4) {
+    return {
+      ok: false,
+      error: `Party too low (need ~Lv ${dungeon.recommendedLevel})`,
+    };
+  }
+  if (readiness.partyGs < Math.floor(dungeon.recommendedGearScore * 0.5)) {
+    return {
+      ok: false,
+      error: `Gear score too low (need ~${dungeon.recommendedGearScore} GS)`,
+    };
+  }
+  return { ok: true };
+}
+
+export function applyDungeonVictory(
+  progress: PlayerProgress,
+  dungeonId: string,
+  survivingInstanceIds: string[],
+): { progress: PlayerProgress; rewards: VictoryRewardSummary } {
+  const dungeon = DUNGEON_BY_ID[dungeonId];
+  const empty: VictoryRewardSummary = {
+    questClear: false,
+    questGold: 0,
+    questXp: 0,
+    questShards: 0,
+    killGold: 0,
+    farmXp: 0,
+    gold: 0,
+    xp: 0,
+    shards: 0,
+    lootCount: 0,
+    materials: [],
+    lootNames: [],
+    dungeon: true,
+    dungeonName: dungeon?.name,
+  };
+  if (!dungeon) return { progress, rewards: empty };
+
+  let next = progress;
+  const prev: DungeonProgress = next.dungeons?.[dungeonId] ?? {
+    clears: 0,
+    bestStars: 0,
+  };
+  const firstClear = prev.clears === 0;
+  const killGold = dungeon.enemies.reduce(
+    (sum, e) => sum + KILL_GOLD_BASE + e.level * KILL_GOLD_PER_LEVEL,
+    0,
+  );
+  const questGold = firstClear ? dungeon.firstClear.gold : 0;
+  const questXp = firstClear ? dungeon.firstClear.xp : 0;
+  const questShards = firstClear ? (dungeon.firstClear.shards ?? 0) : 0;
+  const farmXp = dungeon.farmXp;
+  const gold = killGold + questGold;
+  const xp = questXp + farmXp;
+  const shards = questShards;
+
+  next = {
+    ...next,
+    gold: next.gold + gold,
+    shards: next.shards + shards,
+  };
+
+  const stageStars = Math.min(
+    3,
+    Math.max(
+      1,
+      survivingInstanceIds.length >= 4
+        ? 3
+        : survivingInstanceIds.length >= 2
+          ? 2
+          : 1,
+    ),
+  );
+  next.dungeons = {
+    ...(next.dungeons ?? {}),
+    [dungeonId]: {
+      clears: prev.clears + 1,
+      bestStars: Math.max(prev.bestStars, stageStars),
+    },
+  };
+
+  if (xp > 0 && survivingInstanceIds.length) {
+    const shares = splitXp(xp, survivingInstanceIds.length);
+    const xpById = new Map(
+      survivingInstanceIds.map((id, i) => [id, shares[i] ?? 0]),
+    );
+    next.heroes = next.heroes.map((h) => {
+      const gain = xpById.get(h.instanceId) ?? 0;
+      return gain > 0 ? applyXp(h, gain) : h;
+    });
+  }
+
+  const rng = createRng(
+    hashSeed(
+      dungeonId,
+      survivingInstanceIds.join(","),
+      next.createdAt,
+      Date.now(),
+      prev.clears,
+    ),
+  );
+
+  const drops: OwnedItem[] = [];
+  const lootNames: string[] = [];
+  for (const entry of dungeon.loot) {
+    if (!rng.chance(entry.chance)) continue;
+    const def = ITEM_BY_ID[entry.itemId];
+    if (!def) continue;
+    drops.push({
+      instanceId: newItemInstanceId(
+        def.id,
+        hashSeed(dungeonId, entry.itemId, Date.now(), drops.length),
+      ),
+      itemId: def.id,
+      enchantLevel: 0,
+    });
+    lootNames.push(def.name);
+  }
+  if (drops.length) {
+    next = { ...next, inventory: [...next.inventory, ...drops] };
+  }
+
+  const materialGains: MaterialGain[] = [];
+  const materialBag = { ...(next.materials ?? {}) };
+  for (const drop of dungeon.materials) {
+    const def = MATERIAL_BY_ID[drop.materialId];
+    if (!def) continue;
+    if (rng.next() > drop.chance) continue;
+    const span = Math.max(0, drop.max - drop.min);
+    const amount = drop.min + Math.floor(rng.next() * (span + 1));
+    if (amount <= 0) continue;
+    materialBag[def.id] = (materialBag[def.id] ?? 0) + amount;
+    materialGains.push({
+      materialId: def.id,
+      name: def.name,
+      amount,
+    });
+  }
+  next = { ...next, materials: materialBag };
+
+  return {
+    progress: next,
+    rewards: {
+      questClear: firstClear,
+      questGold,
+      questXp,
+      questShards,
+      killGold,
+      farmXp,
+      gold,
+      xp,
+      shards,
+      lootCount: drops.length,
+      materials: materialGains,
+      lootNames,
+      dungeon: true,
+      dungeonName: dungeon.name,
+    },
+  };
 }
 
 export function teamIsValid(progress: PlayerProgress): boolean {

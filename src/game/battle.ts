@@ -1,5 +1,6 @@
 import { HERO_BY_ID } from "@/content/heroes";
 import { SKILL_BY_ID } from "@/content/skills";
+import { DUNGEON_BY_ID, isDungeonId } from "@/content/dungeons";
 import { STAGE_BY_ID } from "@/content/stages";
 import { DEFAULT_TEAM_ROWS } from "@/content/constants";
 import { affinityMultiplier } from "./affinity";
@@ -17,12 +18,39 @@ import type {
   BattleSide,
   BattleState,
   BattleUnit,
+  EncounterKind,
   OwnedHero,
   OwnedItem,
   Row,
   SkillDef,
+  StageEnemy,
   TeamSlot,
 } from "./types";
+
+export function resolveEncounter(encounterId: string): {
+  kind: EncounterKind;
+  name: string;
+  regionName: string;
+  enemies: StageEnemy[];
+} | null {
+  if (isDungeonId(encounterId)) {
+    const d = DUNGEON_BY_ID[encounterId]!;
+    return {
+      kind: "dungeon",
+      name: d.name,
+      regionName: d.wing,
+      enemies: d.enemies,
+    };
+  }
+  const stage = STAGE_BY_ID[encounterId];
+  if (!stage) return null;
+  return {
+    kind: "stage",
+    name: stage.name,
+    regionName: stage.regionName,
+    enemies: stage.enemies,
+  };
+}
 
 const TURN_THRESHOLD = 1000;
 
@@ -104,8 +132,8 @@ export function createBattle(opts: {
   inventory?: OwnedItem[];
   seed?: number;
 }): BattleState {
-  const stage = STAGE_BY_ID[opts.stageId];
-  if (!stage) throw new Error(`Unknown stage ${opts.stageId}`);
+  const encounter = resolveEncounter(opts.stageId);
+  if (!encounter) throw new Error(`Unknown encounter ${opts.stageId}`);
   const seed =
     opts.seed ??
     hashSeed(opts.stageId, opts.heroes.map((h) => h.instanceId).join(","), Date.now());
@@ -141,15 +169,19 @@ export function createBattle(opts: {
     throw new Error("No heroes in team");
   }
 
-  const enemyUnits = stage.enemies.map((e, i) =>
+  // Dungeon foes get a small GS boost so instances feel harder than outdoor.
+  const enemyGsMult = encounter.kind === "dungeon" ? 1.35 : 1;
+  const enemyUnits = encounter.enemies.map((e, i) =>
     makeUnit({
       uid: `e-${i}-${e.heroId}`,
       side: "enemy",
       heroId: e.heroId,
       level: e.level,
       row: (DEFAULT_TEAM_ROWS[i] ?? "back") as Row,
-      // Prefer content-tuned GS; fallback is intentionally beefy vs bare kits.
-      gearScore: e.gearScore ?? Math.round(e.level * 32),
+      // Prefer content-tuned GS; dungeons bump the fallback further.
+      gearScore:
+        e.gearScore ??
+        Math.round(e.level * 32 * enemyGsMult),
       stars: e.stars ?? 1,
     }),
   );
@@ -162,8 +194,17 @@ export function createBattle(opts: {
     tick: 0,
     finished: false,
     winner: null,
-    log: [{ type: "log", text: `Battle begins — ${stage.name}` }],
+    log: [
+      {
+        type: "log",
+        text:
+          encounter.kind === "dungeon"
+            ? `Dungeon delve — ${encounter.name}`
+            : `Battle begins — ${encounter.name}`,
+      },
+    ],
     stageId: opts.stageId,
+    encounterKind: encounter.kind,
   };
 }
 

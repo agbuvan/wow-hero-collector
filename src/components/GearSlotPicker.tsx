@@ -3,7 +3,12 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { ITEM_BY_ID } from "@/content/items";
-import { SLOT_LABEL, freeItemsForSlot, itemByInstance } from "@/game/gear";
+import {
+  SLOT_LABEL,
+  freeItemsForSlot,
+  itemByInstance,
+  ownedItemPower,
+} from "@/game/gear";
 import type { EquipSlot, OwnedHero, PlayerProgress } from "@/game/types";
 
 export function GearSlotPicker({
@@ -80,10 +85,15 @@ export function GearSlotPicker({
 
         <div className="gear-picker-current">
           <span className="eyebrow">Currently equipped</span>
-          {wornDef ? (
+          {wornDef && worn ? (
             <p>
-              <strong>{wornDef.name}</strong>
-              <span className="muted"> · +{wornDef.power} GS</span>
+              <strong>
+                {wornDef.name}
+                {(worn.enchantLevel ?? 0) > 0
+                  ? ` +${worn.enchantLevel}`
+                  : ""}
+              </strong>
+              <span className="muted"> · +{ownedItemPower(worn)} GS</span>
             </p>
           ) : (
             <p className="muted">Empty slot</p>
@@ -124,6 +134,7 @@ export function GearSlotPicker({
               {legal.map((it) => {
                 const d = ITEM_BY_ID[it.itemId];
                 if (!d) return null;
+                const rank = it.enchantLevel ?? 0;
                 return (
                   <li key={it.instanceId}>
                     <button
@@ -131,9 +142,12 @@ export function GearSlotPicker({
                       className="gear-picker-item"
                       onClick={() => onEquip(it.instanceId, d.name)}
                     >
-                      <span className="gear-picker-item-name">{d.name}</span>
+                      <span className="gear-picker-item-name">
+                        {d.name}
+                        {rank > 0 ? ` +${rank}` : ""}
+                      </span>
                       <span className="gear-picker-item-meta">
-                        +{d.power} GS
+                        +{ownedItemPower(it)} GS
                         {d.armorWeight ? ` · ${d.armorWeight}` : ""}
                         {d.weaponKind ? ` · ${d.weaponKind}` : ""}
                       </span>
