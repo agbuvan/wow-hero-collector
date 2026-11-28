@@ -1,11 +1,21 @@
 import { HERO_BY_ID } from "@/content/heroes";
-import { LEVEL_XP_BASE, MAX_HERO_LEVEL } from "@/content/constants";
+import {
+  LEVEL_XP_BASE,
+  LEVEL_XP_PER_LEVEL,
+  LEVEL_XP_QUAD,
+  MAX_HERO_LEVEL,
+} from "@/content/constants";
 import { computeGearScore, gearStatMultiplier, starStatMultiplier } from "./gear";
 import { resolveTreeStatBonus } from "./skillTree";
 import type { OwnedHero, OwnedItem, SkillStatBonus } from "./types";
 
 export function xpToNextLevel(level: number): number {
-  return Math.floor(LEVEL_XP_BASE * Math.pow(1.15, level - 1));
+  if (level >= MAX_HERO_LEVEL) return 0;
+  return Math.floor(
+    LEVEL_XP_BASE +
+      LEVEL_XP_PER_LEVEL * level +
+      LEVEL_XP_QUAD * level * level,
+  );
 }
 
 export function applyXp(hero: OwnedHero, amount: number): OwnedHero {
@@ -28,8 +38,9 @@ export function scaledStats(
 ) {
   const def = HERO_BY_ID[heroId];
   if (!def) throw new Error(`Unknown hero ${heroId}`);
+  // ~0.04/level so L80 power lands near the old L40 peak (~4.1×).
   const mult =
-    (1 + (level - 1) * 0.08) *
+    (1 + (level - 1) * 0.04) *
     gearStatMultiplier(gearScore) *
     starStatMultiplier(stars);
   return {

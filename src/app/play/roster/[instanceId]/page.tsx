@@ -31,6 +31,7 @@ import {
   spentSkillPoints,
   totalSkillPoints,
 } from "@/game/skillTree";
+import { MAX_HERO_LEVEL } from "@/content/constants";
 import { heroDisplayStats, xpToNextLevel } from "@/game/stats";
 import type { EquipSlot } from "@/game/types";
 
@@ -159,7 +160,8 @@ export default function CharacterPage() {
           <h1 className="char-name">{def.name}</h1>
           <p className="char-subtitle">
             {def.className} · {def.title} ·{" "}
-            {FACTION_BY_ID[def.factionId]?.name} · Lv {hero.level}
+            {FACTION_BY_ID[def.factionId]?.name} · Lv {hero.level}/
+            {MAX_HERO_LEVEL}
           </p>
         </div>
         <div className="char-gs-pill">
@@ -260,7 +262,9 @@ export default function CharacterPage() {
             <div>
               <dt>XP</dt>
               <dd>
-                {hero.xp}/{xpToNextLevel(hero.level)}
+                {hero.level >= MAX_HERO_LEVEL
+                  ? "MAX"
+                  : `${hero.xp}/${xpToNextLevel(hero.level)}`}
               </dd>
             </div>
           </dl>
@@ -434,9 +438,10 @@ export default function CharacterPage() {
               <h2 className="skill-tree-title">{tree.title}</h2>
               <p className="muted skill-tree-lead">
                 One deep forever tree — {tree.nodes.length} nodes across{" "}
-                {Math.max(...tree.nodes.map((n) => n.row)) + 1} rows with
-                multi-rank talents, side branches, and prerequisite paths.
-                Opens in a dedicated window so the grid has room to breathe.
+                {Math.max(...tree.nodes.map((n) => n.row)) + 1} rows. About{" "}
+                {MAX_HERO_LEVEL} skill points by level {MAX_HERO_LEVEL}; stars
+                add a little extra. Opens in a dedicated window so the grid has
+                room to breathe.
               </p>
             </div>
             <div className="skill-points-pill">
@@ -487,8 +492,9 @@ export default function CharacterPage() {
                   {tree.title}
                 </h2>
                 <p className="muted skill-tree-lead">
-                  Scroll the dense grid. Points scale with levels &amp; stars —
-                  free play, no paywall. Close returns to the character screen.
+                  Scroll the dense grid. ~1 point per level (80 at L80); stars
+                  add a little extra. Free play, no paywall. Close returns to
+                  the character screen.
                 </p>
               </div>
               <div className="skill-tree-modal-actions">
