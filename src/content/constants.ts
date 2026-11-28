@@ -1,5 +1,5 @@
-export const SAVE_VERSION = 2;
-export const SAVE_KEY = "hoh-save-v2";
+export const SAVE_VERSION = 3;
+export const SAVE_KEY = "hoh-save-v3";
 export const GAME_TITLE = "Heroes of Honor";
 export const GAME_TAGLINE = "Summon legends. Become eternal.";
 
