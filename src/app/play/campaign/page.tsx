@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useGame } from "@/components/GameProvider";
@@ -317,9 +318,7 @@ function GrindRow({
   const primaryMat = MATERIAL_BY_ID[spot.farmMaterials[0]?.materialId ?? ""];
   const wildlife = (ENEMIES_BY_HOME[spot.regionId] ?? [])
     .filter((e) => !e.boss)
-    .slice(0, 3)
-    .map((e) => e.name)
-    .join(", ");
+    .slice(0, 3);
   return (
     <div className="stage-row grind-row">
       <div>
@@ -332,14 +331,27 @@ function GrindRow({
           {outOfBand ? (
             <> · Level band {levelMin}–{levelMax} recommended</>
           ) : null}
-          {wildlife ? (
-            <>
-              <br />
-              Wildlife · {wildlife}
-              {(ENEMIES_BY_HOME[spot.regionId]?.length ?? 0) > 3 ? "…" : ""}
-            </>
-          ) : null}
         </div>
+        {wildlife.length > 0 ? (
+          <div
+            className="encounter-foe-row"
+            aria-label="Wildlife"
+            style={{ marginTop: "0.4rem" }}
+          >
+            {wildlife.map((def) => (
+              <div key={def.id} className="encounter-foe">
+                <div className="encounter-foe-art">
+                  {def.portrait ? (
+                    <Image src={def.portrait} alt="" width={56} height={72} />
+                  ) : (
+                    <span aria-hidden>{def.glyph}</span>
+                  )}
+                </div>
+                <span className="encounter-foe-name">{def.name}</span>
+              </div>
+            ))}
+          </div>
+        ) : null}
       </div>
       {canBattle ? (
         <Link href={`/play/battle/${spot.id}`} className="lof-btn compact">
@@ -504,12 +516,31 @@ function QuestSheet({
             {primaryMat ? ` · chance at ${primaryMat.name}` : ""}
             {stage.difficulty === "hard" ? " · Hard pack" : ""}
           </p>
-          <p className="muted" style={{ fontSize: "0.85rem", marginBottom: 0 }}>
-            Foes ·{" "}
-            {stage.enemies
-              .map((e) => ENEMY_BY_ID[e.enemyId]?.name ?? e.enemyId)
-              .join(", ")}
-          </p>
+          <div className="encounter-foe-row" aria-label="Encounter foes">
+            {stage.enemies.map((slot, i) => {
+              const def = ENEMY_BY_ID[slot.enemyId];
+              const label = def?.name ?? slot.enemyId;
+              return (
+                <div key={`${slot.enemyId}-${i}`} className="encounter-foe">
+                  <div className="encounter-foe-art">
+                    {def?.portrait ? (
+                      <Image
+                        src={def.portrait}
+                        alt=""
+                        width={56}
+                        height={72}
+                      />
+                    ) : (
+                      <span aria-hidden>{def?.glyph ?? "?"}</span>
+                    )}
+                  </div>
+                  <span className="encounter-foe-name" title={label}>
+                    {label}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
           <p className="muted" style={{ fontSize: "0.85rem" }}>
             One-time only — completing marks this quest done forever.
           </p>

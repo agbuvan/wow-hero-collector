@@ -45,6 +45,7 @@ export const ZONE_ENEMIES: EnemyDef[] = [
     skills: ["mob-strike", "fen-bite"],
     accent: "#6b8f3a",
     glyph: "MG",
+    portrait: "/portraits/enemies/meadow-gnasher.jpg",
   }),
   e({
     id: "hedgerow-boar",
@@ -60,6 +61,7 @@ export const ZONE_ENEMIES: EnemyDef[] = [
     skills: ["mob-strike", "tusk-charge"],
     accent: "#8a6a3c",
     glyph: "HB",
+    portrait: "/portraits/enemies/hedgerow-boar.jpg",
   }),
   e({
     id: "pasture-bandit",
@@ -75,6 +77,7 @@ export const ZONE_ENEMIES: EnemyDef[] = [
     skills: ["mob-strike", "cutpurse-slash"],
     accent: "#7a5c4a",
     glyph: "PB",
+    portrait: "/portraits/enemies/pasture-bandit.jpg",
   }),
   e({
     id: "mill-ratkin",
@@ -90,6 +93,7 @@ export const ZONE_ENEMIES: EnemyDef[] = [
     skills: ["mob-strike", "cutpurse-slash"],
     accent: "#6a6a5a",
     glyph: "MR",
+    portrait: "/portraits/enemies/mill-ratkin.jpg",
   }),
   e({
     id: "sunlit-wasp",
@@ -105,6 +109,7 @@ export const ZONE_ENEMIES: EnemyDef[] = [
     skills: ["mob-strike", "venom-spit"],
     accent: "#c4a832",
     glyph: "SW",
+    portrait: "/portraits/enemies/sunlit-wasp.jpg",
   }),
 
   // —— Hollowfen Reach ——
@@ -122,6 +127,7 @@ export const ZONE_ENEMIES: EnemyDef[] = [
     skills: ["mob-strike", "fen-bite"],
     accent: "#3d6b52",
     glyph: "BL",
+    portrait: "/portraits/enemies/boglight-lurker.jpg",
   }),
   e({
     id: "reed-crocolisk",
@@ -137,6 +143,7 @@ export const ZONE_ENEMIES: EnemyDef[] = [
     skills: ["mob-strike", "fen-bite"],
     accent: "#2f6b5c",
     glyph: "RC",
+    portrait: "/portraits/enemies/reed-crocolisk.jpg",
   }),
   e({
     id: "peat-spider",
@@ -152,6 +159,7 @@ export const ZONE_ENEMIES: EnemyDef[] = [
     skills: ["venom-spit", "mob-thrash"],
     accent: "#4a5a3a",
     glyph: "PS",
+    portrait: "/portraits/enemies/peat-spider.jpg",
   }),
   e({
     id: "will-o-fen",
@@ -167,6 +175,7 @@ export const ZONE_ENEMIES: EnemyDef[] = [
     skills: ["mist-bolt", "mob-thrash"],
     accent: "#7ec8b8",
     glyph: "WF",
+    portrait: "/portraits/enemies/will-o-fen.jpg",
   }),
   e({
     id: "murkfen-grubber",
@@ -182,6 +191,7 @@ export const ZONE_ENEMIES: EnemyDef[] = [
     skills: ["mob-strike", "brine-lash"],
     accent: "#4a7a6a",
     glyph: "MU",
+    portrait: "/portraits/enemies/murkfen-grubber.jpg",
   }),
 
   // —— Ashen Marches ——
@@ -199,6 +209,7 @@ export const ZONE_ENEMIES: EnemyDef[] = [
     skills: ["ash-spark", "mob-thrash"],
     accent: "#d45c28",
     glyph: "CI",
+    portrait: "/portraits/enemies/cinder-imp.jpg",
   }),
   e({
     id: "scorch-hound",
@@ -214,6 +225,7 @@ export const ZONE_ENEMIES: EnemyDef[] = [
     skills: ["mob-strike", "ash-spark"],
     accent: "#b84820",
     glyph: "SH",
+    portrait: "/portraits/enemies/scorch-hound.jpg",
   }),
   e({
     id: "pactbrand-raider",
@@ -229,6 +241,7 @@ export const ZONE_ENEMIES: EnemyDef[] = [
     skills: ["mob-strike", "cutpurse-slash"],
     accent: "#9a4028",
     glyph: "PR",
+    portrait: "/portraits/enemies/pactbrand-raider.jpg",
   }),
   e({
     id: "ashfall-elemental",
@@ -244,6 +257,7 @@ export const ZONE_ENEMIES: EnemyDef[] = [
     skills: ["ash-spark", "slag-guard"],
     accent: "#8a3a22",
     glyph: "AE",
+    portrait: "/portraits/enemies/ashfall-elemental.jpg",
   }),
   e({
     id: "emberwort-sprite",
@@ -259,6 +273,7 @@ export const ZONE_ENEMIES: EnemyDef[] = [
     skills: ["ash-spark", "mob-thrash"],
     accent: "#e07830",
     glyph: "ES",
+    portrait: "/portraits/enemies/emberwort-sprite.jpg",
   }),
 
   // —— Mistshore ——
@@ -276,6 +291,7 @@ export const ZONE_ENEMIES: EnemyDef[] = [
     skills: ["mob-strike", "brine-lash"],
     accent: "#3a7a8a",
     glyph: "BC",
+    portrait: "/portraits/enemies/brine-crab.jpg",
   }),
   e({
     id: "tide-wraith",
@@ -291,6 +307,7 @@ export const ZONE_ENEMIES: EnemyDef[] = [
     skills: ["mist-bolt", "brine-lash"],
     accent: "#5a9aaa",
     glyph: "TW",
+    portrait: "/portraits/enemies/tide-wraith.jpg",
   }),
   e({
     id: "drowned-deckhand",
@@ -306,6 +323,7 @@ export const ZONE_ENEMIES: EnemyDef[] = [
     skills: ["mob-strike", "brine-lash"],
     accent: "#4a6a78",
     glyph: "DD",
+    portrait: "/portraits/enemies/drowned-deckhand.jpg",
   }),
   e({
     id: "fog-serpent",
@@ -321,6 +339,7 @@ export const ZONE_ENEMIES: EnemyDef[] = [
     skills: ["mist-bolt", "venom-spit"],
     accent: "#6a8aaa",
     glyph: "FS",
+    portrait: "/portraits/enemies/fog-serpent.jpg",
   }),
   e({
     id: "saltlamp-siren",
@@ -336,6 +355,7 @@ export const ZONE_ENEMIES: EnemyDef[] = [
     skills: ["mist-bolt", "mob-thrash"],
     accent: "#8ab8c8",
     glyph: "SS",
+    portrait: "/portraits/enemies/saltlamp-siren.jpg",
   }),
 
   // —— Thornveil Wilds ——
@@ -353,6 +373,7 @@ export const ZONE_ENEMIES: EnemyDef[] = [
     skills: ["mob-strike", "thorn-rend"],
     accent: "#3a6a32",
     glyph: "BP",
+    portrait: "/portraits/enemies/briar-panther.jpg",
   }),
   e({
     id: "snapvine-lurker",
@@ -368,6 +389,7 @@ export const ZONE_ENEMIES: EnemyDef[] = [
     skills: ["thorn-rend", "root-snare"],
     accent: "#2a5a28",
     glyph: "SL",
+    portrait: "/portraits/enemies/snapvine-lurker.jpg",
   }),
   e({
     id: "leafblade-dryad",
@@ -383,6 +405,7 @@ export const ZONE_ENEMIES: EnemyDef[] = [
     skills: ["thorn-rend", "mob-thrash"],
     accent: "#4a8a3a",
     glyph: "LD",
+    portrait: "/portraits/enemies/leafblade-dryad.jpg",
   }),
   e({
     id: "heartwood-treant",
@@ -398,6 +421,7 @@ export const ZONE_ENEMIES: EnemyDef[] = [
     skills: ["root-snare", "mob-strike"],
     accent: "#5a4a28",
     glyph: "HT",
+    portrait: "/portraits/enemies/heartwood-treant.jpg",
   }),
   e({
     id: "veilthorn-wasp",
@@ -413,6 +437,7 @@ export const ZONE_ENEMIES: EnemyDef[] = [
     skills: ["venom-spit", "thorn-rend"],
     accent: "#6aaa3a",
     glyph: "VW",
+    portrait: "/portraits/enemies/veilthorn-wasp.jpg",
   }),
 
   // —— Cinderpeak Foothills ——
@@ -430,6 +455,7 @@ export const ZONE_ENEMIES: EnemyDef[] = [
     skills: ["slag-guard", "ash-spark"],
     accent: "#6a3a2a",
     glyph: "BB",
+    portrait: "/portraits/enemies/basalt-basilisk.jpg",
   }),
   e({
     id: "magma-crawler",
@@ -445,6 +471,7 @@ export const ZONE_ENEMIES: EnemyDef[] = [
     skills: ["ash-spark", "mob-thrash"],
     accent: "#c04018",
     glyph: "MC",
+    portrait: "/portraits/enemies/magma-crawler.jpg",
   }),
   e({
     id: "forgewind-golem",
@@ -460,6 +487,7 @@ export const ZONE_ENEMIES: EnemyDef[] = [
     skills: ["slag-guard", "mob-strike"],
     accent: "#8a4a30",
     glyph: "FG",
+    portrait: "/portraits/enemies/forgewind-golem.jpg",
   }),
   e({
     id: "ashplume-wyrmling",
@@ -475,6 +503,7 @@ export const ZONE_ENEMIES: EnemyDef[] = [
     skills: ["ash-spark", "mob-thrash"],
     accent: "#d05020",
     glyph: "AW",
+    portrait: "/portraits/enemies/ashplume-wyrmling.jpg",
   }),
   e({
     id: "sulfur-scout",
@@ -490,6 +519,7 @@ export const ZONE_ENEMIES: EnemyDef[] = [
     skills: ["mob-strike", "cutpurse-slash"],
     accent: "#9a6a40",
     glyph: "SC",
+    portrait: "/portraits/enemies/sulfur-scout.jpg",
   }),
 
   // —— Iron Reliquary ——
@@ -507,6 +537,7 @@ export const ZONE_ENEMIES: EnemyDef[] = [
     skills: ["oath-cleave", "slag-guard"],
     accent: "#6a7a7a",
     glyph: "OK",
+    portrait: "/portraits/enemies/oathfallen-knight.jpg",
   }),
   e({
     id: "pale-choir-wraith",
@@ -522,6 +553,7 @@ export const ZONE_ENEMIES: EnemyDef[] = [
     skills: ["relic-bolt", "mist-bolt"],
     accent: "#c8d0d8",
     glyph: "PW",
+    portrait: "/portraits/enemies/pale-choir-wraith.jpg",
   }),
   e({
     id: "relic-guardian",
@@ -537,6 +569,7 @@ export const ZONE_ENEMIES: EnemyDef[] = [
     skills: ["oath-cleave", "slag-guard"],
     accent: "#8a9098",
     glyph: "RG",
+    portrait: "/portraits/enemies/relic-guardian.jpg",
   }),
   e({
     id: "marrow-acolyte",
@@ -552,6 +585,7 @@ export const ZONE_ENEMIES: EnemyDef[] = [
     skills: ["relic-bolt", "mob-thrash"],
     accent: "#a8a0b0",
     glyph: "MA",
+    portrait: "/portraits/enemies/marrow-acolyte.jpg",
   }),
   e({
     id: "vowbound-shade",
@@ -567,6 +601,7 @@ export const ZONE_ENEMIES: EnemyDef[] = [
     skills: ["oath-cleave", "mist-bolt"],
     accent: "#708898",
     glyph: "VS",
+    portrait: "/portraits/enemies/vowbound-shade.jpg",
   }),
 
   // —— Astral Heights ——
@@ -584,6 +619,7 @@ export const ZONE_ENEMIES: EnemyDef[] = [
     skills: ["starfall-lash", "void-needle"],
     accent: "#6a4aaa",
     glyph: "VL",
+    portrait: "/portraits/enemies/voidseam-lurker.jpg",
   }),
   e({
     id: "starfall-elemental",
@@ -599,6 +635,7 @@ export const ZONE_ENEMIES: EnemyDef[] = [
     skills: ["starfall-lash", "relic-bolt"],
     accent: "#8a70d0",
     glyph: "SE",
+    portrait: "/portraits/enemies/starfall-elemental.jpg",
   }),
   e({
     id: "concord-construct",
@@ -614,6 +651,7 @@ export const ZONE_ENEMIES: EnemyDef[] = [
     skills: ["slag-guard", "starfall-lash"],
     accent: "#9aa0c8",
     glyph: "CC",
+    portrait: "/portraits/enemies/concord-construct.jpg",
   }),
   e({
     id: "nightpetal-shade",
@@ -629,6 +667,7 @@ export const ZONE_ENEMIES: EnemyDef[] = [
     skills: ["void-needle", "mist-bolt"],
     accent: "#5a3a8a",
     glyph: "NS",
+    portrait: "/portraits/enemies/nightpetal-shade.jpg",
   }),
   e({
     id: "horizon-sentinel",
@@ -644,6 +683,7 @@ export const ZONE_ENEMIES: EnemyDef[] = [
     skills: ["starfall-lash", "oath-cleave"],
     accent: "#7080c0",
     glyph: "HS",
+    portrait: "/portraits/enemies/horizon-sentinel.jpg",
   }),
 ];
 
@@ -664,6 +704,7 @@ export const DUNGEON_ENEMIES: EnemyDef[] = [
     skills: ["thorn-rend", "mob-strike"],
     accent: "#4a6a3a",
     glyph: "CR",
+    portrait: "/portraits/enemies/crypt-rootling.jpg",
   }),
   e({
     id: "undercroft-skeleton",
@@ -679,6 +720,7 @@ export const DUNGEON_ENEMIES: EnemyDef[] = [
     skills: ["mob-strike", "oath-cleave"],
     accent: "#8a8a7a",
     glyph: "US",
+    portrait: "/portraits/enemies/undercroft-skeleton.jpg",
   }),
   e({
     id: "tomb-beetle",
@@ -694,6 +736,7 @@ export const DUNGEON_ENEMIES: EnemyDef[] = [
     skills: ["mob-strike", "fen-bite"],
     accent: "#5a4a2a",
     glyph: "TB",
+    portrait: "/portraits/enemies/tomb-beetle.jpg",
   }),
   e({
     id: "deepwarden-shade",
@@ -709,6 +752,7 @@ export const DUNGEON_ENEMIES: EnemyDef[] = [
     skills: ["root-snare", "oath-cleave"],
     accent: "#3a5a40",
     glyph: "DS",
+    portrait: "/portraits/enemies/deepwarden-shade.jpg",
     boss: true,
   }),
 
@@ -727,6 +771,7 @@ export const DUNGEON_ENEMIES: EnemyDef[] = [
     skills: ["fen-bite", "venom-spit"],
     accent: "#3a6a5a",
     glyph: "OL",
+    portrait: "/portraits/enemies/ossuary-leech.jpg",
   }),
   e({
     id: "flooded-bones",
@@ -742,6 +787,7 @@ export const DUNGEON_ENEMIES: EnemyDef[] = [
     skills: ["brine-lash", "mob-strike"],
     accent: "#4a7070",
     glyph: "FB",
+    portrait: "/portraits/enemies/flooded-bones.jpg",
   }),
   e({
     id: "wisp-haunt",
@@ -757,6 +803,7 @@ export const DUNGEON_ENEMIES: EnemyDef[] = [
     skills: ["mist-bolt", "mob-thrash"],
     accent: "#70c0b0",
     glyph: "WH",
+    portrait: "/portraits/enemies/wisp-haunt.jpg",
   }),
   e({
     id: "bog-sovereign",
@@ -772,6 +819,7 @@ export const DUNGEON_ENEMIES: EnemyDef[] = [
     skills: ["fen-bite", "venom-spit"],
     accent: "#2a5a48",
     glyph: "BS",
+    portrait: "/portraits/enemies/bog-sovereign.jpg",
     boss: true,
   }),
 
@@ -790,6 +838,7 @@ export const DUNGEON_ENEMIES: EnemyDef[] = [
     skills: ["ash-spark", "mob-thrash"],
     accent: "#c04820",
     glyph: "FS",
+    portrait: "/portraits/enemies/foundry-slagkin.jpg",
   }),
   e({
     id: "ashforge-brute",
@@ -805,6 +854,7 @@ export const DUNGEON_ENEMIES: EnemyDef[] = [
     skills: ["slag-guard", "mob-strike"],
     accent: "#8a4028",
     glyph: "AB",
+    portrait: "/portraits/enemies/ashforge-brute.jpg",
   }),
   e({
     id: "ember-coil",
@@ -820,6 +870,7 @@ export const DUNGEON_ENEMIES: EnemyDef[] = [
     skills: ["ash-spark", "mob-thrash"],
     accent: "#e05828",
     glyph: "EC",
+    portrait: "/portraits/enemies/ember-coil.jpg",
   }),
   e({
     id: "holdfire-tyrant",
@@ -835,6 +886,7 @@ export const DUNGEON_ENEMIES: EnemyDef[] = [
     skills: ["ash-spark", "slag-guard"],
     accent: "#a03018",
     glyph: "HT",
+    portrait: "/portraits/enemies/holdfire-tyrant.jpg",
     boss: true,
   }),
 
@@ -853,6 +905,7 @@ export const DUNGEON_ENEMIES: EnemyDef[] = [
     skills: ["brine-lash", "mist-bolt"],
     accent: "#3a7088",
     glyph: "VD",
+    portrait: "/portraits/enemies/vault-drowner.jpg",
   }),
   e({
     id: "tide-lock-crab",
@@ -868,6 +921,7 @@ export const DUNGEON_ENEMIES: EnemyDef[] = [
     skills: ["brine-lash", "slag-guard"],
     accent: "#2a6070",
     glyph: "TC",
+    portrait: "/portraits/enemies/tide-lock-crab.jpg",
   }),
   e({
     id: "salt-silence",
@@ -883,6 +937,7 @@ export const DUNGEON_ENEMIES: EnemyDef[] = [
     skills: ["mist-bolt", "void-needle"],
     accent: "#6a98a8",
     glyph: "SI",
+    portrait: "/portraits/enemies/salt-silence.jpg",
   }),
   e({
     id: "mistlord-kraken",
@@ -898,6 +953,7 @@ export const DUNGEON_ENEMIES: EnemyDef[] = [
     skills: ["brine-lash", "mist-bolt"],
     accent: "#1a5070",
     glyph: "MK",
+    portrait: "/portraits/enemies/mistlord-kraken.jpg",
     boss: true,
   }),
 
@@ -916,6 +972,7 @@ export const DUNGEON_ENEMIES: EnemyDef[] = [
     skills: ["thorn-rend", "venom-spit"],
     accent: "#3a7a32",
     glyph: "ST",
+    portrait: "/portraits/enemies/spire-thornkin.jpg",
   }),
   e({
     id: "living-briar",
@@ -931,6 +988,7 @@ export const DUNGEON_ENEMIES: EnemyDef[] = [
     skills: ["root-snare", "thorn-rend"],
     accent: "#2a5a28",
     glyph: "LB",
+    portrait: "/portraits/enemies/living-briar.jpg",
   }),
   e({
     id: "crown-dryad",
@@ -946,6 +1004,7 @@ export const DUNGEON_ENEMIES: EnemyDef[] = [
     skills: ["thorn-rend", "root-snare"],
     accent: "#4a9a3a",
     glyph: "CD",
+    portrait: "/portraits/enemies/crown-dryad.jpg",
   }),
   e({
     id: "briarheart-warden",
@@ -961,6 +1020,7 @@ export const DUNGEON_ENEMIES: EnemyDef[] = [
     skills: ["root-snare", "thorn-rend"],
     accent: "#1a4a20",
     glyph: "BW",
+    portrait: "/portraits/enemies/briarheart-warden.jpg",
     boss: true,
   }),
 
@@ -979,6 +1039,7 @@ export const DUNGEON_ENEMIES: EnemyDef[] = [
     skills: ["ash-spark", "mob-thrash"],
     accent: "#d04018",
     glyph: "MC",
+    portrait: "/portraits/enemies/maw-cinderling.jpg",
   }),
   e({
     id: "volcanic-rager",
@@ -994,6 +1055,7 @@ export const DUNGEON_ENEMIES: EnemyDef[] = [
     skills: ["slag-guard", "ash-spark"],
     accent: "#8a3018",
     glyph: "VR",
+    portrait: "/portraits/enemies/volcanic-rager.jpg",
   }),
   e({
     id: "gullet-wyrm",
@@ -1009,6 +1071,7 @@ export const DUNGEON_ENEMIES: EnemyDef[] = [
     skills: ["ash-spark", "mob-thrash"],
     accent: "#c03810",
     glyph: "GW",
+    portrait: "/portraits/enemies/gullet-wyrm.jpg",
   }),
   e({
     id: "worldscar-maw",
@@ -1024,6 +1087,7 @@ export const DUNGEON_ENEMIES: EnemyDef[] = [
     skills: ["ash-spark", "slag-guard"],
     accent: "#701808",
     glyph: "WM",
+    portrait: "/portraits/enemies/worldscar-maw.jpg",
     boss: true,
   }),
 
@@ -1042,6 +1106,7 @@ export const DUNGEON_ENEMIES: EnemyDef[] = [
     skills: ["oath-cleave", "mob-strike"],
     accent: "#6a7078",
     glyph: "FQ",
+    portrait: "/portraits/enemies/fallen-squire.jpg",
   }),
   e({
     id: "broken-vow-guard",
@@ -1057,6 +1122,7 @@ export const DUNGEON_ENEMIES: EnemyDef[] = [
     skills: ["oath-cleave", "slag-guard"],
     accent: "#505860",
     glyph: "BG",
+    portrait: "/portraits/enemies/broken-vow-guard.jpg",
   }),
   e({
     id: "reliquary-cantor",
@@ -1072,6 +1138,7 @@ export const DUNGEON_ENEMIES: EnemyDef[] = [
     skills: ["relic-bolt", "mist-bolt"],
     accent: "#a0a8b8",
     glyph: "RC",
+    portrait: "/portraits/enemies/reliquary-cantor.jpg",
   }),
   e({
     id: "oathbreaker-lord",
@@ -1087,6 +1154,7 @@ export const DUNGEON_ENEMIES: EnemyDef[] = [
     skills: ["oath-cleave", "relic-bolt"],
     accent: "#404850",
     glyph: "OL",
+    portrait: "/portraits/enemies/oathbreaker-lord.jpg",
     boss: true,
   }),
 
@@ -1105,6 +1173,7 @@ export const DUNGEON_ENEMIES: EnemyDef[] = [
     skills: ["starfall-lash", "void-needle"],
     accent: "#7a60c8",
     glyph: "AS",
+    portrait: "/portraits/enemies/astral-shardling.jpg",
   }),
   e({
     id: "sanctum-orbit",
@@ -1120,6 +1189,7 @@ export const DUNGEON_ENEMIES: EnemyDef[] = [
     skills: ["starfall-lash", "relic-bolt"],
     accent: "#9080d0",
     glyph: "SO",
+    portrait: "/portraits/enemies/sanctum-orbit.jpg",
   }),
   e({
     id: "crown-voidling",
@@ -1135,6 +1205,7 @@ export const DUNGEON_ENEMIES: EnemyDef[] = [
     skills: ["void-needle", "starfall-lash"],
     accent: "#5a38a0",
     glyph: "CV",
+    portrait: "/portraits/enemies/crown-voidling.jpg",
   }),
   e({
     id: "eternity-starfall",
@@ -1150,6 +1221,7 @@ export const DUNGEON_ENEMIES: EnemyDef[] = [
     skills: ["starfall-lash", "void-needle"],
     accent: "#4a2890",
     glyph: "ES",
+    portrait: "/portraits/enemies/eternity-starfall.jpg",
     boss: true,
   }),
 ];

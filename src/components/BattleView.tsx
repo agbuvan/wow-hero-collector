@@ -12,6 +12,7 @@ import {
 import Image from "next/image";
 import Link from "next/link";
 import { isDungeonId } from "@/content/dungeons";
+import { ENEMY_BY_ID } from "@/content/enemies";
 import { HERO_BY_ID } from "@/content/heroes";
 import { SKILL_BY_ID } from "@/content/skills";
 import { isGrindId } from "@/content/stages";
@@ -625,7 +626,8 @@ function UnitCard({
   const turnPct = Math.min(100, (unit.turnMeter / 1000) * 100);
   const portrait =
     unit.portrait ??
-    (unit.heroId ? HERO_BY_ID[unit.heroId]?.portrait : undefined);
+    (unit.heroId ? HERO_BY_ID[unit.heroId]?.portrait : undefined) ??
+    (unit.enemyId ? ENEMY_BY_ID[unit.enemyId]?.portrait : undefined);
   return (
     <div
       ref={cardRef}

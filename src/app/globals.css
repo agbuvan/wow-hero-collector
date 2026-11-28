@@ -1585,6 +1585,59 @@ input {
   margin-bottom: 0.25rem;
 }
 
+.encounter-foe-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin: 0.35rem 0 0.15rem;
+}
+
+.encounter-foe {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.2rem;
+  width: 4.4rem;
+}
+
+.encounter-foe-art {
+  width: 4.2rem;
+  height: 5.2rem;
+  border-radius: 6px;
+  overflow: hidden;
+  background: #05070c;
+  border: 1px solid rgba(232, 201, 122, 0.28);
+  display: grid;
+  place-items: center;
+  color: var(--hoh-muted, #9aa3b2);
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+.encounter-foe.is-boss .encounter-foe-art {
+  border-color: rgba(232, 120, 90, 0.65);
+  box-shadow: 0 0 0 1px rgba(232, 120, 90, 0.25);
+}
+
+.encounter-foe-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 18%;
+}
+
+.encounter-foe-name {
+  font-size: 0.68rem;
+  line-height: 1.15;
+  text-align: center;
+  color: var(--hoh-muted, #9aa3b2);
+  max-width: 100%;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
 .quest-sheet-actions {
   display: flex;
   flex-wrap: wrap;
@@ -1751,7 +1804,7 @@ input {
 
 .unit-art {
   position: relative;
-  height: 72px;
+  height: 96px;
   background: #05070c;
   overflow: hidden;
 }
@@ -1760,7 +1813,7 @@ input {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: center 20%;
+  object-position: center 18%;
 }
 
 .unit-cast-burst,
