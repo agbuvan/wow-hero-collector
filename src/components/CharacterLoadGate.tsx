@@ -3,8 +3,8 @@
 import type { CSSProperties } from "react";
 
 /**
- * Branded transition when opening a champion from Roster.
- * Animations loop until this overlay unmounts (navigation complete).
+ * Brief branded transition when opening a champion from Roster.
+ * Shown while navigation runs; loops until this overlay unmounts.
  */
 export function CharacterLoadGate({
   name,

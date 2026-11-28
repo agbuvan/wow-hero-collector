@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import type { MouseEvent, ReactNode } from "react";
 import { GameProvider, useGame } from "./GameProvider";
 import { GAME_TAGLINE } from "@/content/constants";
 
@@ -15,6 +16,11 @@ const NAV = [
   { href: "/play/forge", label: "Forge", short: "Forge", icon: "⚒" },
   { href: "/play/trainer", label: "Trainers", short: "Trainers", icon: "✦" },
 ] as const;
+
+/** True when viewing a character deep-link under Roster. */
+function isCharacterRoute(pathname: string): boolean {
+  return /^\/play\/roster\/[^/]+/.test(pathname);
+}
 
 function CurrencyBar() {
   const { progress } = useGame();
@@ -46,6 +52,19 @@ function PlayNav({
   variant: "top" | "bottom";
 }) {
   const pathname = usePathname();
+  const router = useRouter();
+
+  function onNavClick(
+    event: MouseEvent<HTMLAnchorElement>,
+    href: string,
+  ) {
+    // Leaving a character screen via main nav: replace so Back / later Roster
+    // visits do not restore that character. Roster always lands on the list.
+    if (!isCharacterRoute(pathname)) return;
+    event.preventDefault();
+    router.replace(href);
+  }
+
   return (
     <nav
       className={variant === "top" ? "lof-nav lof-nav-top" : "lof-nav lof-nav-bottom"}
@@ -58,6 +77,7 @@ function PlayNav({
             key={item.href}
             href={item.href}
             className={active ? "lof-nav-link active" : "lof-nav-link"}
+            onClick={(event) => onNavClick(event, item.href)}
           >
             <span className="lof-nav-icon" aria-hidden>
               {item.icon}
@@ -70,7 +90,7 @@ function PlayNav({
   );
 }
 
-function PlayChrome({ children }: { children: React.ReactNode }) {
+function PlayChrome({ children }: { children: ReactNode }) {
   return (
     <div className="lof-play">
       <header className="lof-play-header">
@@ -89,7 +109,7 @@ function PlayChrome({ children }: { children: React.ReactNode }) {
   );
 }
 
-export function PlayShell({ children }: { children: React.ReactNode }) {
+export function PlayShell({ children }: { children: ReactNode }) {
   return (
     <GameProvider>
       <PlayChrome>{children}</PlayChrome>

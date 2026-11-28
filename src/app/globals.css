@@ -2153,7 +2153,7 @@ input {
   display: grid;
   place-items: center;
   padding: 1rem;
-  animation: char-gate-in 0.28s ease both;
+  animation: char-gate-in 0.12s ease both;
 }
 
 .char-load-veil {
@@ -2176,7 +2176,7 @@ input {
     radial-gradient(ellipse at 50% 0%, color-mix(in srgb, var(--hero-accent, #d4a84b) 22%, transparent), transparent 55%),
     linear-gradient(180deg, rgba(14, 18, 28, 0.98), rgba(6, 8, 14, 0.99));
   box-shadow: 0 20px 48px rgba(0, 0, 0, 0.5);
-  animation: char-gate-card 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: char-gate-card 0.18s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .char-load-ring {
@@ -2309,7 +2309,7 @@ input {
 .char-screen.char-enter {
   /* Opacity-only: a lingering transform would trap position:fixed descendants
      (skill-tree details sheet) inside the character screen instead of the viewport. */
-  animation: char-screen-in 0.4s ease both;
+  animation: char-screen-in 0.16s ease both;
 }
 
 @keyframes char-screen-in {

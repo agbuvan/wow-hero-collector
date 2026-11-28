@@ -1,19 +1,18 @@
 "use client";
 
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { CharacterLoadGate } from "@/components/CharacterLoadGate";
 import { HeroTile } from "@/components/HeroTile";
 import { useGame } from "@/components/GameProvider";
 import { HERO_BY_ID } from "@/content/heroes";
 
-const GATE_MIN_MS = 520;
-const GATE_FAILSAFE_MS = 8000;
+/** Failsafe if navigation stalls — do not delay the push itself. */
+const GATE_FAILSAFE_MS = 2500;
 
 export default function RosterPage() {
   const { progress } = useGame();
   const router = useRouter();
-  const pathname = usePathname();
   const [gate, setGate] = useState<{
     instanceId: string;
     name: string;
@@ -21,13 +20,12 @@ export default function RosterPage() {
     accent?: string;
   } | null>(null);
 
-  // Keep the gate (and its looping animation) up until we leave roster.
+  // Prefetch character destinations so open feels instant.
   useEffect(() => {
-    if (!gate) return;
-    if (pathname.startsWith(`/play/roster/${gate.instanceId}`)) {
-      setGate(null);
+    for (const h of progress.heroes) {
+      router.prefetch(`/play/roster/${h.instanceId}/stats`);
     }
-  }, [pathname, gate]);
+  }, [progress.heroes, router]);
 
   useEffect(() => {
     if (!gate) return;
@@ -44,9 +42,10 @@ export default function RosterPage() {
       portrait: def?.portrait,
       accent: def?.accent,
     });
-    window.setTimeout(() => {
+    // Next frame so the gate can paint; no artificial wait before navigate.
+    requestAnimationFrame(() => {
       router.push(`/play/roster/${instanceId}/stats`);
-    }, GATE_MIN_MS);
+    });
   }
 
   return (
