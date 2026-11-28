@@ -1,0 +1,129 @@
+"use client";
+
+import { useEffect } from "react";
+import { ITEM_BY_ID } from "@/content/items";
+import { SLOT_LABEL, freeItemsForSlot, itemByInstance } from "@/game/gear";
+import type { EquipSlot, OwnedHero, PlayerProgress } from "@/game/types";
+
+export function GearSlotPicker({
+  slot,
+  hero,
+  className,
+  progress,
+  closing,
+  onClose,
+  onEquip,
+  onUnequip,
+}: {
+  slot: EquipSlot;
+  hero: OwnedHero;
+  className: string;
+  progress: PlayerProgress;
+  closing?: boolean;
+  onClose: () => void;
+  onEquip: (itemInstanceId: string, itemName: string) => void;
+  onUnequip: () => void;
+}) {
+  const worn = itemByInstance(progress.inventory, hero.equipped[slot]);
+  const wornDef = worn ? ITEM_BY_ID[worn.itemId] : null;
+  const legal = freeItemsForSlot(progress, slot, className);
+
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      if (e.key === "Escape") onClose();
+    }
+    window.addEventListener("keydown", onKey);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.body.style.overflow = prev;
+    };
+  }, [onClose]);
+
+  return (
+    <div
+      className={`gear-picker-modal${closing ? " is-closing" : " is-open"}`}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="gear-picker-title"
+    >
+      <button
+        type="button"
+        className="gear-picker-backdrop"
+        aria-label="Close gear picker"
+        onClick={onClose}
+      />
+      <div className="gear-picker-panel">
+        <div className="gear-picker-top">
+          <div>
+            <p className="eyebrow">Gear picker</p>
+            <h2 id="gear-picker-title" className="gear-picker-title">
+              {SLOT_LABEL[slot]}
+            </h2>
+            <p className="muted gear-picker-lead">
+              {className}-legal relics only. Select one to equip.
+            </p>
+          </div>
+          <button type="button" className="lof-btn ghost" onClick={onClose}>
+            Close
+          </button>
+        </div>
+
+        <div className="gear-picker-current">
+          <span className="eyebrow">Currently equipped</span>
+          {wornDef ? (
+            <p>
+              <strong>{wornDef.name}</strong>
+              <span className="muted"> · +{wornDef.power} GS</span>
+            </p>
+          ) : (
+            <p className="muted">Empty slot</p>
+          )}
+          {worn && (
+            <button
+              type="button"
+              className="lof-btn compact"
+              onClick={onUnequip}
+            >
+              Unequip
+            </button>
+          )}
+        </div>
+
+        <div className="gear-picker-list-wrap">
+          <p className="eyebrow">Available inventory</p>
+          {legal.length === 0 ? (
+            <p className="muted gear-picker-empty">
+              No free {SLOT_LABEL[slot].toLowerCase()} pieces this class can
+              wear. Win stages or summon for more relics.
+            </p>
+          ) : (
+            <ul className="gear-picker-list">
+              {legal.map((it) => {
+                const d = ITEM_BY_ID[it.itemId];
+                if (!d) return null;
+                return (
+                  <li key={it.instanceId}>
+                    <button
+                      type="button"
+                      className="gear-picker-item"
+                      onClick={() => onEquip(it.instanceId, d.name)}
+                    >
+                      <span className="gear-picker-item-name">{d.name}</span>
+                      <span className="gear-picker-item-meta">
+                        +{d.power} GS
+                        {d.armorWeight ? ` · ${d.armorWeight}` : ""}
+                        {d.weaponKind ? ` · ${d.weaponKind}` : ""}
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -15,13 +15,12 @@ import {
   PANE_RIGHT,
   PANE_WEAPONS,
   SLOT_LABEL,
-  blockedItemsForSlot,
   freeItemsForSlot,
   itemByInstance,
   tierFromGearScore,
 } from "@/game/gear";
-import { classEquipError } from "@/game/classGear";
 import { listDuplicates } from "@/game/progress";
+import { GearSlotPicker } from "@/components/GearSlotPicker";
 import { SkillTreeGraph } from "@/components/SkillTreeGraph";
 import {
   availableSkillPoints,
@@ -96,7 +95,9 @@ export default function CharacterPage() {
   const instanceId = params.instanceId;
   const router = useRouter();
   const { progress, equip, ascend, unlockNode } = useGame();
-  const [activeSlot, setActiveSlot] = useState<EquipSlot | null>("mainHand");
+  const [activeSlot, setActiveSlot] = useState<EquipSlot | null>(null);
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [pickerClosing, setPickerClosing] = useState(false);
   const [activeTab, setActiveTab] = useState<CharTab>("stats");
   const [msg, setMsg] = useState<string | null>(null);
   const [treeOpen, setTreeOpen] = useState(false);
@@ -116,6 +117,22 @@ export default function CharacterPage() {
     }, 280);
   }
 
+  function openSlotPicker(slot: EquipSlot) {
+    setActiveSlot(slot);
+    setActiveTab("equip");
+    setPickerClosing(false);
+    setPickerOpen(true);
+  }
+
+  function closeSlotPicker() {
+    if (pickerClosing) return;
+    setPickerClosing(true);
+    window.setTimeout(() => {
+      setPickerOpen(false);
+      setPickerClosing(false);
+    }, 240);
+  }
+
   const hero = useMemo(
     () => progress.heroes.find((h) => h.instanceId === instanceId) ?? null,
     [progress.heroes, instanceId],
@@ -132,10 +149,6 @@ export default function CharacterPage() {
   const freeForActive =
     hero && def && activeSlot
       ? freeItemsForSlot(progress, activeSlot, def.className)
-      : [];
-  const blockedForActive =
-    hero && def && activeSlot
-      ? blockedItemsForSlot(progress, activeSlot, def.className)
       : [];
   const wornActive =
     hero && activeSlot
@@ -282,94 +295,33 @@ export default function CharacterPage() {
 
           {activeTab === "equip" && (
             <>
-              <h2 className="equip-heading">
-                Equip {activeSlot ? `· ${SLOT_LABEL[activeSlot]}` : ""}
-              </h2>
-              {!activeSlot ? (
-                <p className="muted">Select a slot on the character pane.</p>
-              ) : (
+              <h2 className="equip-heading">Equip</h2>
+              <p className="muted char-class-rule" style={{ margin: "0 0 0.55rem" }}>
+                Tap a paper-doll slot to open the gear picker. Only{" "}
+                {def.className}-legal relics are listed.
+              </p>
+              {activeSlot ? (
                 <>
                   <p className="char-equip-current">
+                    {SLOT_LABEL[activeSlot]}:{" "}
                     {wornActiveDef
-                      ? `Wearing ${wornActiveDef.name} (+${wornActiveDef.power} GS)`
-                      : "Empty slot — placeholders await relics."}
+                      ? `${wornActiveDef.name} (+${wornActiveDef.power} GS)`
+                      : "empty"}
+                    {" · "}
+                    {freeForActive.length} available
                   </p>
-                  <div className="char-equip-actions">
-                    <p className="muted char-class-rule" style={{ margin: 0 }}>
-                      {def.className} gear rules apply — armor weight &amp;
-                      weapon type.
-                    </p>
-                    {wornActive && (
-                      <button
-                        type="button"
-                        className="lof-btn compact"
-                        onClick={() => {
-                          const res = equip(hero.instanceId, activeSlot, null);
-                          if (res.error) flash(res.error);
-                          else flash("Unequipped");
-                        }}
-                      >
-                        Unequip
-                      </button>
-                    )}
-                    {freeForActive.length === 0 &&
-                    blockedForActive.length === 0 ? (
-                      <p className="muted" style={{ margin: 0 }}>
-                        No free inventory for this slot. Win stages or summon
-                        for more relics.
-                      </p>
-                    ) : (
-                      <ul className="char-inv-list">
-                        {freeForActive.map((it) => {
-                          const d = ITEM_BY_ID[it.itemId];
-                          if (!d) return null;
-                          return (
-                            <li key={it.instanceId}>
-                              <button
-                                type="button"
-                                className="char-inv-item"
-                                onClick={() => {
-                                  const res = equip(
-                                    hero.instanceId,
-                                    activeSlot,
-                                    it.instanceId,
-                                  );
-                                  if (res.error) flash(res.error);
-                                  else flash(`Equipped ${d.name}`);
-                                }}
-                              >
-                                <span>{d.name}</span>
-                                <span className="muted">+{d.power} GS</span>
-                              </button>
-                            </li>
-                          );
-                        })}
-                        {blockedForActive.map((it) => {
-                          const d = ITEM_BY_ID[it.itemId];
-                          if (!d) return null;
-                          const reason =
-                            classEquipError(def.className, d) ??
-                            `${def.className} can't wear this`;
-                          return (
-                            <li key={it.instanceId}>
-                              <div
-                                className="char-inv-item blocked"
-                                title={reason}
-                                aria-disabled="true"
-                              >
-                                <span>
-                                  {d.name}
-                                  <em className="char-class-block">{reason}</em>
-                                </span>
-                                <span className="muted">+{d.power} GS</span>
-                              </div>
-                            </li>
-                          );
-                        })}
-                      </ul>
-                    )}
-                  </div>
+                  <button
+                    type="button"
+                    className="lof-btn compact"
+                    onClick={() => openSlotPicker(activeSlot)}
+                  >
+                    Open {SLOT_LABEL[activeSlot]} picker
+                  </button>
                 </>
+              ) : (
+                <p className="muted" style={{ margin: 0 }}>
+                  No slot selected yet — choose one on the character pane below.
+                </p>
               )}
             </>
           )}
@@ -456,10 +408,7 @@ export default function CharacterPage() {
                 slot={slot}
                 equippedId={hero.equipped[slot]}
                 active={activeSlot === slot}
-                onSelect={(s) => {
-                  setActiveSlot(s);
-                  setActiveTab("equip");
-                }}
+                onSelect={openSlotPicker}
               />
             ))}
           </div>
@@ -488,10 +437,7 @@ export default function CharacterPage() {
                   slot={slot}
                   equippedId={hero.equipped[slot]}
                   active={activeSlot === slot}
-                  onSelect={(s) => {
-                    setActiveSlot(s);
-                    setActiveTab("equip");
-                  }}
+                  onSelect={openSlotPicker}
                 />
               ))}
             </div>
@@ -504,10 +450,7 @@ export default function CharacterPage() {
                 slot={slot}
                 equippedId={hero.equipped[slot]}
                 active={activeSlot === slot}
-                onSelect={(s) => {
-                  setActiveSlot(s);
-                  setActiveTab("equip");
-                }}
+                onSelect={openSlotPicker}
               />
             ))}
           </div>
@@ -530,6 +473,33 @@ export default function CharacterPage() {
       </div>
 
       {msg && <p className="idle-toast">{msg}</p>}
+
+      {pickerOpen && activeSlot && (
+        <GearSlotPicker
+          slot={activeSlot}
+          hero={hero}
+          className={def.className}
+          progress={progress}
+          closing={pickerClosing}
+          onClose={closeSlotPicker}
+          onEquip={(itemInstanceId, itemName) => {
+            const res = equip(hero.instanceId, activeSlot, itemInstanceId);
+            if (res.error) flash(res.error);
+            else {
+              flash(`Equipped ${itemName}`);
+              closeSlotPicker();
+            }
+          }}
+          onUnequip={() => {
+            const res = equip(hero.instanceId, activeSlot, null);
+            if (res.error) flash(res.error);
+            else {
+              flash("Unequipped");
+              closeSlotPicker();
+            }
+          }}
+        />
+      )}
 
       {tree && treeOpen && (
         <div
