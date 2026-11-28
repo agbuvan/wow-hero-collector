@@ -30,11 +30,21 @@ export const MAX_HERO_LEVEL = 80;
 
 /**
  * Applied when baking zone stage rewards from design seeds.
- * Keeps clear purses and forever-farm XP sparse vs the steep curve.
+ * Gold and forever-farm XP stay sparse vs the steep curve.
+ * Quest clear XP is band-calibrated in stages.ts (full zone clear ≈
+ * 5-hero party from levelMin → near levelMax) — not scaled here.
  */
 export const CLEAR_GOLD_SCALE = 0.4;
-export const CLEAR_XP_SCALE = 0.28;
+/** Unused for quest clears (band-tuned). Kept for tooling compatibility. */
+export const CLEAR_XP_SCALE = 1;
 export const FARM_XP_SCALE = 0.32;
+
+/**
+ * Fraction of the levelMin→levelMax XP band that a full quest clear grants
+ * per hero (split across TEAM_SIZE). 1.0 lands at levelMax (e.g. Brindle 1→12).
+ * Open-world grind remains for gold/mats and catch-up XP.
+ */
+export const ZONE_CLEAR_XP_BAND_FRACTION = 1;
 
 /** Chance each survivor drops a gear item on victory */
 export const VICTORY_ITEM_DROP_CHANCE = 0.4;
