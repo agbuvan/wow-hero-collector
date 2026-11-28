@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useGame } from "@/components/GameProvider";
 import { HERO_BY_ID } from "@/content/heroes";
 import { FACTION_BY_ID } from "@/content/factions";
@@ -88,6 +88,7 @@ export default function CharacterPage() {
   const { progress, equip, ascend, unlockNode } = useGame();
   const [activeSlot, setActiveSlot] = useState<EquipSlot | null>("mainHand");
   const [msg, setMsg] = useState<string | null>(null);
+  const [treeOpen, setTreeOpen] = useState(false);
 
   const hero = useMemo(
     () => progress.heroes.find((h) => h.instanceId === instanceId) ?? null,
@@ -120,6 +121,20 @@ export default function CharacterPage() {
     setMsg(text);
     window.setTimeout(() => setMsg(null), 2400);
   }
+
+  useEffect(() => {
+    if (!treeOpen) return;
+    function onKey(e: KeyboardEvent) {
+      if (e.key === "Escape") setTreeOpen(false);
+    }
+    window.addEventListener("keydown", onKey);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.body.style.overflow = prev;
+    };
+  }, [treeOpen]);
 
   if (!hero || !def || !stats) {
     return (
@@ -418,9 +433,10 @@ export default function CharacterPage() {
               <p className="eyebrow">Skill tree</p>
               <h2 className="skill-tree-title">{tree.title}</h2>
               <p className="muted skill-tree-lead">
-                Branching paths unique to {def.name}. Specialize — unlock
-                abilities, gain stats, enhance or mutate skills. Points from
-                levels &amp; stars; free, no paywall.
+                One deep forever tree — {tree.nodes.length} nodes across{" "}
+                {Math.max(...tree.nodes.map((n) => n.row)) + 1} rows with
+                multi-rank talents, side branches, and prerequisite paths.
+                Opens in a dedicated window so the grid has room to breathe.
               </p>
             </div>
             <div className="skill-points-pill">
@@ -431,19 +447,13 @@ export default function CharacterPage() {
               </span>
             </div>
           </div>
-
-          <SkillTreeGraph
-            tree={tree}
-            hero={hero}
-            onUnlock={(nodeId) => {
-              const res = unlockNode(hero.instanceId, nodeId);
-              if (res.error) flash(res.error);
-              else {
-                const node = tree.nodes.find((n) => n.id === nodeId);
-                flash(`Unlocked ${node?.name ?? "node"}`);
-              }
-            }}
-          />
+          <button
+            type="button"
+            className="lof-btn"
+            onClick={() => setTreeOpen(true)}
+          >
+            Open skill tree
+          </button>
         </section>
       )}
 
@@ -455,6 +465,64 @@ export default function CharacterPage() {
       >
         Return to roster
       </button>
+
+      {tree && treeOpen && (
+        <div
+          className="skill-tree-modal"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="skill-tree-modal-title"
+        >
+          <button
+            type="button"
+            className="skill-tree-modal-backdrop"
+            aria-label="Close skill tree"
+            onClick={() => setTreeOpen(false)}
+          />
+          <div className="skill-tree-modal-panel">
+            <div className="skill-tree-modal-top">
+              <div>
+                <p className="eyebrow">Forever talent tree</p>
+                <h2 id="skill-tree-modal-title" className="skill-tree-title">
+                  {tree.title}
+                </h2>
+                <p className="muted skill-tree-lead">
+                  Scroll the dense grid. Points scale with levels &amp; stars —
+                  free play, no paywall. Close returns to the character screen.
+                </p>
+              </div>
+              <div className="skill-tree-modal-actions">
+                <div className="skill-points-pill">
+                  <span className="eyebrow">Points</span>
+                  <strong>{pointsLeft} free</strong>
+                  <span className="muted">
+                    {pointsSpent} spent · {pointsTotal} total
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  className="lof-btn ghost"
+                  onClick={() => setTreeOpen(false)}
+                >
+                  Close
+                </button>
+              </div>
+            </div>
+            <SkillTreeGraph
+              tree={tree}
+              hero={hero}
+              onUnlock={(nodeId) => {
+                const res = unlockNode(hero.instanceId, nodeId);
+                if (res.error) flash(res.error);
+                else {
+                  const node = tree.nodes.find((n) => n.id === nodeId);
+                  flash(`Unlocked ${node?.name ?? "node"}`);
+                }
+              }}
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 }
