@@ -24,6 +24,13 @@ export const MATERIALS: MaterialDef[] = [
     tier: 1,
     blurb: "Common greenery along Willowbrook lanes.",
   },
+  {
+    id: "copper-nugget",
+    name: "Copper Nugget",
+    kind: "ore",
+    tier: 1,
+    blurb: "Soft meadow copper from Copperwell digs — starter plate and blades.",
+  },
 
   // Tier 2 — Hollowfen Reach
   {

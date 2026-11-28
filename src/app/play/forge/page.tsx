@@ -16,6 +16,7 @@ import {
   isTrainerRecipe,
   recipesForCategory,
 } from "@/content/recipes";
+import { CRAFT_TRAINER_BY_ID } from "@/content/trainers";
 import { SLOT_LABEL, ownedItemPower } from "@/game/gear";
 import {
   canAffordRecipe,
@@ -120,10 +121,10 @@ export default function ForgePage() {
       <p className="eyebrow">Bastion forge</p>
       <h1 className="page-title">Craft & Enchant</h1>
       <p className="page-lead">
-        Buy starter patterns from the craft trainer for gold. Higher and rarer
-        patterns drop from quests, farms, and dungeons — those stay sealed until
-        found. Craft menus are split by gear type. Enchanting adds +
-        {Math.round(ENCHANT_POWER_PER_RANK * 100)}% power per rank (max +
+        Buy starter patterns from the matching craft-type trainer for gold.
+        Higher and rarer patterns drop from quests, farms, and dungeons — those
+        stay sealed until found. Craft menus are split by gear type. Enchanting
+        adds +{Math.round(ENCHANT_POWER_PER_RANK * 100)}% power per rank (max +
         {MAX_ENCHANT_LEVEL}). Class restrictions still apply when equipping.
       </p>
       <p className="muted" style={{ marginTop: "-0.35rem" }}>
@@ -152,7 +153,13 @@ export default function ForgePage() {
           Enchant
         </button>
         <Link href="/play/trainer" className="lof-btn ghost compact">
-          Trainer
+          Trainers
+        </Link>
+        <Link
+          href={`/play/trainer/${category}`}
+          className="lof-btn ghost compact"
+        >
+          {CRAFT_TRAINER_BY_ID[category].label} trainer
         </Link>
         <Link href="/play/campaign" className="lof-btn ghost compact">
           Farm zones
@@ -255,8 +262,9 @@ export default function ForgePage() {
                   Trainer basics · {trainerLockedInCategory.length}
                 </h2>
                 <p className="muted" style={{ marginTop: 0 }}>
-                  Starter patterns are sold by Maestra Quill for gold — not
-                  grind drops.
+                  Starter patterns are sold by{" "}
+                  {CRAFT_TRAINER_BY_ID[category].name} for gold — not grind
+                  drops.
                 </p>
                 <ul className="forge-locked-list">
                   {trainerLockedInCategory.map((recipe) => (
@@ -264,8 +272,10 @@ export default function ForgePage() {
                       <strong>{recipe.name}</strong>
                       <span className="muted">
                         {" "}
-                        — {recipe.trainerCost}g at the{" "}
-                        <Link href="/play/trainer">craft trainer</Link>
+                        — {recipe.trainerCost}g at{" "}
+                        <Link href={`/play/trainer/${category}`}>
+                          {CRAFT_TRAINER_BY_ID[category].name}
+                        </Link>
                       </span>
                     </li>
                   ))}
@@ -300,7 +310,8 @@ export default function ForgePage() {
                 trainerLockedInCategory.length > 0) && (
               <p className="muted">
                 No {CRAFT_MENU_CATEGORIES.find((c) => c.id === category)?.label}{" "}
-                patterns learned yet — visit the trainer or keep grinding.
+                patterns learned yet — visit{" "}
+                {CRAFT_TRAINER_BY_ID[category].name} or keep grinding.
               </p>
             )}
           </div>
