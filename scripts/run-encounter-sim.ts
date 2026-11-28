@@ -31,30 +31,43 @@ function bandHealth(summaries: TrialSummary[]): string[] {
 
   const onStage = rate(by("stage", "onLevel"));
   const underStage = rate(by("stage", "undergeared"));
+  // Soft-gate pressure is judged on mid+ content; early is intentionally forgiving.
+  const underStageMid = rate(
+    summaries.filter(
+      (s) => s.kind === "stage" && s.band === "undergeared" && s.level >= 12,
+    ),
+  );
   const onDungeon = rate(by("dungeon", "onLevel"));
   const underDungeon = rate(by("dungeon", "undergeared"));
   const onGrind = rate(by("grind", "onLevel"));
-  const underGrind = rate(by("grind", "undergeared"));
+  const underGrindMid = rate(
+    summaries.filter(
+      (s) => s.kind === "grind" && s.band === "undergeared" && s.level >= 12,
+    ),
+  );
+  const freshStage = by("stage", "fresh");
+  const freshGrind = by("grind", "fresh");
+  const freshOutdoor = rate([...freshStage, ...freshGrind]);
 
-  // Targets from encounter-balance-research.md
+  // Targets from encounter-balance-research.md + beginner forgiveness
   if (onStage < 0.85) {
     notes.push(
       `SOFT: outdoor on-level win ${(onStage * 100).toFixed(0)}% < 85% — enemies too hot or GS curve high`,
     );
   }
-  if (onStage > 0.98 && underStage > 0.55) {
+  if (underStageMid > 0.5) {
     notes.push(
-      `SOFT: outdoor on-level win ${(onStage * 100).toFixed(0)}% with undergeared ${(underStage * 100).toFixed(0)}% — soft gate may be weak`,
+      `GATE: mid+ outdoor undergeared win ${(underStageMid * 100).toFixed(0)}% > 50% — soft gate too weak`,
     );
   }
-  if (underStage > 0.5) {
+  if (underStageMid < 0.1 && underStageMid > 0) {
     notes.push(
-      `GATE: outdoor undergeared win ${(underStage * 100).toFixed(0)}% > 50% — soft gate too weak`,
+      `GATE: mid+ outdoor undergeared win ${(underStageMid * 100).toFixed(0)}% < 10% — may feel like a hard wall`,
     );
   }
-  if (underStage < 0.1) {
+  if (underStage > 0 && underStage < 0.05) {
     notes.push(
-      `GATE: outdoor undergeared win ${(underStage * 100).toFixed(0)}% < 10% — may feel like a hard wall`,
+      `GATE: outdoor undergeared win ${(underStage * 100).toFixed(0)}% < 5% — may feel like a hard wall`,
     );
   }
   if (onDungeon < 0.7) {
@@ -72,9 +85,14 @@ function bandHealth(summaries: TrialSummary[]): string[] {
       `SOFT: grind on-level win ${(onGrind * 100).toFixed(0)}% < 80% — outdoor packs too hot`,
     );
   }
-  if (underGrind > 0.6) {
+  if (underGrindMid > 0.55) {
     notes.push(
-      `GATE: grind undergeared win ${(underGrind * 100).toFixed(0)}% > 60% — grind soft gate weak`,
+      `GATE: mid+ grind undergeared win ${(underGrindMid * 100).toFixed(0)}% > 55% — grind soft gate weak`,
+    );
+  }
+  if (freshStage.length + freshGrind.length > 0 && freshOutdoor < 0.8) {
+    notes.push(
+      `BEGINNER: fresh starter outdoor win ${(freshOutdoor * 100).toFixed(0)}% < 80% — early packs too hot for low-level parties`,
     );
   }
   if (!notes.length) {

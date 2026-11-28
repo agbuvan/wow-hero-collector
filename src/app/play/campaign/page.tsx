@@ -88,8 +88,9 @@ export default function CampaignPage() {
       <h1 className="page-title">Campaign Trails</h1>
       <p className="page-lead">
         Chained one-time quests with story sheets — accept, clear, done. Hunt
-        random outdoor packs separately for sparse XP, gold, and mats. Enemy
-        strength gates progress, not stamina. Party avg Lv {partyLevel} ·{" "}
+        random outdoor packs separately for sparse XP, gold, and mats. Early
+        trails stay forgiving for fresh parties; foes scale as you grow. Soft
+        gates only — no hard level locks. Party avg Lv {partyLevel} ·{" "}
         {cleared}/{CAMPAIGN_STAGE_COUNT} quests cleared.
       </p>
 
