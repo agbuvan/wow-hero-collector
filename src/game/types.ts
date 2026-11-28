@@ -274,7 +274,7 @@ export interface StageDef {
   flavor: string;
   /** Short objective lines for the accept sheet. */
   objectives: string[];
-  /** Prerequisite quest ids that must be cleared first (chain / light branch). */
+  /** Prerequisite quest ids that must be cleared first (short chain link). */
   requires: string[];
   /** Short trail label (Mine, Grove, Ruins…). */
   farmTag: string;

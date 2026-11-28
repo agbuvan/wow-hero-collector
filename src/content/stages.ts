@@ -1,9 +1,11 @@
 import {
   CLEAR_GOLD_SCALE,
-  CLEAR_XP_SCALE,
   FARM_XP_SCALE,
+  TEAM_SIZE,
+  ZONE_CLEAR_XP_BAND_FRACTION,
 } from "@/content/constants";
 import { packZoneFoes } from "@/content/enemies";
+import { simulateLevelAfterXp, xpBetweenLevels } from "@/game/stats";
 import type {
   GrindSpotDef,
   MaterialDropDef,
@@ -42,16 +44,24 @@ type ZoneBlueprint = RegionDef & {
   farmTags: string[];
   /** Pre-scale clear gold at zone entry → exit. */
   goldRange: [number, number];
-  /** Pre-scale clear XP at zone entry → exit. */
-  xpRange: [number, number];
   /** Pre-scale forever-farm XP at zone entry → exit. */
   farmXpRange: [number, number];
 };
 
+export type ZoneChainLayout = {
+  regionId: string;
+  chainIndex: number;
+  /** Inclusive quest indices within the zone (0-based). */
+  start: number;
+  length: number;
+  questIds: string[];
+};
+
 /**
  * Classic forever-style leveling zones (original IP).
- * Quests are generated to classic-zone density; rewards stay scarce via
- * CLEAR_* / FARM_* scales (do not soften the #24 XP curve).
+ * Quest clear XP is band-calibrated so a full 5-hero clear lands near
+ * levelMax. Gold / farm XP stay scarce via CLEAR_GOLD / FARM scales.
+ * Each zone has several independent short quest chains (not one spine).
  */
 const ZONE_BLUEPRINTS: ZoneBlueprint[] = [
   {
@@ -112,7 +122,6 @@ const ZONE_BLUEPRINTS: ZoneBlueprint[] = [
     ],
     farmTags: ["Road", "Hills", "Mill", "Farm", "Ford", "Grove", "Camp", "Path"],
     goldRange: [18, 55],
-    xpRange: [22, 70],
     farmXpRange: [8, 22],
   },
   {
@@ -172,7 +181,6 @@ const ZONE_BLUEPRINTS: ZoneBlueprint[] = [
     ],
     farmTags: ["Crossing", "Cairn", "Bridge", "Marsh", "Pool", "Dock", "Trail", "Nest"],
     goldRange: [40, 90],
-    xpRange: [55, 120],
     farmXpRange: [18, 40],
   },
   {
@@ -231,7 +239,6 @@ const ZONE_BLUEPRINTS: ZoneBlueprint[] = [
     ],
     farmTags: ["Road", "Gate", "Rise", "Camp", "Quarry", "Ridge", "Yard", "Beacon"],
     goldRange: [70, 140],
-    xpRange: [95, 180],
     farmXpRange: [30, 58],
   },
   {
@@ -290,7 +297,6 @@ const ZONE_BLUEPRINTS: ZoneBlueprint[] = [
     ],
     farmTags: ["Pier", "Vault", "Spire", "Cove", "Dock", "Quay", "Reef", "Hall"],
     goldRange: [100, 190],
-    xpRange: [140, 250],
     farmXpRange: [42, 75],
   },
   {
@@ -348,7 +354,6 @@ const ZONE_BLUEPRINTS: ZoneBlueprint[] = [
     ],
     farmTags: ["Gate", "Grove", "Crown", "Path", "Camp", "Dell", "Nest", "Circle"],
     goldRange: [135, 250],
-    xpRange: [190, 340],
     farmXpRange: [55, 95],
   },
   {
@@ -405,7 +410,6 @@ const ZONE_BLUEPRINTS: ZoneBlueprint[] = [
     ],
     farmTags: ["Mine", "Gulch", "Camp", "Ridge", "Pass", "Quarry", "Shelf", "Gate"],
     goldRange: [180, 320],
-    xpRange: [260, 450],
     farmXpRange: [75, 125],
   },
   {
@@ -461,7 +465,6 @@ const ZONE_BLUEPRINTS: ZoneBlueprint[] = [
     ],
     farmTags: ["Approach", "Court", "Vault", "Hall", "Crypt", "Gallery", "Cloister", "Altar"],
     goldRange: [240, 410],
-    xpRange: [340, 560],
     farmXpRange: [95, 155],
   },
   {
@@ -526,7 +529,6 @@ const ZONE_BLUEPRINTS: ZoneBlueprint[] = [
       "Crown",
     ],
     goldRange: [320, 520],
-    xpRange: [450, 720],
     farmXpRange: [120, 190],
   },
 ];
@@ -620,36 +622,96 @@ function questObjectives(
 }
 
 /**
- * Build prereq indices: mostly linear spine with light forks that merge.
- * Quest 0 is always open; forks appear every ~7 steps when space allows.
+ * Split a zone into several independent short chains (not one giant spine).
+ * Each chain head is available immediately; links are linear with an optional
+ * light mid-chain fork on even-numbered longer chains.
  */
-function buildRequireIndices(count: number): number[][] {
-  const req: number[][] = Array.from({ length: count }, () => []);
-  if (count <= 1) return req;
-  let prev = 0;
-  let i = 1;
-  while (i < count) {
-    const remaining = count - i;
-    const wantBranch = remaining >= 3 && (i % 7 === 0 || remaining === 3);
-    if (wantBranch) {
-      req[i] = [prev];
-      req[i + 1] = [prev];
-      req[i + 2] = [i, i + 1];
-      prev = i + 2;
-      i += 3;
-    } else {
-      req[i] = [prev];
-      prev = i;
-      i += 1;
-    }
+function buildMultiChainRequireIndices(count: number): {
+  requires: number[][];
+  chains: { start: number; length: number }[];
+} {
+  const requires: number[][] = Array.from({ length: count }, () => []);
+  const chains: { start: number; length: number }[] = [];
+  if (count <= 0) return { requires, chains };
+  if (count === 1) {
+    chains.push({ start: 0, length: 1 });
+    return { requires, chains };
   }
-  return req;
+
+  // ~7–9 quests per chain → classic forever feel of many short trails.
+  const TARGET_LEN = 8;
+  const chainCount = Math.max(2, Math.round(count / TARGET_LEN));
+  const base = Math.floor(count / chainCount);
+  const rem = count % chainCount;
+
+  let offset = 0;
+  for (let c = 0; c < chainCount; c++) {
+    const len = base + (c < rem ? 1 : 0);
+    chains.push({ start: offset, length: len });
+
+    let i = 1;
+    let prev = offset;
+    while (i < len) {
+      const abs = offset + i;
+      const remaining = len - i;
+      const wantFork =
+        remaining >= 3 && len >= 7 && i === Math.floor(len / 2) && c % 2 === 0;
+      if (wantFork) {
+        requires[abs] = [prev];
+        requires[abs + 1] = [prev];
+        requires[abs + 2] = [abs, abs + 1];
+        prev = abs + 2;
+        i += 3;
+      } else {
+        requires[abs] = [prev];
+        prev = abs;
+        i += 1;
+      }
+    }
+    offset += len;
+  }
+  return { requires, chains };
+}
+
+/**
+ * Party-wide clear XP budget so a full TEAM_SIZE clear of every quest
+ * advances each hero from levelMin to near levelMax.
+ */
+function zoneClearXpBudget(zone: ZoneBlueprint): number {
+  const bandXp = xpBetweenLevels(zone.levelMin, zone.levelMax);
+  const perHero = Math.round(bandXp * ZONE_CLEAR_XP_BAND_FRACTION);
+  return Math.max(zone.questCount, perHero * TEAM_SIZE);
+}
+
+/** Populated while baking STAGES — independent short chains per zone. */
+const zoneChainLayouts: ZoneChainLayout[] = [];
+
+/** Mild entry→exit ramp weights; sum-normalized to the party XP budget. */
+function distributeClearXp(count: number, budget: number): number[] {
+  if (count <= 0) return [];
+  const weights = Array.from({ length: count }, (_, i) => {
+    const t = count === 1 ? 1 : i / (count - 1);
+    return lerp(0.75, 1.25, t);
+  });
+  const sumW = weights.reduce((a, b) => a + b, 0);
+  const raw = weights.map((w) => (budget * w) / sumW);
+  const floored = raw.map((v) => Math.max(1, Math.floor(v)));
+  let spent = floored.reduce((a, b) => a + b, 0);
+  // Sprinkle remainder so totals land on the budget.
+  let guard = 0;
+  while (spent < budget && guard < count * 4) {
+    floored[guard % count]! += 1;
+    spent += 1;
+    guard += 1;
+  }
+  return floored;
 }
 
 function buildZoneQuests(zone: ZoneBlueprint): StageDef[] {
   const usedNames = new Set<string>();
   const count = zone.questCount;
-  const requireIdx = buildRequireIndices(count);
+  const { requires: requireIdx, chains } = buildMultiChainRequireIndices(count);
+  const xpPerQuest = distributeClearXp(count, zoneClearXpBudget(zone));
 
   const drafts: StageDef[] = Array.from({ length: count }, (_, qi) => {
     const t = count <= 1 ? 1 : qi / (count - 1);
@@ -679,7 +741,7 @@ function buildZoneQuests(zone: ZoneBlueprint): StageDef[] {
           (qi % 3 === 0 ? 1 : 0) +
           (level > zone.levelMin + 4 ? 1 : 0);
     const clearGold = Math.round(lerp(zone.goldRange[0], zone.goldRange[1], t));
-    const clearXp = Math.round(lerp(zone.xpRange[0], zone.xpRange[1], t));
+    const clearXp = xpPerQuest[qi] ?? 1;
     const clearShards =
       tough ? Math.max(1, Math.round(1 + t * 4)) : (qi + 1) % 8 === 0 ? 1 : 0;
     const id = `${zone.id}-${slugify(name)}-${qi + 1}`;
@@ -694,7 +756,7 @@ function buildZoneQuests(zone: ZoneBlueprint): StageDef[] {
       enemies: packZoneFoes(zone.id, level, enemyCount, tough),
       rewards: {
         gold: Math.max(1, Math.round(clearGold * CLEAR_GOLD_SCALE)),
-        xp: Math.max(1, Math.round(clearXp * CLEAR_XP_SCALE)),
+        xp: clearXp,
         ...(clearShards > 0 ? { shards: clearShards } : {}),
       },
       flavor: questFlavor(zone, place, verb, qi),
@@ -704,6 +766,16 @@ function buildZoneQuests(zone: ZoneBlueprint): StageDef[] {
       farmMaterials: materialTable(zone.materialIds, qi),
     };
   });
+
+  // Stash chain metadata keyed by region for reports / UI.
+  const layouts: ZoneChainLayout[] = chains.map((c, chainIndex) => ({
+    regionId: zone.id,
+    chainIndex,
+    start: c.start,
+    length: c.length,
+    questIds: Array.from({ length: c.length }, (_, j) => drafts[c.start + j]!.id),
+  }));
+  zoneChainLayouts.push(...layouts);
 
   return drafts.map((draft, qi) => ({
     ...draft,
@@ -819,3 +891,55 @@ export function grindsByRegion(regionId: string) {
 export const ZONE_QUEST_COUNTS: Record<string, number> = Object.fromEntries(
   ZONE_BLUEPRINTS.map((z) => [z.id, z.questCount]),
 );
+
+/** Independent short chain layouts baked with STAGES. */
+export const ZONE_CHAIN_LAYOUTS: ZoneChainLayout[] = zoneChainLayouts;
+
+export function chainsForRegion(regionId: string): ZoneChainLayout[] {
+  return ZONE_CHAIN_LAYOUTS.filter((c) => c.regionId === regionId);
+}
+
+export type ZoneClearProjection = {
+  regionId: string;
+  name: string;
+  levelMin: number;
+  levelMax: number;
+  questCount: number;
+  chainCount: number;
+  chainLengths: number[];
+  totalClearXp: number;
+  perHeroXp: number;
+  /** Expected party level after full clear starting at levelMin (5 survivors). */
+  expectedLevel: number;
+  expectedXpIntoLevel: number;
+};
+
+/** Expected party level after clearing every quest with a full TEAM_SIZE party. */
+export function projectZoneClear(
+  regionId: string,
+): ZoneClearProjection | null {
+  const zone = ZONE_BLUEPRINTS.find((z) => z.id === regionId);
+  if (!zone) return null;
+  const stages = stagesByRegion(regionId);
+  const totalClearXp = stages.reduce((sum, s) => sum + s.rewards.xp, 0);
+  const perHeroXp = Math.floor(totalClearXp / TEAM_SIZE);
+  const end = simulateLevelAfterXp(zone.levelMin, perHeroXp);
+  const chains = chainsForRegion(regionId);
+  return {
+    regionId: zone.id,
+    name: zone.name,
+    levelMin: zone.levelMin,
+    levelMax: zone.levelMax,
+    questCount: stages.length,
+    chainCount: chains.length,
+    chainLengths: chains.map((c) => c.length),
+    totalClearXp,
+    perHeroXp,
+    expectedLevel: end.level,
+    expectedXpIntoLevel: end.xp,
+  };
+}
+
+export function projectAllZoneClears(): ZoneClearProjection[] {
+  return ZONE_BLUEPRINTS.map((z) => projectZoneClear(z.id)!).filter(Boolean);
+}

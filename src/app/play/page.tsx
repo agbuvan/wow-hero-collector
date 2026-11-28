@@ -69,10 +69,11 @@ export default function BastionPage() {
         <div className="panel">
           <h2>Zone board</h2>
           <p>
-            Classic forever zones with chained one-time quests — open a quest
-            sheet, Accept, then clear. Hunt outdoor packs separately for sparse
-            XP, gold, and mats. No stamina — enemy packs gate the trail. Expect
-            a long grind to 80.
+            Classic forever zones with several short quest chains each — open a
+            quest sheet, Accept, then clear. Full zone clears level a party
+            across the band; hunt outdoor packs separately for sparse XP, gold,
+            and mats. No stamina — enemy packs gate the trail. Expect a long
+            grind to 80.
           </p>
           <div className="hub-stat-row">
             <span>

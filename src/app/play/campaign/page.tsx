@@ -9,6 +9,7 @@ import {
   CAMPAIGN_STAGE_COUNT,
   REGIONS,
   STAGES,
+  chainsForRegion,
   grindsByRegion,
   stagesByRegion,
 } from "@/content/stages";
@@ -87,11 +88,12 @@ export default function CampaignPage() {
       <p className="eyebrow">Forever leveling zones</p>
       <h1 className="page-title">Campaign Trails</h1>
       <p className="page-lead">
-        Chained one-time quests with story sheets — accept, clear, done. Hunt
-        random outdoor packs separately for sparse XP, gold, and mats. Early
-        trails stay forgiving for fresh parties; foes scale as you grow. Soft
-        gates only — no hard level locks. Party avg Lv {partyLevel} ·{" "}
-        {cleared}/{CAMPAIGN_STAGE_COUNT} quests cleared.
+        Several short quest chains per zone — accept, clear, done. Clearing a
+        zone levels a full party from its low band to near its high end. Hunt
+        outdoor packs separately for sparse XP, gold, and mats. Early trails
+        stay forgiving; foes scale as you grow. Soft gates only — no hard level
+        locks. Party avg Lv {partyLevel} · {cleared}/{CAMPAIGN_STAGE_COUNT}{" "}
+        quests cleared.
       </p>
 
       {!canBattle && (
@@ -104,6 +106,7 @@ export default function CampaignPage() {
       {REGIONS.map((region) => {
         const stages = stagesByRegion(region.id);
         if (!stages.length) return null;
+        const chains = chainsForRegion(region.id);
         const visible = visibleQuestsForRegion(progress, region.id, stages);
         const available = visible.filter((s) => isQuestAvailable(progress, s.id));
         const accepted = visible.filter(
@@ -130,8 +133,8 @@ export default function CampaignPage() {
               <div>
                 <p className="eyebrow" style={{ marginBottom: "0.2rem" }}>
                   Lv {region.levelMin}–{region.levelMax}
-                  {inBand ? " · recommended" : ""} · {stages.length} quests ·
-                  chain
+                  {inBand ? " · recommended" : ""} · {stages.length} quests ·{" "}
+                  {chains.length} chains
                 </p>
                 <h2 style={{ marginBottom: "0.25rem" }}>{region.name}</h2>
                 <p className="muted" style={{ margin: 0 }}>
@@ -197,7 +200,7 @@ export default function CampaignPage() {
                     {available.length} available · {accepted.length} accepted ·{" "}
                     {doneList.length} complete
                     {stages.length - visible.length > 0
-                      ? ` · ${stages.length - visible.length} locked in chain`
+                      ? ` · ${stages.length - visible.length} locked in chains`
                       : ""}
                   </p>
 
@@ -239,7 +242,7 @@ export default function CampaignPage() {
                     <p className="muted" style={{ fontSize: "0.9rem" }}>
                       {zoneCleared >= stages.length
                         ? "All zone quests complete — grind the wilds above for XP and mats."
-                        : "No quests ready — clear an accepted trail to unlock the next link."}
+                        : "No quests ready — clear an accepted trail to unlock the next link, or pick up another chain head."}
                     </p>
                   )}
 

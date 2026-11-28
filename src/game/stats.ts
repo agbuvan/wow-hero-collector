@@ -18,6 +18,40 @@ export function xpToNextLevel(level: number): number {
   );
 }
 
+/** Total XP to advance from `fromLevel` up to (but not past) `toLevel`. */
+export function xpBetweenLevels(fromLevel: number, toLevel: number): number {
+  let total = 0;
+  const lo = Math.max(1, Math.floor(fromLevel));
+  const hi = Math.min(MAX_HERO_LEVEL, Math.floor(toLevel));
+  for (let L = lo; L < hi; L++) {
+    total += xpToNextLevel(L);
+  }
+  return total;
+}
+
+/** Apply raw XP from a starting level (no hero object). */
+export function simulateLevelAfterXp(
+  startLevel: number,
+  amount: number,
+): { level: number; xp: number } {
+  let level = Math.max(1, Math.min(MAX_HERO_LEVEL, Math.floor(startLevel)));
+  let xp = 0;
+  let remaining = Math.max(0, Math.floor(amount));
+  while (remaining > 0 && level < MAX_HERO_LEVEL) {
+    const need = xpToNextLevel(level) - xp;
+    if (remaining >= need) {
+      remaining -= need;
+      level += 1;
+      xp = 0;
+    } else {
+      xp += remaining;
+      remaining = 0;
+    }
+  }
+  if (level >= MAX_HERO_LEVEL) xp = 0;
+  return { level, xp };
+}
+
 export function applyXp(hero: OwnedHero, amount: number): OwnedHero {
   let { level, xp } = hero;
   xp += amount;
