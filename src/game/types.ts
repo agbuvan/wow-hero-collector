@@ -11,6 +11,36 @@ export type Role = "tank" | "damage" | "support";
 export type Row = "front" | "back";
 export type Difficulty = "normal" | "hard";
 
+/** Playable class labels (must match HeroDef.className). */
+export type HeroClass =
+  | "Knight"
+  | "Paladin"
+  | "Ranger"
+  | "Sorceress"
+  | "Duelist"
+  | "Warlord"
+  | "Mystic"
+  | "Warden";
+
+export type ArmorWeight = "cloth" | "leather" | "mail" | "plate";
+export type WeaponKind =
+  | "sword"
+  | "mace"
+  | "brand"
+  | "glaive"
+  | "axe"
+  | "bow"
+  | "staff"
+  | "scepter"
+  | "rapier"
+  | "dagger"
+  | "spear"
+  | "shield"
+  | "buckler"
+  | "focus"
+  | "orb"
+  | "jewelry";
+
 /** Character-pane slots (WoW-style paper doll). */
 export type EquipSlot =
   | "head"
@@ -91,6 +121,12 @@ export interface ItemDef {
   slot: EquipSlot;
   /** Power contributed to gear score when equipped */
   power: number;
+  /** Armor category when relevant (head/chest/etc.). */
+  armorWeight?: ArmorWeight;
+  /** Weapon / off-hand kind when relevant. */
+  weaponKind?: WeaponKind;
+  /** Classes allowed to equip this piece. */
+  allowedClasses: HeroClass[];
 }
 
 export interface OwnedItem {

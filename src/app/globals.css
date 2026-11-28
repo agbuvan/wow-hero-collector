@@ -1884,3 +1884,30 @@ input {
   opacity: 0.55;
   cursor: not-allowed;
 }
+
+.char-class-rule {
+  font-size: 0.75rem;
+}
+
+.char-inv-item.blocked {
+  opacity: 0.55;
+  cursor: not-allowed;
+  border-style: dashed;
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.45rem 0.55rem;
+  border: 1px dashed rgba(212, 168, 75, 0.28);
+  background: rgba(5, 7, 12, 0.55);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+.char-class-block {
+  display: block;
+  font-style: normal;
+  font-size: 0.68rem;
+  color: #d4786e;
+  margin-top: 0.15rem;
+}

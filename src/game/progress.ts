@@ -7,13 +7,15 @@ import {
   TEAM_SIZE,
   VICTORY_ITEM_DROP_CHANCE,
 } from "@/content/constants";
+import { HERO_BY_ID } from "@/content/heroes";
 import {
   ITEM_BY_ID,
   ITEMS,
   STARTER_EQUIP_SLOTS,
-  STARTER_ITEM_IDS,
+  STARTER_KITS_BY_CLASS,
 } from "@/content/items";
 import { STAGE_BY_ID, STAGES } from "@/content/stages";
+import { classEquipError } from "./classGear";
 import {
   MAX_HERO_STARS,
   emptyEquipment,
@@ -24,6 +26,7 @@ import {
 import { unlockSkillNode } from "./skillTree";
 import type {
   EquipSlot,
+  HeroClass,
   OwnedHero,
   OwnedItem,
   PlayerProgress,
@@ -40,7 +43,10 @@ function makeStarterKit(
   heroId: string,
   i: number,
 ): { hero: OwnedHero; items: OwnedItem[] } {
-  const items: OwnedItem[] = STARTER_ITEM_IDS.map((itemId, j) => ({
+  const heroDef = HERO_BY_ID[heroId];
+  const className = (heroDef?.className ?? "Knight") as HeroClass;
+  const kitIds = STARTER_KITS_BY_CLASS[className] ?? STARTER_KITS_BY_CLASS.Knight;
+  const items: OwnedItem[] = kitIds.map((itemId, j) => ({
     instanceId: newItemInstanceId(itemId, i * 10 + j + 1),
     itemId,
   }));
@@ -241,6 +247,12 @@ export function equipItem(
     const def = ITEM_BY_ID[item.itemId];
     if (!def || !itemFitsSlot(def.slot, slot)) {
       return { error: "Wrong slot for item" };
+    }
+
+    const heroDef = HERO_BY_ID[hero.heroId];
+    if (heroDef) {
+      const classErr = classEquipError(heroDef.className, def);
+      if (classErr) return { error: classErr };
     }
 
     const used = equippedItemIds(progress.heroes);

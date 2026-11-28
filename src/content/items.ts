@@ -1,4 +1,15 @@
-import type { EquipSlot, ItemDef } from "@/game/types";
+import {
+  UNIVERSAL_CLASSES,
+  classesForArmor,
+  classesForWeapon,
+} from "@/content/classes";
+import type {
+  ArmorWeight,
+  EquipSlot,
+  HeroClass,
+  ItemDef,
+  WeaponKind,
+} from "@/game/types";
 
 const ALL_SLOTS: EquipSlot[] = [
   "head",
@@ -19,95 +30,176 @@ const ALL_SLOTS: EquipSlot[] = [
   "offHand",
 ];
 
+function armor(
+  id: string,
+  name: string,
+  slot: EquipSlot,
+  power: number,
+  weight: ArmorWeight,
+): ItemDef {
+  return {
+    id,
+    name,
+    slot,
+    power,
+    armorWeight: weight,
+    allowedClasses: classesForArmor(weight),
+  };
+}
+
+function weapon(
+  id: string,
+  name: string,
+  slot: "mainHand" | "offHand",
+  power: number,
+  kind: WeaponKind,
+): ItemDef {
+  return {
+    id,
+    name,
+    slot,
+    power,
+    weaponKind: kind,
+    allowedClasses: classesForWeapon(kind),
+  };
+}
+
+function jewelry(
+  id: string,
+  name: string,
+  slot: EquipSlot,
+  power: number,
+): ItemDef {
+  return {
+    id,
+    name,
+    slot,
+    power,
+    weaponKind: "jewelry",
+    allowedClasses: [...UNIVERSAL_CLASSES],
+  };
+}
+
 /** Relic catalog — power sums into gear score when equipped. */
 export const ITEMS: ItemDef[] = [
   // Main hand
-  { id: "oak-blade", name: "Oak Blade", slot: "mainHand", power: 18 },
-  { id: "tide-cutter", name: "Tide Cutter", slot: "mainHand", power: 32 },
-  { id: "ember-glaive", name: "Ember Glaive", slot: "mainHand", power: 48 },
-  { id: "starfall-edge", name: "Starfall Edge", slot: "mainHand", power: 72 },
-  { id: "celestial-brand", name: "Celestial Brand", slot: "mainHand", power: 110 },
-  { id: "thorn-recurve", name: "Thorn Recurve", slot: "mainHand", power: 36 },
-  { id: "void-scepter", name: "Void Scepter", slot: "mainHand", power: 55 },
-  { id: "gilded-rapier", name: "Gilded Rapier", slot: "mainHand", power: 64 },
+  weapon("oak-blade", "Oak Blade", "mainHand", 18, "sword"),
+  weapon("tide-cutter", "Tide Cutter", "mainHand", 32, "sword"),
+  weapon("ember-glaive", "Ember Glaive", "mainHand", 48, "glaive"),
+  weapon("starfall-edge", "Starfall Edge", "mainHand", 72, "sword"),
+  weapon("honor-mace", "Honor Mace", "mainHand", 48, "mace"),
+  weapon("reef-blade", "Reef Blade", "mainHand", 48, "sword"),
+  weapon("celestial-brand", "Celestial Brand", "mainHand", 110, "brand"),
+  weapon("thorn-recurve", "Thorn Recurve", "mainHand", 36, "bow"),
+  weapon("void-scepter", "Void Scepter", "mainHand", 55, "scepter"),
+  weapon("gilded-rapier", "Gilded Rapier", "mainHand", 64, "rapier"),
+  weapon("oak-staff", "Oak Staff", "mainHand", 18, "staff"),
+  weapon("practice-rapier", "Practice Rapier", "mainHand", 18, "rapier"),
+  weapon("grove-spear", "Grove Spear", "mainHand", 18, "spear"),
+  weapon("oak-bow", "Oak Bow", "mainHand", 18, "bow"),
+  weapon("ashen-axe", "Ashen Axe", "mainHand", 34, "axe"),
+  weapon("oak-glaive", "Oak Glaive", "mainHand", 18, "glaive"),
+  weapon("moon-staff", "Moon Staff", "mainHand", 36, "staff"),
+  weapon("warden-lance", "Warden Lance", "mainHand", 48, "spear"),
+
   // Off hand
-  { id: "oak-buckler", name: "Oak Buckler", slot: "offHand", power: 10 },
-  { id: "tide-ward", name: "Tide Ward", slot: "offHand", power: 22 },
-  { id: "ember-focus", name: "Ember Focus", slot: "offHand", power: 34 },
-  { id: "astral-orb", name: "Astral Orb", slot: "offHand", power: 50 },
-  { id: "honor-aegis-guard", name: "Honor Guard", slot: "offHand", power: 78 },
+  weapon("oak-buckler", "Oak Buckler", "offHand", 10, "buckler"),
+  weapon("tide-ward", "Tide Ward", "offHand", 22, "shield"),
+  weapon("ember-focus", "Ember Focus", "offHand", 34, "focus"),
+  weapon("astral-orb", "Astral Orb", "offHand", 50, "orb"),
+  weapon("honor-aegis-guard", "Honor Guard", "offHand", 78, "shield"),
+  weapon("oak-targe", "Oak Targe", "offHand", 10, "shield"),
+  weapon("silk-focus", "Silk Focus", "offHand", 10, "focus"),
+
   // Chest
-  { id: "traveler-mail", name: "Traveler Mail", slot: "chest", power: 16 },
-  { id: "reef-plate", name: "Reef Plate", slot: "chest", power: 30 },
-  { id: "ashen-cuirass", name: "Ashen Cuirass", slot: "chest", power: 46 },
-  { id: "astral-vestments", name: "Astral Vestments", slot: "chest", power: 70 },
-  { id: "honor-aegis", name: "Honor Aegis", slot: "chest", power: 105 },
-  { id: "leafscale-coat", name: "Leafscale Coat", slot: "chest", power: 34 },
-  { id: "obsidian-robes", name: "Obsidian Robes", slot: "chest", power: 52 },
-  { id: "crimson-plate", name: "Crimson Plate", slot: "chest", power: 60 },
+  armor("traveler-mail", "Traveler Mail", "chest", 16, "mail"),
+  armor("reef-plate", "Reef Plate", "chest", 30, "plate"),
+  armor("ashen-cuirass", "Ashen Cuirass", "chest", 46, "plate"),
+  armor("astral-vestments", "Astral Vestments", "chest", 70, "cloth"),
+  armor("honor-aegis", "Honor Aegis", "chest", 105, "plate"),
+  armor("leafscale-coat", "Leafscale Coat", "chest", 34, "leather"),
+  armor("obsidian-robes", "Obsidian Robes", "chest", 52, "cloth"),
+  armor("crimson-plate", "Crimson Plate", "chest", 60, "plate"),
+  armor("traveler-plate", "Traveler Plate", "chest", 16, "plate"),
+  armor("traveler-vest", "Traveler Vest", "chest", 16, "leather"),
+  armor("traveler-robe", "Traveler Robe", "chest", 16, "cloth"),
+
   // Head
-  { id: "traveler-hood", name: "Traveler Hood", slot: "head", power: 8 },
-  { id: "reef-helm", name: "Reef Helm", slot: "head", power: 18 },
-  { id: "ashen-crown", name: "Ashen Crown", slot: "head", power: 28 },
-  { id: "starlit-circlet", name: "Starlit Circlet", slot: "head", power: 42 },
-  // Neck
-  { id: "copper-band", name: "Copper Band", slot: "neck", power: 12 },
-  { id: "moonlit-charm", name: "Moonlit Charm", slot: "neck", power: 26 },
-  { id: "starweave-amulet", name: "Starweave Amulet", slot: "neck", power: 62 },
-  { id: "veil-pendant", name: "Veil Pendant", slot: "neck", power: 44 },
+  armor("traveler-hood", "Traveler Hood", "head", 8, "leather"),
+  armor("reef-helm", "Reef Helm", "head", 18, "plate"),
+  armor("ashen-crown", "Ashen Crown", "head", 28, "plate"),
+  armor("starlit-circlet", "Starlit Circlet", "head", 42, "cloth"),
+  armor("mail-coif", "Mail Coif", "head", 10, "mail"),
+  armor("silk-cowl", "Silk Cowl", "head", 8, "cloth"),
+
+  // Neck / jewelry
+  jewelry("copper-band", "Copper Band", "neck", 12),
+  jewelry("moonlit-charm", "Moonlit Charm", "neck", 26),
+  jewelry("starweave-amulet", "Starweave Amulet", "neck", 62),
+  jewelry("veil-pendant", "Veil Pendant", "neck", 44),
+
   // Shoulders
-  { id: "traveler-pads", name: "Traveler Pads", slot: "shoulders", power: 7 },
-  { id: "reef-pauldrons", name: "Reef Pauldrons", slot: "shoulders", power: 16 },
-  { id: "ashen-mantle", name: "Ashen Mantle", slot: "shoulders", power: 26 },
-  { id: "astral-epaulets", name: "Astral Epaulets", slot: "shoulders", power: 40 },
-  // Back
-  { id: "travel-cloak", name: "Travel Cloak", slot: "back", power: 6 },
-  { id: "tide-cape", name: "Tide Cape", slot: "back", power: 14 },
-  { id: "cinder-drape", name: "Cinder Drape", slot: "back", power: 24 },
-  { id: "starweave-cloak", name: "Starweave Cloak", slot: "back", power: 38 },
+  armor("traveler-pads", "Traveler Pads", "shoulders", 7, "leather"),
+  armor("reef-pauldrons", "Reef Pauldrons", "shoulders", 16, "plate"),
+  armor("ashen-mantle", "Ashen Mantle", "shoulders", 26, "mail"),
+  armor("astral-epaulets", "Astral Epaulets", "shoulders", 40, "cloth"),
+
+  // Back (cloaks — universal)
+  jewelry("travel-cloak", "Travel Cloak", "back", 6),
+  jewelry("tide-cape", "Tide Cape", "back", 14),
+  jewelry("cinder-drape", "Cinder Drape", "back", 24),
+  jewelry("starweave-cloak", "Starweave Cloak", "back", 38),
+
   // Wrists
-  { id: "leather-cuffs", name: "Leather Cuffs", slot: "wrists", power: 5 },
-  { id: "reef-bracers", name: "Reef Bracers", slot: "wrists", power: 12 },
-  { id: "ashen-bands", name: "Ashen Bands", slot: "wrists", power: 20 },
-  { id: "void-bracers", name: "Void Bracers", slot: "wrists", power: 32 },
+  armor("leather-cuffs", "Leather Cuffs", "wrists", 5, "leather"),
+  armor("reef-bracers", "Reef Bracers", "wrists", 12, "plate"),
+  armor("ashen-bands", "Ashen Bands", "wrists", 20, "mail"),
+  armor("void-bracers", "Void Bracers", "wrists", 32, "cloth"),
+
   // Hands
-  { id: "traveler-gloves", name: "Traveler Gloves", slot: "hands", power: 6 },
-  { id: "reef-gauntlets", name: "Reef Gauntlets", slot: "hands", power: 14 },
-  { id: "ashen-grips", name: "Ashen Grips", slot: "hands", power: 22 },
-  { id: "starlit-gloves", name: "Starlit Gloves", slot: "hands", power: 36 },
+  armor("traveler-gloves", "Traveler Gloves", "hands", 6, "leather"),
+  armor("reef-gauntlets", "Reef Gauntlets", "hands", 14, "plate"),
+  armor("ashen-grips", "Ashen Grips", "hands", 22, "mail"),
+  armor("starlit-gloves", "Starlit Gloves", "hands", 36, "cloth"),
+
   // Waist
-  { id: "rope-belt", name: "Rope Belt", slot: "waist", power: 5 },
-  { id: "reef-girdle", name: "Reef Girdle", slot: "waist", power: 13 },
-  { id: "ashen-sash", name: "Ashen Sash", slot: "waist", power: 21 },
-  { id: "honor-belt", name: "Honor Belt", slot: "waist", power: 34 },
+  armor("rope-belt", "Rope Belt", "waist", 5, "leather"),
+  armor("reef-girdle", "Reef Girdle", "waist", 13, "plate"),
+  armor("ashen-sash", "Ashen Sash", "waist", 21, "mail"),
+  armor("honor-belt", "Honor Belt", "waist", 34, "plate"),
+  armor("silk-sash", "Silk Sash", "waist", 5, "cloth"),
+
   // Legs
-  { id: "traveler-pants", name: "Traveler Pants", slot: "legs", power: 9 },
-  { id: "reef-greaves", name: "Reef Greaves", slot: "legs", power: 20 },
-  { id: "ashen-leggings", name: "Ashen Leggings", slot: "legs", power: 30 },
-  { id: "astral-trousers", name: "Astral Trousers", slot: "legs", power: 46 },
+  armor("traveler-pants", "Traveler Pants", "legs", 9, "leather"),
+  armor("reef-greaves", "Reef Greaves", "legs", 20, "plate"),
+  armor("ashen-leggings", "Ashen Leggings", "legs", 30, "mail"),
+  armor("astral-trousers", "Astral Trousers", "legs", 46, "cloth"),
+
   // Feet
-  { id: "traveler-boots", name: "Traveler Boots", slot: "feet", power: 7 },
-  { id: "reef-sabatons", name: "Reef Sabatons", slot: "feet", power: 15 },
-  { id: "ashen-treads", name: "Ashen Treads", slot: "feet", power: 24 },
-  { id: "starlit-boots", name: "Starlit Boots", slot: "feet", power: 38 },
+  armor("traveler-boots", "Traveler Boots", "feet", 7, "leather"),
+  armor("reef-sabatons", "Reef Sabatons", "feet", 15, "plate"),
+  armor("ashen-treads", "Ashen Treads", "feet", 24, "mail"),
+  armor("starlit-boots", "Starlit Boots", "feet", 38, "cloth"),
+
   // Rings
-  { id: "cinder-signet", name: "Cinder Signet", slot: "finger1", power: 40 },
-  { id: "grove-talisman", name: "Grove Band", slot: "finger1", power: 28 },
-  { id: "lion-brooch", name: "Lion Ring", slot: "finger1", power: 58 },
-  { id: "copper-ring", name: "Copper Ring", slot: "finger1", power: 10 },
-  { id: "tide-band", name: "Tide Band", slot: "finger2", power: 11 },
-  { id: "ember-loop", name: "Ember Loop", slot: "finger2", power: 22 },
-  { id: "starweave-ring", name: "Starweave Ring", slot: "finger2", power: 48 },
-  { id: "veil-circle", name: "Veil Circle", slot: "finger2", power: 36 },
+  jewelry("cinder-signet", "Cinder Signet", "finger1", 40),
+  jewelry("grove-talisman", "Grove Band", "finger1", 28),
+  jewelry("lion-brooch", "Lion Ring", "finger1", 58),
+  jewelry("copper-ring", "Copper Ring", "finger1", 10),
+  jewelry("tide-band", "Tide Band", "finger2", 11),
+  jewelry("ember-loop", "Ember Loop", "finger2", 22),
+  jewelry("starweave-ring", "Starweave Ring", "finger2", 48),
+  jewelry("veil-circle", "Veil Circle", "finger2", 36),
+
   // Trinkets
-  { id: "lucky-pebble", name: "Lucky Pebble", slot: "trinket1", power: 8 },
-  { id: "ember-charm", name: "Ember Charm", slot: "trinket1", power: 20 },
-  { id: "eternal-crest", name: "Eternal Crest", slot: "trinket1", power: 95 },
-  { id: "grove-token", name: "Grove Token", slot: "trinket1", power: 30 },
-  { id: "worn-idol", name: "Worn Idol", slot: "trinket2", power: 9 },
-  { id: "tide-idol", name: "Tide Idol", slot: "trinket2", power: 21 },
-  { id: "void-relic", name: "Void Relic", slot: "trinket2", power: 45 },
-  { id: "honor-seal", name: "Honor Seal", slot: "trinket2", power: 70 },
+  jewelry("lucky-pebble", "Lucky Pebble", "trinket1", 8),
+  jewelry("ember-charm", "Ember Charm", "trinket1", 20),
+  jewelry("eternal-crest", "Eternal Crest", "trinket1", 95),
+  jewelry("grove-token", "Grove Token", "trinket1", 30),
+  jewelry("worn-idol", "Worn Idol", "trinket2", 9),
+  jewelry("tide-idol", "Tide Idol", "trinket2", 21),
+  jewelry("void-relic", "Void Relic", "trinket2", 45),
+  jewelry("honor-seal", "Honor Seal", "trinket2", 70),
 ];
 
 export const ITEM_BY_ID = Object.fromEntries(
@@ -118,41 +210,123 @@ export const ITEMS_BY_SLOT = Object.fromEntries(
   ALL_SLOTS.map((s) => [s, ITEMS.filter((i) => i.slot === s)]),
 ) as Record<EquipSlot, ItemDef[]>;
 
-/** Starter kit — main hand, chest, neck (~46 GS). */
-export const STARTER_ITEM_IDS = [
-  "oak-blade",
-  "traveler-mail",
-  "copper-band",
-] as const;
-
 export const STARTER_EQUIP_SLOTS: EquipSlot[] = [
   "mainHand",
   "chest",
   "neck",
 ];
 
-/** Summon kit bands — core slots filled; rest stay empty placeholders. */
+/** Per-class starter kits so each hero begins in legal gear. */
+export const STARTER_KITS_BY_CLASS: Record<
+  HeroClass,
+  readonly [string, string, string]
+> = {
+  Knight: ["oak-blade", "traveler-plate", "copper-band"],
+  Paladin: ["oak-blade", "traveler-mail", "copper-band"],
+  Ranger: ["oak-bow", "traveler-vest", "copper-band"],
+  Sorceress: ["oak-staff", "traveler-robe", "copper-band"],
+  Duelist: ["practice-rapier", "traveler-vest", "copper-band"],
+  Warlord: ["oak-glaive", "traveler-mail", "copper-band"],
+  Mystic: ["oak-staff", "traveler-robe", "copper-band"],
+  Warden: ["grove-spear", "traveler-vest", "copper-band"],
+};
+
+/** @deprecated Prefer STARTER_KITS_BY_CLASS — kept for migration clarity. */
+export const STARTER_ITEM_IDS = STARTER_KITS_BY_CLASS.Knight;
+
+/**
+ * Summon kit pools by band. Pickers filter by class at roll time so each
+ * champion only receives legal pieces.
+ */
 export const KIT_BANDS = {
   uncommon: {
-    mainHand: ["oak-blade", "tide-cutter"] as const,
-    chest: ["traveler-mail", "reef-plate"] as const,
+    mainHand: [
+      "oak-blade",
+      "tide-cutter",
+      "oak-staff",
+      "practice-rapier",
+      "grove-spear",
+      "thorn-recurve",
+      "oak-bow",
+      "oak-glaive",
+    ] as const,
+    chest: [
+      "traveler-mail",
+      "traveler-plate",
+      "traveler-vest",
+      "traveler-robe",
+      "reef-plate",
+      "leafscale-coat",
+    ] as const,
     neck: ["copper-band", "moonlit-charm"] as const,
   },
   rare: {
-    mainHand: ["ember-glaive", "thorn-recurve", "gilded-rapier"] as const,
-    chest: ["ashen-cuirass", "leafscale-coat", "crimson-plate"] as const,
+    mainHand: [
+      "ember-glaive",
+      "thorn-recurve",
+      "gilded-rapier",
+      "void-scepter",
+      "moon-staff",
+      "ashen-axe",
+      "warden-lance",
+      "honor-mace",
+      "reef-blade",
+      "tide-cutter",
+    ] as const,
+    chest: [
+      "ashen-cuirass",
+      "leafscale-coat",
+      "crimson-plate",
+      "obsidian-robes",
+      "astral-vestments",
+    ] as const,
     neck: ["veil-pendant", "moonlit-charm"] as const,
-    offHand: ["tide-ward", "ember-focus"] as const,
+    offHand: [
+      "tide-ward",
+      "ember-focus",
+      "oak-buckler",
+      "oak-targe",
+      "silk-focus",
+    ] as const,
     finger1: ["cinder-signet", "grove-talisman", "lion-brooch"] as const,
   },
   epic: {
-    mainHand: ["starfall-edge", "void-scepter", "celestial-brand"] as const,
-    chest: ["astral-vestments", "obsidian-robes", "honor-aegis"] as const,
+    mainHand: [
+      "starfall-edge",
+      "void-scepter",
+      "celestial-brand",
+      "gilded-rapier",
+      "warden-lance",
+      "moon-staff",
+      "thorn-recurve",
+      "ember-glaive",
+      "honor-mace",
+      "reef-blade",
+    ] as const,
+    chest: [
+      "astral-vestments",
+      "obsidian-robes",
+      "honor-aegis",
+      "crimson-plate",
+      "leafscale-coat",
+    ] as const,
     neck: ["starweave-amulet", "veil-pendant"] as const,
-    offHand: ["astral-orb", "honor-aegis-guard"] as const,
+    offHand: [
+      "astral-orb",
+      "honor-aegis-guard",
+      "ember-focus",
+      "oak-buckler",
+    ] as const,
     finger1: ["lion-brooch", "cinder-signet"] as const,
     finger2: ["starweave-ring", "veil-circle"] as const,
     trinket1: ["eternal-crest", "grove-token"] as const,
-    head: ["starlit-circlet", "ashen-crown"] as const,
+    head: [
+      "starlit-circlet",
+      "ashen-crown",
+      "reef-helm",
+      "traveler-hood",
+      "silk-cowl",
+      "mail-coif",
+    ] as const,
   },
 } as const;
