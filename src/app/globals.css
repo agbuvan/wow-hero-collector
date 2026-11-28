@@ -447,9 +447,11 @@ input {
   text-shadow: 0 0 12px rgba(46, 196, 182, 0.4);
 }
 
-/* Mobile: sticky bottom destination bar — all five always visible */
+/* Mobile: fixed bottom destination bar — all five always visible */
 .lof-nav-bottom {
-  position: sticky;
+  position: fixed;
+  left: 0;
+  right: 0;
   bottom: 0;
   z-index: 30;
   display: grid;
@@ -514,7 +516,7 @@ input {
 .lof-play-main {
   width: min(1120px, 100%);
   margin: 0 auto;
-  padding: 1.1rem 0.85rem 1.5rem;
+  padding: 1.1rem 0.85rem calc(5.5rem + env(safe-area-inset-bottom, 0px));
 }
 
 @media (min-width: 720px) {
@@ -1626,8 +1628,8 @@ input {
   position: sticky;
   top: 4.6rem;
   z-index: 15;
-  margin: -0.35rem -0.15rem 1rem;
-  padding: 0.45rem 0.15rem 0.75rem;
+  margin: -0.35rem -0.15rem 0.65rem;
+  padding: 0.35rem 0.15rem 0.55rem;
   background:
     linear-gradient(180deg, rgba(5, 7, 12, 0.97), rgba(5, 7, 12, 0.94) 80%, rgba(5, 7, 12, 0.85));
   backdrop-filter: blur(10px);
@@ -2221,21 +2223,32 @@ input {
     flex-direction: row;
     flex-wrap: wrap;
     align-items: center;
+    gap: 0.25rem 0.55rem;
+    margin-bottom: 0.4rem;
+  }
+
+  .char-topbar-compact .char-subtitle {
+    font-size: 0.72rem;
   }
 
   .char-chrome-pages {
     margin-left: -0.25rem;
     margin-right: -0.25rem;
+    padding-bottom: 0.45rem;
   }
 
   .char-nav-link {
-    font-size: 0.62rem;
-    padding: 0.45rem 0.2rem;
+    font-size: 0.6rem;
+    padding: 0.42rem 0.15rem;
   }
 
   .char-section-lead {
-    font-size: 0.82rem;
-    margin-bottom: 0.55rem;
+    font-size: 0.8rem;
+    margin-bottom: 0.45rem;
+  }
+
+  .char-equip-foot {
+    display: none;
   }
 }
 
@@ -2974,7 +2987,7 @@ input {
 .gear-picker-modal {
   position: fixed;
   inset: 0;
-  z-index: 85;
+  z-index: 120;
   display: grid;
   place-items: stretch;
   padding: 0.55rem;

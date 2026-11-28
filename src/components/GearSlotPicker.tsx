@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { ITEM_BY_ID } from "@/content/items";
 import { SLOT_LABEL, freeItemsForSlot, itemByInstance } from "@/game/gear";
 import type { EquipSlot, OwnedHero, PlayerProgress } from "@/game/types";
@@ -24,9 +25,14 @@ export function GearSlotPicker({
   onEquip: (itemInstanceId: string, itemName: string) => void;
   onUnequip: () => void;
 }) {
+  const [mounted, setMounted] = useState(false);
   const worn = itemByInstance(progress.inventory, hero.equipped[slot]);
   const wornDef = worn ? ITEM_BY_ID[worn.itemId] : null;
   const legal = freeItemsForSlot(progress, slot, className);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
@@ -41,7 +47,9 @@ export function GearSlotPicker({
     };
   }, [onClose]);
 
-  return (
+  if (!mounted) return null;
+
+  return createPortal(
     <div
       className={`gear-picker-modal${closing ? " is-closing" : " is-open"}`}
       role="dialog"
@@ -137,6 +145,7 @@ export function GearSlotPicker({
           )}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

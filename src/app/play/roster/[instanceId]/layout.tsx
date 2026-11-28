@@ -43,8 +43,10 @@ export default function CharacterLayout({
               {FACTION_BY_ID[def.factionId]?.name}
             </p>
           </div>
-          <div className="char-gs-pill char-gs-pill-compact">
-            <span className="hero-gear-badge">{GEAR_TIER_LABEL[tier]}</span>
+          <div
+            className="char-gs-pill char-gs-pill-compact"
+            title={`${GEAR_TIER_LABEL[tier]} · ${hero.stars}★`}
+          >
             <strong>GS {stats.gearScore}</strong>
             <span className="char-stars" aria-label={`${hero.stars} stars`}>
               {"★".repeat(hero.stars)}
