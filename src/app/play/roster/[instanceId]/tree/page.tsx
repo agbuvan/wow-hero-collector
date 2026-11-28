@@ -39,7 +39,8 @@ export default function CharacterTreePage() {
         <div>
           <h2 className="char-section-title">{tree.title}</h2>
           <p className="char-section-lead">
-            Tap a node for its effect. ~80 points by L80.
+            Tap a node to open details. Scroll the tree to close. ~80 points by
+            L80.
           </p>
         </div>
         <div className="skill-points-pill">

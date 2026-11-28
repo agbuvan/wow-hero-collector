@@ -177,7 +177,11 @@ export function BattleView({ stageId }: { stageId: string }) {
                 >
                   <span>{skill?.name ?? sid}</span>
                   <small>
-                    {cd > 0 ? `CD ${cd}` : skill?.cooldown ? "Ready" : "Basic"}
+                    {cd > 0
+                      ? `CD ${cd}s`
+                      : skill?.cooldown
+                        ? "Ready"
+                        : "Basic"}
                   </small>
                 </button>
               );

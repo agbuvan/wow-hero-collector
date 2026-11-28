@@ -202,6 +202,18 @@ export function nodeKindLabel(kind: SkillTreeNodeDef["kind"]): string {
   }
 }
 
+/** Cooldown copy in seconds — e.g. "CD 4s", "CD —", "CD -1s". */
+export function formatCooldown(
+  seconds: number | null | undefined,
+  opts?: { signed?: boolean },
+): string {
+  if (seconds == null || Number.isNaN(seconds)) return "CD —";
+  if (!opts?.signed && seconds <= 0) return "CD —";
+  if (opts?.signed && seconds === 0) return "CD —";
+  const sign = opts?.signed && seconds > 0 ? "+" : "";
+  return `CD ${sign}${seconds}s`;
+}
+
 export function describeNodeEffect(
   node: SkillTreeNodeDef,
   rank = 1,
@@ -210,7 +222,7 @@ export function describeNodeEffect(
   if (node.kind === "ability" && node.skillId) {
     const s = SKILL_BY_ID[node.skillId];
     return s
-      ? `Unlock ${s.name} · CD ${s.cooldown || "—"} · ${s.description}`
+      ? `Unlock ${s.name} · ${formatCooldown(s.cooldown)} · ${s.description}`
       : "Unlock ability";
   }
   if (node.kind === "stat" && node.statBonus) {
@@ -230,7 +242,8 @@ export function describeNodeEffect(
     if (e.multiplierDelta)
       parts.push(`mult +${(e.multiplierDelta * r).toFixed(2)}`);
     if (e.powerDelta) parts.push(`pwr +${(e.powerDelta * r).toFixed(2)}`);
-    if (e.cooldownDelta) parts.push(`CD ${e.cooldownDelta * r}`);
+    if (e.cooldownDelta)
+      parts.push(formatCooldown(e.cooldownDelta * r, { signed: true }));
     return parts.join(" · ");
   }
   if (node.kind === "mutate" && node.mutate) {

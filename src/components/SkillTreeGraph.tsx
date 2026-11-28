@@ -124,19 +124,16 @@ export function SkillTreeGraph({
   const edges = treeEdges(tree);
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [hoverId, setHoverId] = useState<string | null>(null);
   const [burstId, setBurstId] = useState<string | null>(null);
   const [sheetMode, setSheetMode] = useState(false);
   const [mounted, setMounted] = useState(false);
   const detailsRef = useRef<HTMLElement | null>(null);
+  const ignoreScrollClose = useRef(false);
 
-  // Selection sticks; hover only previews when nothing is selected.
-  const focusId = selectedId ?? hoverId;
-  const focusNode =
-    (focusId ? tree.nodes.find((n) => n.id === focusId) : null) ??
-    (selectedId ? null : tree.nodes.find((n) => canUnlockNode(hero, n.id).ok)) ??
-    tree.nodes[0] ??
-    null;
+  // Details open only after an explicit node select — no default preview.
+  const focusNode = selectedId
+    ? (tree.nodes.find((n) => n.id === selectedId) ?? null)
+    : null;
 
   useEffect(() => {
     setMounted(true);
@@ -156,13 +153,26 @@ export function SkillTreeGraph({
   function selectNode(nodeId: string) {
     setSelectedId(nodeId);
     if (!sheetMode) {
+      ignoreScrollClose.current = true;
       window.requestAnimationFrame(() => {
         detailsRef.current?.scrollIntoView({
           behavior: "smooth",
           block: "nearest",
         });
+        window.setTimeout(() => {
+          ignoreScrollClose.current = false;
+        }, 450);
       });
     }
+  }
+
+  function closeDetails() {
+    setSelectedId(null);
+  }
+
+  function onTreeScroll() {
+    if (ignoreScrollClose.current) return;
+    if (selectedId) closeDetails();
   }
 
   function learnNode(nodeId: string) {
@@ -184,7 +194,7 @@ export function SkillTreeGraph({
             <span key={c}>{c}</span>
           ))}
         </div>
-        <div className="skill-graph-scroll">
+        <div className="skill-graph-scroll" onScroll={onTreeScroll}>
           <svg
             className="skill-graph classic"
             viewBox={`0 0 ${W} ${H}`}
@@ -239,7 +249,6 @@ export function SkillTreeGraph({
               const unlocked = rank > 0;
               const check = canUnlockNode(hero, node.id);
               const selected = selectedId === node.id;
-              const hovered = hoverId === node.id;
               const label =
                 node.name.length > 16
                   ? `${node.name.slice(0, 15)}…`
@@ -254,16 +263,11 @@ export function SkillTreeGraph({
                     unlocked ? "unlocked" : "",
                     check.ok ? "available" : "",
                     selected ? "selected" : "",
-                    hovered ? "hovered" : "",
                     burstId === node.id ? "burst" : "",
                   ]
                     .filter(Boolean)
                     .join(" ")}
                   transform={`translate(${cx}, ${cy})`}
-                  onMouseEnter={() => setHoverId(node.id)}
-                  onMouseLeave={() =>
-                    setHoverId((id) => (id === node.id ? null : id))
-                  }
                   onClick={() => selectNode(node.id)}
                   style={{ cursor: "pointer" }}
                 >
@@ -369,17 +373,24 @@ export function SkillTreeGraph({
               ref={detailsRef}
               className={[
                 "st-details",
+                "is-selected",
                 sheetMode ? "st-details-sheet" : "",
-                selectedId ? "is-selected" : "is-preview",
               ]
                 .filter(Boolean)
                 .join(" ")}
               aria-live="polite"
             >
-              <div
-                key={selectedId ?? `preview-${focusNode.id}`}
-                className={selectedId ? "st-details-swap" : undefined}
-              >
+              {sheetMode && (
+                <button
+                  type="button"
+                  className="st-details-close"
+                  aria-label="Close details"
+                  onClick={closeDetails}
+                >
+                  Close
+                </button>
+              )}
+              <div key={selectedId} className="st-details-swap">
                 <div className="st-details-head">
                   <div className={`st-details-icon kind-${focusNode.kind}`}>
                     <KindIcon kind={focusNode.kind} size={28} />
