@@ -284,6 +284,11 @@ export interface PlayerProgress {
   inventory: OwnedItem[];
   /** Stacked crafting materials: materialId → count. */
   materials: Record<string, number>;
+  /**
+   * Crafting patterns learned from grind drops (recipe ids).
+   * Unknown recipes stay hidden at the forge until found.
+   */
+  knownRecipes: string[];
   team: TeamSlot[];
   stages: Record<string, StageProgress>;
   /** Relic dungeon clear counters. */
@@ -307,6 +312,8 @@ export interface VictoryRewardSummary {
   materials: MaterialGain[];
   /** Item names dropped (dungeon loot labels). */
   lootNames?: string[];
+  /** Crafting patterns newly learned this victory. */
+  recipesFound?: string[];
   /** True when this was a dungeon clear. */
   dungeon?: boolean;
   dungeonName?: string;
@@ -347,6 +354,23 @@ export interface CraftIngredient {
   amount: number;
 }
 
+/** Forge craft menus — armor weights, weapons, jewelry. */
+export type CraftMenuCategory =
+  | "cloth"
+  | "leather"
+  | "mail"
+  | "plate"
+  | "weapons"
+  | "jewelry";
+
+/** Where a recipe pattern can drop while grinding. */
+export interface RecipeDropSource {
+  /** Forever zone — any stage in this region can drop the pattern. */
+  regionId?: string;
+  /** Relic dungeon clears can drop the pattern. */
+  dungeonId?: string;
+}
+
 export interface CraftRecipeDef {
   id: string;
   name: string;
@@ -354,10 +378,8 @@ export interface CraftRecipeDef {
   itemId: string;
   goldCost: number;
   materials: CraftIngredient[];
-  /** Zone stage that must be cleared to unlock (optional). */
-  requiresStageId?: string;
-  /** Dungeon that must be cleared once (optional). */
-  requiresDungeonId?: string;
+  /** Quest / dungeon / farm sources that can teach this pattern. */
+  drops: RecipeDropSource[];
 }
 
 export interface EnchantCostDef {

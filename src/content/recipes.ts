@@ -1,6 +1,11 @@
-import type { CraftRecipeDef, EnchantCostDef } from "@/game/types";
+import { ITEM_BY_ID } from "@/content/items";
+import type {
+  CraftMenuCategory,
+  CraftRecipeDef,
+  EnchantCostDef,
+} from "@/game/types";
 
-/** Forge recipes — zone mats (+ dungeon essences) into class-legal gear. */
+/** Forge recipes — patterns drop from zone/dungeon grinds, then craft with mats. */
 export const CRAFT_RECIPES: CraftRecipeDef[] = [
   {
     id: "craft-linen-cowl",
@@ -12,6 +17,7 @@ export const CRAFT_RECIPES: CraftRecipeDef[] = [
       { materialId: "coarse-linen", amount: 6 },
       { materialId: "meadow-herb", amount: 3 },
     ],
+    drops: [{ regionId: "brindle-meadows" }],
   },
   {
     id: "craft-hide-jerkin",
@@ -23,7 +29,10 @@ export const CRAFT_RECIPES: CraftRecipeDef[] = [
       { materialId: "soft-hide", amount: 8 },
       { materialId: "coarse-linen", amount: 4 },
     ],
-    requiresStageId: "brindle-knolls",
+    drops: [
+      { regionId: "brindle-meadows" },
+      { dungeonId: "willowdeep-crypt" },
+    ],
   },
   {
     id: "craft-reed-mail",
@@ -36,7 +45,10 @@ export const CRAFT_RECIPES: CraftRecipeDef[] = [
       { materialId: "marsh-hide", amount: 5 },
       { materialId: "fen-reed", amount: 4 },
     ],
-    requiresStageId: "hollowfen-reedpath",
+    drops: [
+      { regionId: "hollowfen-reach" },
+      { dungeonId: "boglight-catacombs" },
+    ],
   },
   {
     id: "craft-ember-blade",
@@ -49,7 +61,10 @@ export const CRAFT_RECIPES: CraftRecipeDef[] = [
       { materialId: "scorched-hide", amount: 4 },
       { materialId: "crypt-dust", amount: 2 },
     ],
-    requiresStageId: "ashen-outskirts",
+    drops: [
+      { regionId: "ashen-marches" },
+      { dungeonId: "cinderhold-depths" },
+    ],
   },
   {
     id: "craft-tide-robe",
@@ -62,7 +77,10 @@ export const CRAFT_RECIPES: CraftRecipeDef[] = [
       { materialId: "fogbloom", amount: 5 },
       { materialId: "brine-salt", amount: 4 },
     ],
-    requiresStageId: "mistshore-pier",
+    drops: [
+      { regionId: "mistshore" },
+      { dungeonId: "fogcoast-tidevault" },
+    ],
   },
   {
     id: "craft-thornweave",
@@ -75,7 +93,10 @@ export const CRAFT_RECIPES: CraftRecipeDef[] = [
       { materialId: "briar-leather", amount: 6 },
       { materialId: "thornroot", amount: 4 },
     ],
-    requiresStageId: "thornveil-gate",
+    drops: [
+      { regionId: "thornveil-wilds" },
+      { dungeonId: "briarheart-spire" },
+    ],
   },
   {
     id: "craft-peakforge-axe",
@@ -88,7 +109,10 @@ export const CRAFT_RECIPES: CraftRecipeDef[] = [
       { materialId: "basalt-shard", amount: 5 },
       { materialId: "cinder-core", amount: 2 },
     ],
-    requiresStageId: "cinderpeak-switchback",
+    drops: [
+      { regionId: "cinderpeak-foothills" },
+      { dungeonId: "basalt-maw" },
+    ],
   },
   {
     id: "craft-oathbound-helm",
@@ -101,7 +125,10 @@ export const CRAFT_RECIPES: CraftRecipeDef[] = [
       { materialId: "sanctified-cloth", amount: 6 },
       { materialId: "oath-sigil", amount: 1 },
     ],
-    requiresDungeonId: "oathbreaker-keep",
+    drops: [
+      { regionId: "iron-reliquary" },
+      { dungeonId: "oathbreaker-keep" },
+    ],
   },
   {
     id: "craft-starloom-staff",
@@ -115,7 +142,10 @@ export const CRAFT_RECIPES: CraftRecipeDef[] = [
       { materialId: "luminous-petal", amount: 5 },
       { materialId: "starfall-fragment", amount: 1 },
     ],
-    requiresDungeonId: "starfall-sanctum",
+    drops: [
+      { regionId: "astral-heights" },
+      { dungeonId: "starfall-sanctum" },
+    ],
   },
   {
     id: "craft-focus-ring",
@@ -128,13 +158,53 @@ export const CRAFT_RECIPES: CraftRecipeDef[] = [
       { materialId: "fen-reed", amount: 3 },
       { materialId: "crypt-dust", amount: 3 },
     ],
-    requiresDungeonId: "willowdeep-crypt",
+    drops: [
+      { dungeonId: "willowdeep-crypt" },
+      { regionId: "hollowfen-reach" },
+    ],
   },
 ];
 
 export const CRAFT_RECIPE_BY_ID = Object.fromEntries(
   CRAFT_RECIPES.map((r) => [r.id, r]),
 ) as Record<string, CraftRecipeDef>;
+
+export const CRAFT_MENU_CATEGORIES: {
+  id: CraftMenuCategory;
+  label: string;
+}[] = [
+  { id: "cloth", label: "Cloth" },
+  { id: "leather", label: "Leather" },
+  { id: "mail", label: "Mail" },
+  { id: "plate", label: "Plate" },
+  { id: "weapons", label: "Weapons" },
+  { id: "jewelry", label: "Jewelry" },
+];
+
+const JEWELRY_SLOTS = new Set([
+  "neck",
+  "finger1",
+  "finger2",
+  "trinket1",
+  "trinket2",
+]);
+
+/** Map a recipe to its forge menu from the crafted item's gear type. */
+export function recipeMenuCategory(recipe: CraftRecipeDef): CraftMenuCategory {
+  const item = ITEM_BY_ID[recipe.itemId];
+  if (!item) return "weapons";
+  if (item.weaponKind === "jewelry" || JEWELRY_SLOTS.has(item.slot)) {
+    return "jewelry";
+  }
+  if (item.armorWeight) return item.armorWeight;
+  return "weapons";
+}
+
+export function recipesForCategory(
+  category: CraftMenuCategory,
+): CraftRecipeDef[] {
+  return CRAFT_RECIPES.filter((r) => recipeMenuCategory(r) === category);
+}
 
 /**
  * Enchant costs by rank. Higher ranks need dungeon essences.

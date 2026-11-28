@@ -92,8 +92,9 @@ export default function BastionPage() {
         <div className="panel">
           <h2>Crafting satchel</h2>
           <p>
-            Farm zones and dungeons for cloth, ore, leather, herbs, and
-            essences — then craft or enchant at the Forge.
+            Farm zones and dungeons for mats and recipe patterns. The Forge
+            splits craft menus by gear type; unknown patterns stay sealed until
+            they drop.
           </p>
           {topMats.length === 0 ? (
             <p className="muted">No materials yet — clear a zone area.</p>

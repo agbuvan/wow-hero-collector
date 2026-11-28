@@ -1,13 +1,19 @@
 import {
   MAX_ENCHANT_LEVEL,
+  RECIPE_DUNGEON_CHANCE,
+  RECIPE_FARM_CHANCE,
+  RECIPE_QUEST_CLEAR_CHANCE,
 } from "@/content/constants";
+import { DUNGEON_BY_ID } from "@/content/dungeons";
 import { ITEM_BY_ID } from "@/content/items";
 import { MATERIAL_BY_ID } from "@/content/materials";
 import {
   CRAFT_RECIPE_BY_ID,
+  CRAFT_RECIPES,
   ENCHANT_COST_BY_RANK,
 } from "@/content/recipes";
-import { DUNGEON_BY_ID } from "@/content/dungeons";
+import { REGIONS } from "@/content/stages";
+import type { Rng } from "./rng";
 import { newItemInstanceId } from "./gear";
 import { hashSeed } from "./rng";
 import type {
@@ -36,18 +42,16 @@ function spendMaterials(
   return bag;
 }
 
+export function knownRecipeSet(progress: PlayerProgress): Set<string> {
+  return new Set(progress.knownRecipes ?? []);
+}
+
+/** True when the pattern has been found via grind drops. */
 export function recipeUnlocked(
   progress: PlayerProgress,
   recipe: CraftRecipeDef,
 ): boolean {
-  if (recipe.requiresStageId) {
-    if (!progress.stages[recipe.requiresStageId]?.cleared) return false;
-  }
-  if (recipe.requiresDungeonId) {
-    const d = progress.dungeons?.[recipe.requiresDungeonId];
-    if (!d || d.clears < 1) return false;
-  }
-  return true;
+  return knownRecipeSet(progress).has(recipe.id);
 }
 
 export function canAffordRecipe(
@@ -57,7 +61,7 @@ export function canAffordRecipe(
   const recipe = CRAFT_RECIPE_BY_ID[recipeId];
   if (!recipe) return { ok: false, error: "Unknown recipe" };
   if (!recipeUnlocked(progress, recipe)) {
-    return { ok: false, error: "Recipe locked" };
+    return { ok: false, error: "Recipe unknown" };
   }
   if (progress.gold < recipe.goldCost) {
     return { ok: false, error: "Not enough gold" };
@@ -143,7 +147,66 @@ export function materialLabel(materialId: string): string {
   return MATERIAL_BY_ID[materialId]?.name ?? materialId;
 }
 
-export function dungeonUnlockHint(dungeonId: string): string {
-  const d = DUNGEON_BY_ID[dungeonId];
-  return d ? `Clear ${d.name} once` : "Clear required dungeon";
+/** Vague farm hint for sealed (unknown) patterns — no recipe name. */
+export function recipeDropHint(recipe: CraftRecipeDef): string {
+  const parts: string[] = [];
+  for (const src of recipe.drops) {
+    if (src.regionId) {
+      const region = REGIONS.find((r) => r.id === src.regionId);
+      parts.push(region ? `farm ${region.name}` : "farm zones");
+    }
+    if (src.dungeonId) {
+      const d = DUNGEON_BY_ID[src.dungeonId];
+      parts.push(d ? `delve ${d.name}` : "delve dungeons");
+    }
+  }
+  if (!parts.length) return "grind zones and dungeons";
+  return parts.join(" or ");
+}
+
+/**
+ * Roll crafting pattern drops for a zone victory.
+ * Quest first-clears use a higher chance; forever farms stay scarce.
+ */
+export function rollRecipeDropsForStage(
+  progress: PlayerProgress,
+  regionId: string,
+  questClear: boolean,
+  rng: Rng,
+): { knownRecipes: string[]; found: string[] } {
+  const known = new Set(progress.knownRecipes ?? []);
+  const found: string[] = [];
+  const chance = questClear ? RECIPE_QUEST_CLEAR_CHANCE : RECIPE_FARM_CHANCE;
+
+  for (const recipe of CRAFT_RECIPES) {
+    if (known.has(recipe.id)) continue;
+    const matches = recipe.drops.some((d) => d.regionId === regionId);
+    if (!matches) continue;
+    if (rng.next() > chance) continue;
+    known.add(recipe.id);
+    found.push(recipe.name);
+  }
+
+  return { knownRecipes: [...known], found };
+}
+
+/** Roll crafting pattern drops for a dungeon victory. */
+export function rollRecipeDropsForDungeon(
+  progress: PlayerProgress,
+  dungeonId: string,
+  rng: Rng,
+): { knownRecipes: string[]; found: string[] } {
+  const known = new Set(progress.knownRecipes ?? []);
+  const found: string[] = [];
+
+  for (const recipe of CRAFT_RECIPES) {
+    if (known.has(recipe.id)) continue;
+    const matches = recipe.drops.some((d) => d.dungeonId === dungeonId);
+    if (!matches) continue;
+    if (rng.next() > RECIPE_DUNGEON_CHANCE) continue;
+    known.add(recipe.id);
+    found.push(recipe.name);
+  }
+
+  return { knownRecipes: [...known], found };
 }

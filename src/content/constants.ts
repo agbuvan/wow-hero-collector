@@ -1,5 +1,5 @@
-export const SAVE_VERSION = 14;
-export const SAVE_KEY = "hoh-save-v14";
+export const SAVE_VERSION = 15;
+export const SAVE_KEY = "hoh-save-v15";
 export const GAME_TITLE = "Heroes of Honor";
 export const GAME_TAGLINE = "Summon legends. Become eternal.";
 
@@ -41,6 +41,14 @@ export const VICTORY_ITEM_DROP_CHANCE = 0.4;
 
 /** Extra chance to roll a zone crafting material on victory */
 export const VICTORY_MATERIAL_BONUS_CHANCE = 0.15;
+
+/**
+ * Recipe pattern drops while grinding. Quest first-clears are higher;
+ * forever farm / dungeon repeats stay scarce so repeats matter.
+ */
+export const RECIPE_QUEST_CLEAR_CHANCE = 0.28;
+export const RECIPE_FARM_CHANCE = 0.08;
+export const RECIPE_DUNGEON_CHANCE = 0.12;
 
 /** Max enchant ranks on a single owned item. */
 export const MAX_ENCHANT_LEVEL = 6;

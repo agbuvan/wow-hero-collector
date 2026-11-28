@@ -266,6 +266,11 @@ export function BattleView({ stageId }: { stageId: string }) {
                     .join(" · ")}
                 </p>
               )}
+              {rewards.recipesFound && rewards.recipesFound.length > 0 && (
+                <p>
+                  Pattern found · {rewards.recipesFound.join(" · ")}
+                </p>
+              )}
               <p>
                 Total · +{rewards.gold} gold
                 {rewards.xp > 0 ? ` · +${rewards.xp} XP` : ""}
