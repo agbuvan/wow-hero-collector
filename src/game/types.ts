@@ -175,6 +175,31 @@ export interface OwnedItem {
   itemId: string;
 }
 
+export type MaterialKind = "cloth" | "ore" | "leather" | "herb" | "essence";
+
+/** Stackable crafting material farmed in forever leveling zones. */
+export interface MaterialDef {
+  id: string;
+  name: string;
+  kind: MaterialKind;
+  tier: number;
+  blurb: string;
+}
+
+export interface MaterialDropDef {
+  materialId: string;
+  /** 0–1 chance to roll this drop on victory. */
+  chance: number;
+  min: number;
+  max: number;
+}
+
+export interface MaterialGain {
+  materialId: string;
+  name: string;
+  amount: number;
+}
+
 export interface FactionDef {
   id: FactionId;
   name: string;
@@ -187,6 +212,17 @@ export interface StageEnemy {
   level: number;
 }
 
+export interface RegionDef {
+  id: string;
+  name: string;
+  blurb: string;
+  /** Recommended party level band (classic forever zone). */
+  levelMin: number;
+  levelMax: number;
+  /** Signature crafting mats for this zone. */
+  materialIds: string[];
+}
+
 export interface StageDef {
   id: string;
   regionId: string;
@@ -196,7 +232,14 @@ export interface StageDef {
   difficulty: Difficulty;
   staminaCost: number;
   enemies: StageEnemy[];
+  /** One-time quest clear purse. */
   rewards: { gold: number; xp: number; shards?: number };
+  /** XP granted every victory for forever leveling. */
+  farmXp: number;
+  /** Short farm-node label (Mine, Grove, Ruins…). */
+  farmTag: string;
+  /** Area-specific crafting material table. */
+  farmMaterials: MaterialDropDef[];
 }
 
 export type HeroEquipment = Record<EquipSlot, string | null>;
@@ -232,6 +275,8 @@ export interface PlayerProgress {
   staminaUpdatedAt: number;
   heroes: OwnedHero[];
   inventory: OwnedItem[];
+  /** Stacked crafting materials: materialId → count. */
+  materials: Record<string, number>;
   team: TeamSlot[];
   stages: Record<string, StageProgress>;
   summonPity: number;
@@ -245,10 +290,12 @@ export interface VictoryRewardSummary {
   questXp: number;
   questShards: number;
   killGold: number;
+  farmXp: number;
   gold: number;
   xp: number;
   shards: number;
   lootCount: number;
+  materials: MaterialGain[];
 }
 
 export type BattleSide = "player" | "enemy";

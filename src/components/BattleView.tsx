@@ -213,14 +213,22 @@ export function BattleView({ stageId }: { stageId: string }) {
                     : ""}
                 </p>
               ) : (
-                <p className="muted">Quest already cleared — bounty run</p>
+                <p className="muted">Area cleared — forever farm run</p>
               )}
               <p>
-                Kill bounty · +{rewards.killGold}g
+                Farm · +{rewards.farmXp} XP · bounty +{rewards.killGold}g
                 {rewards.lootCount > 0
-                  ? ` · ${rewards.lootCount} loot drop${rewards.lootCount === 1 ? "" : "s"}`
+                  ? ` · ${rewards.lootCount} gear drop${rewards.lootCount === 1 ? "" : "s"}`
                   : ""}
               </p>
+              {rewards.materials.length > 0 && (
+                <p>
+                  Materials ·{" "}
+                  {rewards.materials
+                    .map((m) => `${m.name} ×${m.amount}`)
+                    .join(" · ")}
+                </p>
+              )}
               <p>
                 Total · +{rewards.gold} gold
                 {rewards.xp > 0 ? ` · +${rewards.xp} XP` : ""}
@@ -230,7 +238,7 @@ export function BattleView({ stageId }: { stageId: string }) {
           )}
           <div className="battle-result-actions">
             <Link href="/play/campaign" className="lof-btn">
-              Quests
+              Zones
             </Link>
             <Link href="/play" className="lof-btn ghost">
               Bastion

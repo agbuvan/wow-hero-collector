@@ -1202,7 +1202,69 @@ input {
   transition: width 0.35s ease;
 }
 
-/* Campaign */
+/* Campaign zones */
+.zone-panel {
+  margin-bottom: 1rem;
+}
+
+.zone-panel.zone-locked {
+  opacity: 0.72;
+}
+
+.zone-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.75rem;
+  align-items: flex-start;
+  margin-bottom: 0.75rem;
+}
+
+.zone-cleared {
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+
+.zone-mats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin: 0 0 0.85rem;
+}
+
+.mat-chip {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.35rem;
+  padding: 0.28rem 0.55rem;
+  border: 1px solid rgba(212, 168, 75, 0.35);
+  background: rgba(8, 12, 20, 0.85);
+  font-size: 0.8rem;
+  color: var(--hoh-ink, #f4efe6);
+}
+
+.mat-chip-name {
+  color: var(--hoh-gold-bright, #e8c97a);
+}
+
+.mat-chip-count {
+  color: var(--hoh-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.farm-tag {
+  display: inline-block;
+  margin-right: 0.2rem;
+  padding: 0.05rem 0.35rem;
+  border: 1px solid rgba(46, 196, 182, 0.4);
+  color: #9fe0d5;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  vertical-align: 0.05em;
+}
+
 .stage-list {
   display: grid;
   gap: 0.65rem;
