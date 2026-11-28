@@ -1,6 +1,14 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+  type CSSProperties,
+  type Ref,
+} from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { isDungeonId } from "@/content/dungeons";
@@ -17,8 +25,60 @@ import {
   setBattleSpeed,
 } from "@/game/battle";
 import { canEnterDungeon, canEnterQuest } from "@/game/progress";
-import type { BattleState, VictoryRewardSummary } from "@/game/types";
+import type {
+  BattleEvent,
+  BattleState,
+  BattleUnit,
+  VictoryRewardSummary,
+} from "@/game/types";
 import { useGame } from "./GameProvider";
+
+type FloatFx = {
+  id: string;
+  amount: number;
+  kind: "damage" | "heal";
+  affinity?: "strong" | "weak" | "neutral";
+};
+
+type ProjectileFx = {
+  id: string;
+  kind: "damage" | "heal";
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+  durationMs: number;
+};
+
+type UnitFxFlags = {
+  casting: boolean;
+  hit: boolean;
+  healHit: boolean;
+};
+
+const EMPTY_FLAGS: UnitFxFlags = {
+  casting: false,
+  hit: false,
+  healHit: false,
+};
+
+let fxSeq = 0;
+function nextFxId(prefix: string) {
+  fxSeq += 1;
+  return `${prefix}-${fxSeq}`;
+}
+
+function centerOf(
+  el: HTMLElement,
+  relativeTo: HTMLElement,
+): { x: number; y: number } {
+  const a = el.getBoundingClientRect();
+  const b = relativeTo.getBoundingClientRect();
+  return {
+    x: a.left + a.width / 2 - b.left,
+    y: a.top + a.height / 2 - b.top,
+  };
+}
 
 export function BattleView({ stageId }: { stageId: string }) {
   const { progress, recordVictory, canBattle } = useGame();
@@ -30,7 +90,153 @@ export function BattleView({ stageId }: { stageId: string }) {
   const [rewarded, setRewarded] = useState(false);
   const [rewards, setRewards] = useState<VictoryRewardSummary | null>(null);
   const [levelUpToast, setLevelUpToast] = useState<string | null>(null);
+  const [projectiles, setProjectiles] = useState<ProjectileFx[]>([]);
+  const [floatsByUid, setFloatsByUid] = useState<Record<string, FloatFx[]>>(
+    {},
+  );
+  const [unitFx, setUnitFx] = useState<Record<string, UnitFxFlags>>({});
   const started = useRef(false);
+  const logLen = useRef(0);
+  const fieldRef = useRef<HTMLDivElement | null>(null);
+  const unitEls = useRef(new Map<string, HTMLElement>());
+  const timers = useRef<number[]>([]);
+
+  const setUnitRef = useCallback((uid: string, el: HTMLElement | null) => {
+    if (el) unitEls.current.set(uid, el);
+    else unitEls.current.delete(uid);
+  }, []);
+
+  const clearTimers = useCallback(() => {
+    for (const id of timers.current) window.clearTimeout(id);
+    timers.current = [];
+  }, []);
+
+  const schedule = useCallback((fn: () => void, ms: number) => {
+    const id = window.setTimeout(fn, ms);
+    timers.current.push(id);
+    return id;
+  }, []);
+
+  const pulseUnit = useCallback(
+    (uid: string, flag: keyof UnitFxFlags, ms: number) => {
+      setUnitFx((prev) => ({
+        ...prev,
+        [uid]: { ...(prev[uid] ?? EMPTY_FLAGS), [flag]: true },
+      }));
+      schedule(() => {
+        setUnitFx((prev) => ({
+          ...prev,
+          [uid]: { ...(prev[uid] ?? EMPTY_FLAGS), [flag]: false },
+        }));
+      }, ms);
+    },
+    [schedule],
+  );
+
+  const pushFloat = useCallback(
+    (uid: string, float: FloatFx, lifeMs: number) => {
+      setFloatsByUid((prev) => ({
+        ...prev,
+        [uid]: [...(prev[uid] ?? []), float],
+      }));
+      schedule(() => {
+        setFloatsByUid((prev) => ({
+          ...prev,
+          [uid]: (prev[uid] ?? []).filter((f) => f.id !== float.id),
+        }));
+      }, lifeMs);
+    },
+    [schedule],
+  );
+
+  const playCombatFx = useEffectEvent((events: BattleEvent[], speed: number) => {
+    const field = fieldRef.current;
+    if (!field || events.length === 0) return;
+
+    const castMs = Math.max(220, 480 / speed);
+    const travelMs = Math.max(180, 420 / speed);
+    const hitMs = Math.max(280, 560 / speed);
+    const floatMs = Math.max(700, 1100 / speed);
+
+    const casters = new Set<string>();
+    const impacts: Array<{
+      sourceUid: string;
+      targetUid: string;
+      kind: "damage" | "heal";
+      amount: number;
+      affinity?: "strong" | "weak" | "neutral";
+      delay: number;
+    }> = [];
+
+    let stagger = 0;
+    for (const ev of events) {
+      if (ev.type === "turn") {
+        casters.add(ev.uid);
+        continue;
+      }
+      if (ev.type === "damage" || ev.type === "heal") {
+        casters.add(ev.sourceUid);
+        impacts.push({
+          sourceUid: ev.sourceUid,
+          targetUid: ev.targetUid,
+          kind: ev.type,
+          amount: ev.amount,
+          affinity: ev.type === "damage" ? ev.affinity : undefined,
+          delay: stagger,
+        });
+        stagger += 40 / speed;
+      }
+    }
+
+    for (const uid of casters) {
+      schedule(() => pulseUnit(uid, "casting", castMs), 0);
+    }
+
+    for (const hit of impacts) {
+      const fromEl = unitEls.current.get(hit.sourceUid);
+      const toEl = unitEls.current.get(hit.targetUid);
+      const startDelay = hit.delay;
+
+      schedule(() => {
+        if (fromEl && toEl && fieldRef.current) {
+          const from = centerOf(fromEl, fieldRef.current);
+          const to = centerOf(toEl, fieldRef.current);
+          const id = nextFxId("proj");
+          const proj: ProjectileFx = {
+            id,
+            kind: hit.kind,
+            x1: from.x,
+            y1: from.y,
+            x2: to.x,
+            y2: to.y,
+            durationMs: travelMs,
+          };
+          setProjectiles((prev) => [...prev, proj]);
+          schedule(() => {
+            setProjectiles((prev) => prev.filter((p) => p.id !== id));
+          }, travelMs + 40);
+        }
+
+        schedule(() => {
+          pulseUnit(
+            hit.targetUid,
+            hit.kind === "heal" ? "healHit" : "hit",
+            hitMs,
+          );
+          pushFloat(
+            hit.targetUid,
+            {
+              id: nextFxId("float"),
+              amount: hit.amount,
+              kind: hit.kind,
+              affinity: hit.affinity,
+            },
+            floatMs,
+          );
+        }, travelMs * 0.85);
+      }, startDelay);
+    }
+  });
 
   useEffect(() => {
     if (started.current) return;
@@ -64,11 +270,28 @@ export function BattleView({ stageId }: { stageId: string }) {
         inventory: progress.inventory,
       });
       setBattle(b);
+      logLen.current = b.log.length;
     } catch (e) {
       setError(e instanceof Error ? e.message : "Failed to start battle");
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- start once per mount
   }, [stageId]);
+
+  // Combat VFX from new log events
+  useEffect(() => {
+    if (!battle) return;
+    const prev = logLen.current;
+    const next = battle.log.length;
+    if (next <= prev) {
+      logLen.current = next;
+      return;
+    }
+    const fresh = battle.log.slice(prev);
+    logLen.current = next;
+    playCombatFx(fresh, battle.speed);
+  }, [battle]);
+
+  useEffect(() => () => clearTimers(), [clearTimers]);
 
   // Auto tick loop
   useEffect(() => {
@@ -159,12 +382,36 @@ export function BattleView({ stageId }: { stageId: string }) {
         </div>
       </div>
 
-      <div className="battle-field">
+      <div className="battle-field" ref={fieldRef}>
+        <div className="battle-fx-layer" aria-hidden>
+          {projectiles.map((p) => (
+            <span
+              key={p.id}
+              className={`battle-projectile battle-projectile-${p.kind}`}
+              style={
+                {
+                  "--x1": `${p.x1}px`,
+                  "--y1": `${p.y1}px`,
+                  "--x2": `${p.x2}px`,
+                  "--y2": `${p.y2}px`,
+                  "--travel": `${p.durationMs}ms`,
+                } as CSSProperties
+              }
+            />
+          ))}
+        </div>
         <div className="battle-side enemy">
           <h2>Foes</h2>
           <div className="battle-row">
             {enemies.map((u) => (
-              <UnitCard key={u.uid} unit={u} highlight={false} />
+              <UnitCard
+                key={u.uid}
+                unit={u}
+                highlight={false}
+                fx={unitFx[u.uid] ?? EMPTY_FLAGS}
+                floats={floatsByUid[u.uid] ?? []}
+                cardRef={(el) => setUnitRef(u.uid, el)}
+              />
             ))}
           </div>
         </div>
@@ -176,6 +423,9 @@ export function BattleView({ stageId }: { stageId: string }) {
                 key={u.uid}
                 unit={u}
                 highlight={ready?.uid === u.uid}
+                fx={unitFx[u.uid] ?? EMPTY_FLAGS}
+                floats={floatsByUid[u.uid] ?? []}
+                cardRef={(el) => setUnitRef(u.uid, el)}
               />
             ))}
           </div>
@@ -361,25 +611,36 @@ export function BattleView({ stageId }: { stageId: string }) {
 function UnitCard({
   unit,
   highlight,
+  fx,
+  floats,
+  cardRef,
 }: {
-  unit: BattleState["units"][number];
+  unit: BattleUnit;
   highlight: boolean;
+  fx: UnitFxFlags;
+  floats: FloatFx[];
+  cardRef: Ref<HTMLDivElement>;
 }) {
   const pct = Math.max(0, (unit.hp / unit.maxHp) * 100);
+  const turnPct = Math.min(100, (unit.turnMeter / 1000) * 100);
   const portrait =
     unit.portrait ??
     (unit.heroId ? HERO_BY_ID[unit.heroId]?.portrait : undefined);
   return (
     <div
+      ref={cardRef}
       className={[
         "unit-card",
         unit.alive ? "" : "dead",
         highlight ? "ready" : "",
         unit.enemyId ? "enemy-unit" : "",
+        fx.casting ? "casting" : "",
+        fx.hit ? "hit-flash" : "",
+        fx.healHit ? "heal-flash" : "",
       ]
         .filter(Boolean)
         .join(" ")}
-      style={{ "--hero-accent": unit.accent } as React.CSSProperties}
+      style={{ "--hero-accent": unit.accent } as CSSProperties}
     >
       <div className="unit-art">
         {portrait ? (
@@ -407,22 +668,63 @@ function UnitCard({
             {unit.glyph}
           </div>
         )}
+        {fx.casting && <span className="unit-cast-burst" aria-hidden />}
+        {fx.hit && <span className="unit-hit-burst" aria-hidden />}
+        {fx.healHit && <span className="unit-heal-burst" aria-hidden />}
+      </div>
+      <div className="unit-float-layer" aria-hidden>
+        {floats.map((f, i) => (
+          <span
+            key={f.id}
+            className={[
+              "battle-float",
+              f.kind === "heal" ? "battle-float-heal" : "battle-float-damage",
+              f.affinity === "strong" ? "is-strong" : "",
+              f.affinity === "weak" ? "is-weak" : "",
+            ]
+              .filter(Boolean)
+              .join(" ")}
+            style={{ marginLeft: `${(i % 3) * 10 - 10}px` }}
+          >
+            {f.kind === "heal" ? `+${f.amount}` : `-${f.amount}`}
+          </span>
+        ))}
       </div>
       <div className="unit-body">
         <div className="unit-name">{unit.name}</div>
-        <div className="hp-bar">
-          <div className="hp-fill" style={{ width: `${pct}%` }} />
-        </div>
-        <div className="unit-hp">
-          {unit.hp}/{unit.maxHp}
-        </div>
-        <div className="tm-bar">
+        <div className="stat-meter">
+          <div className="stat-meter-label">
+            <span>Health</span>
+            <span className="stat-meter-value">
+              {unit.hp}/{unit.maxHp}
+            </span>
+          </div>
           <div
-            className="tm-fill"
-            style={{
-              width: `${Math.min(100, (unit.turnMeter / 1000) * 100)}%`,
-            }}
-          />
+            className="hp-bar"
+            role="meter"
+            aria-label="Health"
+            aria-valuemin={0}
+            aria-valuemax={unit.maxHp}
+            aria-valuenow={unit.hp}
+          >
+            <div className="hp-fill" style={{ width: `${pct}%` }} />
+          </div>
+        </div>
+        <div className="stat-meter">
+          <div className="stat-meter-label">
+            <span>Turn</span>
+            <span className="stat-meter-value">{Math.round(turnPct)}%</span>
+          </div>
+          <div
+            className="tm-bar"
+            role="meter"
+            aria-label="Turn timer"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={Math.round(turnPct)}
+          >
+            <div className="tm-fill" style={{ width: `${turnPct}%` }} />
+          </div>
         </div>
       </div>
     </div>
