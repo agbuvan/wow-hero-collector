@@ -3052,7 +3052,8 @@ input {
     left: 0.45rem;
     right: 0.45rem;
     bottom: calc(4.75rem + env(safe-area-inset-bottom, 0px));
-    z-index: 40;
+    /* Below destination nav (z-index 30) so the bar never disappears under the sheet */
+    z-index: 25;
     width: auto;
     max-height: min(36vh, 14.5rem);
     border: 1px solid rgba(212, 168, 75, 0.55);
