@@ -5,7 +5,11 @@ import type {
   EnchantCostDef,
 } from "@/game/types";
 
-/** Forge recipes — patterns drop from zone/dungeon grinds, then craft with mats. */
+/**
+ * Forge recipes.
+ * Starter/basic patterns are bought from the craft trainer for gold.
+ * Higher/rarer patterns drop while grinding zones and dungeons.
+ */
 export const CRAFT_RECIPES: CraftRecipeDef[] = [
   {
     id: "craft-linen-cowl",
@@ -13,11 +17,12 @@ export const CRAFT_RECIPES: CraftRecipeDef[] = [
     blurb: "Starter cloth headpiece from meadow fiber.",
     itemId: "linen-cowl",
     goldCost: 25,
+    trainerCost: 12,
     materials: [
       { materialId: "coarse-linen", amount: 6 },
       { materialId: "meadow-herb", amount: 3 },
     ],
-    drops: [{ regionId: "brindle-meadows" }],
+    drops: [],
   },
   {
     id: "craft-hide-jerkin",
@@ -25,14 +30,12 @@ export const CRAFT_RECIPES: CraftRecipeDef[] = [
     blurb: "Pasture leather chest for scouts and duelists.",
     itemId: "hide-jerkin",
     goldCost: 35,
+    trainerCost: 20,
     materials: [
       { materialId: "soft-hide", amount: 8 },
       { materialId: "coarse-linen", amount: 4 },
     ],
-    drops: [
-      { regionId: "brindle-meadows" },
-      { dungeonId: "willowdeep-crypt" },
-    ],
+    drops: [],
   },
   {
     id: "craft-reed-mail",
@@ -40,15 +43,27 @@ export const CRAFT_RECIPES: CraftRecipeDef[] = [
     blurb: "Fen-woven mail that shrugs off bog blades.",
     itemId: "reed-mail",
     goldCost: 50,
+    trainerCost: 35,
     materials: [
       { materialId: "bog-silk", amount: 6 },
       { materialId: "marsh-hide", amount: 5 },
       { materialId: "fen-reed", amount: 4 },
     ],
-    drops: [
-      { regionId: "hollowfen-reach" },
-      { dungeonId: "boglight-catacombs" },
+    drops: [],
+  },
+  {
+    id: "craft-focus-ring",
+    name: "Focus Ring",
+    blurb: "Universal ring tempered with crypt dust and herbs.",
+    itemId: "enchanted-focus-ring",
+    goldCost: 60,
+    trainerCost: 30,
+    materials: [
+      { materialId: "meadow-herb", amount: 4 },
+      { materialId: "fen-reed", amount: 3 },
+      { materialId: "crypt-dust", amount: 3 },
     ],
+    drops: [],
   },
   {
     id: "craft-ember-blade",
@@ -147,22 +162,6 @@ export const CRAFT_RECIPES: CraftRecipeDef[] = [
       { dungeonId: "starfall-sanctum" },
     ],
   },
-  {
-    id: "craft-focus-ring",
-    name: "Focus Ring",
-    blurb: "Universal ring tempered with crypt dust and herbs.",
-    itemId: "enchanted-focus-ring",
-    goldCost: 60,
-    materials: [
-      { materialId: "meadow-herb", amount: 4 },
-      { materialId: "fen-reed", amount: 3 },
-      { materialId: "crypt-dust", amount: 3 },
-    ],
-    drops: [
-      { dungeonId: "willowdeep-crypt" },
-      { regionId: "hollowfen-reach" },
-    ],
-  },
 ];
 
 export const CRAFT_RECIPE_BY_ID = Object.fromEntries(
@@ -188,6 +187,21 @@ const JEWELRY_SLOTS = new Set([
   "trinket1",
   "trinket2",
 ]);
+
+/** True when this pattern is sold by the craft trainer (not grind-dropped). */
+export function isTrainerRecipe(recipe: CraftRecipeDef): boolean {
+  return typeof recipe.trainerCost === "number" && recipe.trainerCost > 0;
+}
+
+/** Starter/basic patterns available from the craft trainer. */
+export function trainerRecipes(): CraftRecipeDef[] {
+  return CRAFT_RECIPES.filter(isTrainerRecipe);
+}
+
+/** Higher/rarer patterns that only drop while grinding. */
+export function grindRecipes(): CraftRecipeDef[] {
+  return CRAFT_RECIPES.filter((r) => !isTrainerRecipe(r));
+}
 
 /** Map a recipe to its forge menu from the crafted item's gear type. */
 export function recipeMenuCategory(recipe: CraftRecipeDef): CraftMenuCategory {
