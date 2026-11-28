@@ -9,31 +9,56 @@ import {
 } from "@/content/constants";
 import { ITEM_BY_ID } from "@/content/items";
 import { MATERIAL_BY_ID } from "@/content/materials";
-import { CRAFT_RECIPES, ENCHANT_COST_BY_RANK } from "@/content/recipes";
+import {
+  CRAFT_MENU_CATEGORIES,
+  CRAFT_RECIPES,
+  ENCHANT_COST_BY_RANK,
+  recipesForCategory,
+} from "@/content/recipes";
 import { SLOT_LABEL, ownedItemPower } from "@/game/gear";
 import {
   canAffordRecipe,
   canEnchantItem,
   materialLabel,
+  recipeDropHint,
   recipeUnlocked,
 } from "@/game/craft";
+import type { CraftMenuCategory } from "@/game/types";
 
 type Tab = "craft" | "enchant";
 
 export default function ForgePage() {
   const { progress, craft, enchant } = useGame();
   const [tab, setTab] = useState<Tab>("craft");
+  const [category, setCategory] = useState<CraftMenuCategory>("cloth");
   const [message, setMessage] = useState<string | null>(null);
   const [selectedItem, setSelectedItem] = useState<string | null>(null);
 
-  const unlockedRecipes = useMemo(
-    () => CRAFT_RECIPES.filter((r) => recipeUnlocked(progress, r)),
-    [progress],
+  const knownCount = progress.knownRecipes?.length ?? 0;
+
+  const categoryRecipes = useMemo(
+    () => recipesForCategory(category),
+    [category],
   );
-  const lockedRecipes = useMemo(
-    () => CRAFT_RECIPES.filter((r) => !recipeUnlocked(progress, r)),
-    [progress],
+  const knownInCategory = useMemo(
+    () => categoryRecipes.filter((r) => recipeUnlocked(progress, r)),
+    [categoryRecipes, progress],
   );
+  const sealedInCategory = useMemo(
+    () => categoryRecipes.filter((r) => !recipeUnlocked(progress, r)),
+    [categoryRecipes, progress],
+  );
+
+  const categoryCounts = useMemo(() => {
+    const known = new Set(progress.knownRecipes ?? []);
+    return Object.fromEntries(
+      CRAFT_MENU_CATEGORIES.map((c) => {
+        const all = recipesForCategory(c.id);
+        const have = all.filter((r) => known.has(r.id)).length;
+        return [c.id, { have, total: all.length }];
+      }),
+    ) as Record<CraftMenuCategory, { have: number; total: number }>;
+  }, [progress.knownRecipes]);
 
   const inventorySorted = useMemo(
     () =>
@@ -84,13 +109,17 @@ export default function ForgePage() {
       <p className="eyebrow">Bastion forge</p>
       <h1 className="page-title">Craft & Enchant</h1>
       <p className="page-lead">
-        Spend zone and dungeon materials to craft gear or enchant pieces you
-        already own. Enchanting adds +{Math.round(ENCHANT_POWER_PER_RANK * 100)}
-        % power per rank (max +{MAX_ENCHANT_LEVEL}). Class restrictions still
-        apply when equipping.
+        Patterns drop from quests, farms, and dungeons — unknown recipes stay
+        sealed. Craft menus are split by gear type (armor weights, weapons,
+        jewelry). Enchanting adds +
+        {Math.round(ENCHANT_POWER_PER_RANK * 100)}% power per rank (max +
+        {MAX_ENCHANT_LEVEL}). Class restrictions still apply when equipping.
+      </p>
+      <p className="muted" style={{ marginTop: "-0.35rem" }}>
+        Patterns known · {knownCount}/{CRAFT_RECIPES.length}
       </p>
 
-      <div className="forge-tabs" role="tablist">
+      <div className="forge-tabs" role="tablist" aria-label="Forge mode">
         <button
           type="button"
           role="tab"
@@ -111,6 +140,9 @@ export default function ForgePage() {
         >
           Enchant
         </button>
+        <Link href="/play/campaign" className="lof-btn ghost compact">
+          Farm zones
+        </Link>
         <Link href="/play/dungeons" className="lof-btn ghost compact">
           Farm dungeons
         </Link>
@@ -123,66 +155,114 @@ export default function ForgePage() {
       )}
 
       {tab === "craft" && (
-        <div className="stage-list" style={{ marginTop: "1rem" }}>
-          {unlockedRecipes.map((recipe) => {
-            const afford = canAffordRecipe(progress, recipe.id);
-            const result = ITEM_BY_ID[recipe.itemId];
-            return (
-              <div key={recipe.id} className="panel stage-row forge-row">
-                <div>
-                  <strong>{recipe.name}</strong>
-                  <p className="muted" style={{ margin: "0.25rem 0" }}>
-                    {recipe.blurb}
-                    {result
-                      ? ` · ${SLOT_LABEL[result.slot]} · ${result.power} power`
-                      : ""}
-                  </p>
-                  <div className="zone-mats">
-                    <span className="mat-chip">
-                      <span className="mat-chip-name">Gold</span>
-                      <span className="mat-chip-count">{recipe.goldCost}</span>
-                    </span>
-                    {recipe.materials.map((m) => (
-                      <span key={m.materialId} className="mat-chip">
-                        <span className="mat-chip-name">
-                          {materialLabel(m.materialId)}
-                        </span>
-                        <span className="mat-chip-count">
-                          {progress.materials?.[m.materialId] ?? 0}/{m.amount}
-                        </span>
-                      </span>
-                    ))}
-                  </div>
-                </div>
+        <>
+          <div
+            className="forge-category-tabs"
+            role="tablist"
+            aria-label="Craft by gear type"
+          >
+            {CRAFT_MENU_CATEGORIES.map((c) => {
+              const counts = categoryCounts[c.id];
+              const empty = counts.total === 0;
+              if (empty) return null;
+              const active = category === c.id;
+              return (
                 <button
+                  key={c.id}
                   type="button"
-                  className="lof-btn primary compact"
-                  disabled={!afford.ok}
-                  onClick={() => onCraft(recipe.id)}
+                  role="tab"
+                  aria-selected={active}
+                  className={
+                    active ? "lof-btn compact" : "lof-btn ghost compact"
+                  }
+                  onClick={() => setCategory(c.id)}
                 >
-                  Craft
+                  {c.label}
+                  <span className="forge-cat-count">
+                    {counts.have}/{counts.total}
+                  </span>
                 </button>
-              </div>
-            );
-          })}
+              );
+            })}
+          </div>
 
-          {lockedRecipes.length > 0 && (
-            <div className="panel zone-locked">
-              <h2 style={{ marginTop: 0 }}>Locked recipes</h2>
-              <ul className="forge-locked-list">
-                {lockedRecipes.map((recipe) => (
-                  <li key={recipe.id}>
+          <div className="stage-list" style={{ marginTop: "1rem" }}>
+            {knownInCategory.length === 0 && sealedInCategory.length === 0 && (
+              <p className="muted">No patterns in this menu.</p>
+            )}
+
+            {knownInCategory.map((recipe) => {
+              const afford = canAffordRecipe(progress, recipe.id);
+              const result = ITEM_BY_ID[recipe.itemId];
+              return (
+                <div key={recipe.id} className="panel stage-row forge-row">
+                  <div>
                     <strong>{recipe.name}</strong>
-                    <span className="muted">
-                      {" "}
-                      — clear more zones or dungeons to unlock
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-        </div>
+                    <p className="muted" style={{ margin: "0.25rem 0" }}>
+                      {recipe.blurb}
+                      {result
+                        ? ` · ${SLOT_LABEL[result.slot]} · ${result.power} power`
+                        : ""}
+                    </p>
+                    <div className="zone-mats">
+                      <span className="mat-chip">
+                        <span className="mat-chip-name">Gold</span>
+                        <span className="mat-chip-count">{recipe.goldCost}</span>
+                      </span>
+                      {recipe.materials.map((m) => (
+                        <span key={m.materialId} className="mat-chip">
+                          <span className="mat-chip-name">
+                            {materialLabel(m.materialId)}
+                          </span>
+                          <span className="mat-chip-count">
+                            {progress.materials?.[m.materialId] ?? 0}/{m.amount}
+                          </span>
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    className="lof-btn primary compact"
+                    disabled={!afford.ok}
+                    onClick={() => onCraft(recipe.id)}
+                  >
+                    Craft
+                  </button>
+                </div>
+              );
+            })}
+
+            {sealedInCategory.length > 0 && (
+              <div className="panel zone-locked">
+                <h2 style={{ marginTop: 0 }}>
+                  Sealed patterns · {sealedInCategory.length}
+                </h2>
+                <p className="muted" style={{ marginTop: 0 }}>
+                  Names stay hidden until the pattern drops while grinding.
+                </p>
+                <ul className="forge-locked-list">
+                  {sealedInCategory.map((recipe) => (
+                    <li key={recipe.id}>
+                      <strong>???</strong>
+                      <span className="muted">
+                        {" "}
+                        — {recipeDropHint(recipe)}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            {knownInCategory.length === 0 && sealedInCategory.length > 0 && (
+              <p className="muted">
+                No {CRAFT_MENU_CATEGORIES.find((c) => c.id === category)?.label}{" "}
+                patterns learned yet — keep grinding.
+              </p>
+            )}
+          </div>
+        </>
       )}
 
       {tab === "enchant" && (

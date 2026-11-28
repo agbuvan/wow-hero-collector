@@ -20,6 +20,10 @@ import { MATERIAL_BY_ID } from "@/content/materials";
 import { STAGE_BY_ID, STAGES } from "@/content/stages";
 import { classEquipError } from "./classGear";
 import {
+  rollRecipeDropsForDungeon,
+  rollRecipeDropsForStage,
+} from "./craft";
+import {
   MAX_HERO_STARS,
   emptyEquipment,
   equippedItemIds,
@@ -91,6 +95,7 @@ export function createNewProgress(now = Date.now()): PlayerProgress {
     heroes,
     inventory,
     materials: {},
+    knownRecipes: [],
     team,
     stages: {},
     dungeons: {},
@@ -146,6 +151,7 @@ export function applyBattleVictory(
     shards: 0,
     lootCount: 0,
     materials: [],
+    recipesFound: [],
   };
   if (!stage) return { progress, rewards: empty };
 
@@ -243,6 +249,14 @@ export function applyBattleVictory(
   }
   next = { ...next, materials: materialBag };
 
+  const recipeRoll = rollRecipeDropsForStage(
+    next,
+    stage.regionId,
+    questClear,
+    rng,
+  );
+  next = { ...next, knownRecipes: recipeRoll.knownRecipes };
+
   return {
     progress: next,
     rewards: {
@@ -257,6 +271,7 @@ export function applyBattleVictory(
       shards,
       lootCount: drops.length,
       materials: materialGains,
+      recipesFound: recipeRoll.found,
     },
   };
 }
@@ -374,6 +389,7 @@ export function applyDungeonVictory(
     lootCount: 0,
     materials: [],
     lootNames: [],
+    recipesFound: [],
     dungeon: true,
     dungeonName: dungeon?.name,
   };
@@ -481,6 +497,9 @@ export function applyDungeonVictory(
   }
   next = { ...next, materials: materialBag };
 
+  const recipeRoll = rollRecipeDropsForDungeon(next, dungeonId, rng);
+  next = { ...next, knownRecipes: recipeRoll.knownRecipes };
+
   return {
     progress: next,
     rewards: {
@@ -496,6 +515,7 @@ export function applyDungeonVictory(
       lootCount: drops.length,
       materials: materialGains,
       lootNames,
+      recipesFound: recipeRoll.found,
       dungeon: true,
       dungeonName: dungeon.name,
     },

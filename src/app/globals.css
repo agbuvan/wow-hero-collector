@@ -3425,6 +3425,20 @@ input {
   align-items: center;
 }
 
+.forge-category-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.85rem;
+  align-items: center;
+}
+
+.forge-cat-count {
+  margin-left: 0.35rem;
+  opacity: 0.72;
+  font-size: 0.85em;
+}
+
 .forge-row {
   align-items: start;
 }
