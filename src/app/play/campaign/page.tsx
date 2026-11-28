@@ -13,10 +13,10 @@ export default function CampaignPage() {
   return (
     <div>
       <p className="eyebrow">Campaign</p>
-      <h1 className="page-title">Ten stages</h1>
+      <h1 className="page-title">Ashen Marches → Mistshore</h1>
       <p className="page-lead">
-        Push through Ashen Marches into Mistshore. {cleared}/{CAMPAIGN_STAGE_COUNT}{" "}
-        cleared. Full auto battles with tap-to-skill when you want control.
+        Ten stages of original fantasy conquest. {cleared}/{CAMPAIGN_STAGE_COUNT}{" "}
+        cleared. Full auto with tap-to-skill when you want the spotlight.
       </p>
 
       {!canBattle && (

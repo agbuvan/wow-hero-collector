@@ -38,7 +38,7 @@ export function IdleChest() {
         <h2>Idle Chest</h2>
         <p>
           Soft rewards accrue while you are away. Cap ~8 hours. Rate scales with
-          campaign progress.
+          campaign progress — come back to a celebration.
         </p>
         <div className="idle-chest-stats">
           <span>{accrual.gold} gold</span>
@@ -48,11 +48,11 @@ export function IdleChest() {
         </div>
         <button
           type="button"
-          className="lof-btn"
+          className={canClaim ? "lof-btn primary" : "lof-btn"}
           disabled={!canClaim}
           onClick={onClaim}
         >
-          Claim
+          Claim rewards
         </button>
         {toast && <p className="idle-toast">{toast}</p>}
       </div>

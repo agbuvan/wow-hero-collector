@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
+import { HERO_BY_ID } from "@/content/heroes";
 import { SKILL_BY_ID } from "@/content/skills";
 import { STAGE_BY_ID } from "@/content/stages";
 import {
@@ -223,6 +225,7 @@ function UnitCard({
   highlight: boolean;
 }) {
   const pct = Math.max(0, (unit.hp / unit.maxHp) * 100);
+  const portrait = HERO_BY_ID[unit.heroId]?.portrait;
   return (
     <div
       className={[
@@ -234,21 +237,37 @@ function UnitCard({
         .join(" ")}
       style={{ "--hero-accent": unit.accent } as React.CSSProperties}
     >
-      <div className="unit-glyph">{unit.glyph}</div>
-      <div className="unit-name">{unit.name}</div>
-      <div className="hp-bar">
-        <div className="hp-fill" style={{ width: `${pct}%` }} />
+      <div className="unit-art">
+        {portrait ? (
+          <Image
+            src={portrait}
+            alt=""
+            width={160}
+            height={100}
+            style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "center 18%" }}
+          />
+        ) : (
+          <div className="unit-glyph" style={{ padding: "0.75rem" }}>
+            {unit.glyph}
+          </div>
+        )}
       </div>
-      <div className="unit-hp">
-        {unit.hp}/{unit.maxHp}
-      </div>
-      <div className="tm-bar">
-        <div
-          className="tm-fill"
-          style={{
-            width: `${Math.min(100, (unit.turnMeter / 1000) * 100)}%`,
-          }}
-        />
+      <div className="unit-body">
+        <div className="unit-name">{unit.name}</div>
+        <div className="hp-bar">
+          <div className="hp-fill" style={{ width: `${pct}%` }} />
+        </div>
+        <div className="unit-hp">
+          {unit.hp}/{unit.maxHp}
+        </div>
+        <div className="tm-bar">
+          <div
+            className="tm-fill"
+            style={{
+              width: `${Math.min(100, (unit.turnMeter / 1000) * 100)}%`,
+            }}
+          />
+        </div>
       </div>
     </div>
   );

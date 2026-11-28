@@ -18,7 +18,7 @@ const body = Literata({
 export const metadata: Metadata = {
   title: GAME_TITLE,
   description:
-    "Heroes of Honor — a free browser hero collector. Summon champions, build a five-hero party, and battle through campaign stages with full auto and tap-to-skill combat.",
+    "Heroes of Honor — a free browser hero collector. Summon glamorous champions, build a five-hero party, and battle through campaign stages with full auto and tap-to-skill combat.",
   icons: {
     icon: "/brand/heroes-of-honor-icon.jpg",
   },
@@ -26,7 +26,7 @@ export const metadata: Metadata = {
     title: GAME_TITLE,
     description:
       "Free browser hero collector. Summon, form a party of five, and fight with full auto + tap-to-skill.",
-    images: ["/brand/heroes-of-honor-hero-banner.jpg"],
+    images: ["/brand/heroes-of-honor-glamour-banner.jpg"],
   },
 };
 
