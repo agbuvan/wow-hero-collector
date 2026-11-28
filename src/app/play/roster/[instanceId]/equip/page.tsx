@@ -12,7 +12,8 @@ import {
   PANE_RIGHT,
   PANE_WEAPONS,
   SLOT_LABEL,
-  freeItemsForSlot,
+  hasBetterGearForSlot,
+  slotsWithBetterGear,
 } from "@/game/gear";
 import type { EquipSlot } from "@/game/types";
 
@@ -27,9 +28,7 @@ export default function CharacterEquipPage() {
   if (!hero || !def) return null;
 
   const filledCount = EQUIP_SLOTS.filter((s) => hero.equipped[s]).length;
-  const slotsWithGear = EQUIP_SLOTS.filter(
-    (s) => freeItemsForSlot(progress, s, def.className).length > 0,
-  );
+  const upgradeSlots = slotsWithBetterGear(progress, hero, def.className);
 
   function flash(text: string) {
     setMsg(text);
@@ -61,15 +60,15 @@ export default function CharacterEquipPage() {
             change gear
           </p>
         </div>
-        {slotsWithGear.length > 0 && (
-          <p className="char-equip-hints muted">
-            Gear ready:{" "}
-            {slotsWithGear
+        {upgradeSlots.length > 0 && (
+          <p className="char-equip-hints">
+            Easy equip:{" "}
+            {upgradeSlots
               .slice(0, 4)
               .map((s) => SLOT_LABEL[s])
               .join(", ")}
-            {slotsWithGear.length > 4
-              ? ` +${slotsWithGear.length - 4}`
+            {upgradeSlots.length > 4
+              ? ` +${upgradeSlots.length - 4}`
               : ""}
           </p>
         )}
@@ -83,6 +82,12 @@ export default function CharacterEquipPage() {
               slot={slot}
               equippedId={hero.equipped[slot]}
               active={activeSlot === slot && pickerOpen}
+              upgradeAvailable={hasBetterGearForSlot(
+                progress,
+                hero,
+                slot,
+                def.className,
+              )}
               onSelect={openSlotPicker}
             />
           ))}
@@ -109,6 +114,12 @@ export default function CharacterEquipPage() {
                 slot={slot}
                 equippedId={hero.equipped[slot]}
                 active={activeSlot === slot && pickerOpen}
+                upgradeAvailable={hasBetterGearForSlot(
+                  progress,
+                  hero,
+                  slot,
+                  def.className,
+                )}
                 onSelect={openSlotPicker}
               />
             ))}
@@ -122,6 +133,12 @@ export default function CharacterEquipPage() {
               slot={slot}
               equippedId={hero.equipped[slot]}
               active={activeSlot === slot && pickerOpen}
+              upgradeAvailable={hasBetterGearForSlot(
+                progress,
+                hero,
+                slot,
+                def.className,
+              )}
               onSelect={openSlotPicker}
             />
           ))}

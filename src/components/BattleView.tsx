@@ -29,6 +29,7 @@ export function BattleView({ stageId }: { stageId: string }) {
   const [error, setError] = useState<string | null>(null);
   const [rewarded, setRewarded] = useState(false);
   const [rewards, setRewards] = useState<VictoryRewardSummary | null>(null);
+  const [levelUpToast, setLevelUpToast] = useState<string | null>(null);
   const started = useRef(false);
 
   useEffect(() => {
@@ -94,6 +95,13 @@ export function BattleView({ stageId }: { stageId: string }) {
     const summary = recordVictory(stageId, survivors, { enemyLevels });
     setRewards(summary);
     setRewarded(true);
+    if (summary?.levelUps && summary.levelUps.length > 0) {
+      const text = summary.levelUps
+        .map((lu) => `${lu.name} → Lv ${lu.toLevel}`)
+        .join(" · ");
+      setLevelUpToast(text);
+      window.setTimeout(() => setLevelUpToast(null), 4200);
+    }
   }, [battle, rewarded, recordVictory, stageId]);
 
   const backHref = dungeon ? "/play/dungeons" : "/play/campaign";
@@ -219,9 +227,37 @@ export function BattleView({ stageId }: { stageId: string }) {
         ))}
       </div>
 
+      {levelUpToast && (
+        <div className="battle-levelup-toast" role="status" aria-live="assertive">
+          <span className="eyebrow">Level up</span>
+          <strong>{levelUpToast}</strong>
+        </div>
+      )}
+
       {battle.finished && (
         <div className="battle-result">
           <h2>{battle.winner === "player" ? "Victory" : "Defeat"}</h2>
+          {battle.winner === "player" &&
+            rewards?.levelUps &&
+            rewards.levelUps.length > 0 && (
+              <div
+                className="battle-levelup-banner"
+                role="status"
+                aria-live="polite"
+              >
+                <p className="eyebrow">Level up</p>
+                <ul className="battle-levelup-list">
+                  {rewards.levelUps.map((lu) => (
+                    <li key={lu.instanceId}>
+                      <strong>{lu.name}</strong> reached level {lu.toLevel}
+                      {lu.toLevel - lu.fromLevel > 1
+                        ? ` (+${lu.toLevel - lu.fromLevel})`
+                        : ""}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
           {battle.winner === "player" && rewards && (
             <div className="battle-reward-breakdown">
               {dungeon ? (

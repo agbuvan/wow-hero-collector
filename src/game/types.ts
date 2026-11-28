@@ -41,7 +41,7 @@ export type WeaponKind =
   | "orb"
   | "jewelry";
 
-/** Character-pane slots (WoW-style paper doll). */
+/** Character-pane equipment slots (WoW-style). */
 export type EquipSlot =
   | "head"
   | "neck"
@@ -353,6 +353,14 @@ export interface PlayerProgress {
   createdAt: number;
 }
 
+/** Hero who gained one or more levels from a victory XP share. */
+export interface LevelUpNotice {
+  instanceId: string;
+  name: string;
+  fromLevel: number;
+  toLevel: number;
+}
+
 /** Breakdown of soft currency / XP from a campaign victory. */
 export interface VictoryRewardSummary {
   questClear: boolean;
@@ -370,6 +378,8 @@ export interface VictoryRewardSummary {
   lootNames?: string[];
   /** Crafting patterns newly learned this victory. */
   recipesFound?: string[];
+  /** Heroes who leveled from this victory's XP. */
+  levelUps?: LevelUpNotice[];
   /** True when this was a dungeon clear. */
   dungeon?: boolean;
   dungeonName?: string;

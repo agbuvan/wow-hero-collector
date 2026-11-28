@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import { ITEM_BY_ID } from "@/content/items";
 import {
   SLOT_LABEL,
+  equippedSlotPower,
   freeItemsForSlot,
   itemByInstance,
   ownedItemPower,
@@ -33,6 +34,7 @@ export function GearSlotPicker({
   const [mounted, setMounted] = useState(false);
   const worn = itemByInstance(progress.inventory, hero.equipped[slot]);
   const wornDef = worn ? ITEM_BY_ID[worn.itemId] : null;
+  const currentPower = equippedSlotPower(hero, progress.inventory, slot);
   const legal = freeItemsForSlot(progress, slot, className);
 
   useEffect(() => {
@@ -118,7 +120,7 @@ export function GearSlotPicker({
                 wear right now.
               </p>
               <p className="muted gear-picker-empty">
-                Close and tap another slot on the paper doll, or win stages /
+                Close and tap another slot on the character, or win stages /
                 summon for more relics.
               </p>
               <button
@@ -126,7 +128,7 @@ export function GearSlotPicker({
                 className="lof-btn"
                 onClick={onClose}
               >
-                Back to paper doll
+                Back to character
               </button>
             </div>
           ) : (
@@ -135,19 +137,32 @@ export function GearSlotPicker({
                 const d = ITEM_BY_ID[it.itemId];
                 if (!d) return null;
                 const rank = it.enchantLevel ?? 0;
+                const power = ownedItemPower(it);
+                const isUpgrade = power > currentPower;
                 return (
                   <li key={it.instanceId}>
                     <button
                       type="button"
-                      className="gear-picker-item"
+                      className={[
+                        "gear-picker-item",
+                        isUpgrade ? "is-upgrade" : "",
+                      ]
+                        .filter(Boolean)
+                        .join(" ")}
                       onClick={() => onEquip(it.instanceId, d.name)}
                     >
                       <span className="gear-picker-item-name">
                         {d.name}
                         {rank > 0 ? ` +${rank}` : ""}
+                        {isUpgrade ? (
+                          <span className="gear-picker-upgrade-tag">
+                            {" "}
+                            Easy equip
+                          </span>
+                        ) : null}
                       </span>
                       <span className="gear-picker-item-meta">
-                        +{ownedItemPower(it)} GS
+                        +{power} GS
                         {d.armorWeight ? ` · ${d.armorWeight}` : ""}
                         {d.weaponKind ? ` · ${d.weaponKind}` : ""}
                       </span>

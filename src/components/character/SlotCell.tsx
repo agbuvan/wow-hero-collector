@@ -9,11 +9,13 @@ export function SlotCell({
   slot,
   equippedId,
   active,
+  upgradeAvailable,
   onSelect,
 }: {
   slot: EquipSlot;
   equippedId: string | null;
   active: boolean;
+  upgradeAvailable?: boolean;
   onSelect: (slot: EquipSlot) => void;
 }) {
   const { progress } = useGame();
@@ -30,15 +32,22 @@ export function SlotCell({
         "char-slot",
         wornDef ? "filled" : "empty",
         active ? "active" : "",
+        upgradeAvailable ? "has-upgrade" : "",
       ]
         .filter(Boolean)
         .join(" ")}
       onClick={() => onSelect(slot)}
-      aria-label={`${label}${wornDef ? `: ${wornDef.name}` : " empty"}`}
+      aria-label={`${label}${wornDef ? `: ${wornDef.name}` : " empty"}${
+        upgradeAvailable ? " — better gear ready" : ""
+      }`}
       title={
         wornDef
-          ? `${label}: ${wornDef.name}${enchant > 0 ? ` +${enchant}` : ""} (+${power} GS)`
-          : `${label}: empty`
+          ? `${label}: ${wornDef.name}${enchant > 0 ? ` +${enchant}` : ""} (+${power} GS)${
+              upgradeAvailable ? " · Better gear in inventory" : ""
+            }`
+          : `${label}: empty${
+              upgradeAvailable ? " · Gear ready to equip" : ""
+            }`
       }
     >
       <span className="char-slot-label">{label}</span>
@@ -52,6 +61,11 @@ export function SlotCell({
         </>
       ) : (
         <span className="char-slot-placeholder">—</span>
+      )}
+      {upgradeAvailable && (
+        <span className="char-slot-upgrade" aria-hidden>
+          ↑
+        </span>
       )}
     </button>
   );

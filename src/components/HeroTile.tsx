@@ -8,8 +8,10 @@ import {
   GEAR_TIER_LABEL,
   computeGearScore,
   gearTierClass,
+  slotsWithBetterGear,
   tierFromGearScore,
 } from "@/game/gear";
+import { availableSkillPoints } from "@/game/skillTree";
 import type { OwnedHero } from "@/game/types";
 import { useGame } from "./GameProvider";
 
@@ -59,6 +61,12 @@ export function HeroTile({
   const gearScore = computeGearScore(owned, progress.inventory);
   const tier = tierFromGearScore(gearScore);
   const stars = owned.stars ?? 1;
+  const skillPoints = availableSkillPoints(owned);
+  const upgradeSlots = slotsWithBetterGear(
+    progress,
+    owned,
+    def.className,
+  ).length;
 
   return (
     <Tag
@@ -78,6 +86,30 @@ export function HeroTile({
       <div className="hero-portrait">
         <Portrait src={def.portrait} glyph={def.glyph} alt="" />
         <div className="hero-rarity-bar" aria-hidden />
+        {(skillPoints > 0 || upgradeSlots > 0) && (
+          <div className="hero-cue-stack" aria-label="Pending upgrades">
+            {skillPoints > 0 && (
+              <span
+                className="hero-cue skill"
+                title={`${skillPoints} unspent skill point${
+                  skillPoints === 1 ? "" : "s"
+                }`}
+              >
+                {skillPoints} SP
+              </span>
+            )}
+            {upgradeSlots > 0 && (
+              <span
+                className="hero-cue gear"
+                title={`${upgradeSlots} slot${
+                  upgradeSlots === 1 ? "" : "s"
+                } with better gear`}
+              >
+                Gear ↑
+              </span>
+            )}
+          </div>
+        )}
       </div>
       <div className="hero-meta">
         <div className="hero-name">{def.name}</div>
