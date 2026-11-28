@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useId, useState } from "react";
 import {
   canUnlockNode,
   describeNodeEffect,
@@ -8,19 +9,102 @@ import {
   treeEdges,
   treeRowCount,
 } from "@/game/skillTree";
-import type { OwnedHero, SkillTreeDef, SkillTreeNodeDef } from "@/game/types";
+import type {
+  OwnedHero,
+  SkillTreeDef,
+  SkillTreeNodeDef,
+  SkillTreeNodeKind,
+} from "@/game/types";
 
 const COLS = 4;
-const CELL_W = 200;
-const CELL_H = 110;
-const PAD_X = 24;
-const PAD_Y = 48;
+const CELL_W = 118;
+const CELL_H = 128;
+const PAD_X = 28;
+const PAD_Y = 36;
+const NODE_R = 26;
 
 function cellCenter(node: SkillTreeNodeDef) {
   return {
     cx: PAD_X + node.col * CELL_W + CELL_W / 2,
-    cy: PAD_Y + node.row * CELL_H + CELL_H / 2,
+    cy: PAD_Y + node.row * CELL_H + 34,
   };
+}
+
+/** Classic talent-tree elbow connectors (vertical then horizontal then vertical). */
+function edgePath(
+  a: { cx: number; cy: number },
+  b: { cx: number; cy: number },
+): string {
+  const y1 = a.cy + NODE_R + 2;
+  const y2 = b.cy - NODE_R - 2;
+  const mid = (y1 + y2) / 2;
+  if (Math.abs(a.cx - b.cx) < 1) {
+    return `M ${a.cx} ${y1} L ${b.cx} ${y2}`;
+  }
+  return `M ${a.cx} ${y1} L ${a.cx} ${mid} L ${b.cx} ${mid} L ${b.cx} ${y2}`;
+}
+
+function KindIcon({
+  kind,
+  size = 22,
+}: {
+  kind: SkillTreeNodeKind;
+  size?: number;
+}) {
+  const s = size;
+  const stroke = "currentColor";
+  switch (kind) {
+    case "ability":
+      return (
+        <svg width={s} height={s} viewBox="0 0 24 24" aria-hidden>
+          <path
+            d="M12 2 L14.5 9.5 L22 10 L16 15 L18 22 L12 18 L6 22 L8 15 L2 10 L9.5 9.5 Z"
+            fill={stroke}
+            stroke="none"
+          />
+        </svg>
+      );
+    case "stat":
+      return (
+        <svg width={s} height={s} viewBox="0 0 24 24" aria-hidden>
+          <path
+            d="M4 18 V12 H8 V18 Z M10 18 V6 H14 V18 Z M16 18 V9 H20 V18 Z"
+            fill={stroke}
+          />
+        </svg>
+      );
+    case "enhance":
+      return (
+        <svg width={s} height={s} viewBox="0 0 24 24" aria-hidden>
+          <path
+            d="M13 2 L4 14 H11 L10 22 L20 10 H13 Z"
+            fill={stroke}
+          />
+        </svg>
+      );
+    case "mutate":
+      return (
+        <svg width={s} height={s} viewBox="0 0 24 24" aria-hidden>
+          <circle cx="8" cy="12" r="4.5" fill="none" stroke={stroke} strokeWidth="2.4" />
+          <circle cx="16" cy="12" r="4.5" fill="none" stroke={stroke} strokeWidth="2.4" />
+        </svg>
+      );
+  }
+}
+
+function RankPips({ rank, maxRank }: { rank: number; maxRank: number }) {
+  if (maxRank <= 1) return null;
+  const shown = Math.min(maxRank, 5);
+  return (
+    <div className="st-rank-pips" aria-label={`Rank ${rank} of ${maxRank}`}>
+      {Array.from({ length: shown }, (_, i) => (
+        <span
+          key={i}
+          className={`st-rank-pip${i < rank ? " filled" : ""}`}
+        />
+      ))}
+    </div>
+  );
 }
 
 export function SkillTreeGraph({
@@ -32,133 +116,277 @@ export function SkillTreeGraph({
   hero: OwnedHero;
   onUnlock: (nodeId: string) => void;
 }) {
+  const uid = useId().replace(/:/g, "");
   const rows = treeRowCount(tree);
   const W = PAD_X * 2 + COLS * CELL_W;
   const H = PAD_Y * 2 + rows * CELL_H;
   const edges = treeEdges(tree);
 
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [hoverId, setHoverId] = useState<string | null>(null);
+
+  const focusId = selectedId ?? hoverId;
+  const focusNode =
+    tree.nodes.find((n) => n.id === focusId) ??
+    tree.nodes.find((n) => canUnlockNode(hero, n.id).ok) ??
+    tree.nodes[0] ??
+    null;
+
+  useEffect(() => {
+    if (selectedId && !tree.nodes.some((n) => n.id === selectedId)) {
+      setSelectedId(null);
+    }
+  }, [tree.nodes, selectedId]);
+
   return (
-    <div className="skill-graph-wrap forever">
-      <div className="skill-graph-columns" aria-hidden>
-        {tree.columns.map((c) => (
-          <span key={c}>{c}</span>
-        ))}
-      </div>
-      <div className="skill-graph-scroll">
-        <svg
-          className="skill-graph"
-          viewBox={`0 0 ${W} ${H}`}
-          width={W}
-          height={H}
-          role="img"
-          aria-label={`${tree.title} forever talent tree`}
-        >
-          <defs>
-            <linearGradient id="edge-lit" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="rgba(212,168,75,0.8)" />
-              <stop offset="100%" stopColor="rgba(122,212,198,0.55)" />
-            </linearGradient>
-          </defs>
+    <div className="st-layout">
+      <div className="skill-graph-wrap forever">
+        <div className="skill-graph-columns" aria-hidden>
+          {tree.columns.map((c) => (
+            <span key={c}>{c}</span>
+          ))}
+        </div>
+        <div className="skill-graph-scroll">
+          <svg
+            className="skill-graph classic"
+            viewBox={`0 0 ${W} ${H}`}
+            width={W}
+            height={H}
+            role="img"
+            aria-label={`${tree.title} forever talent tree`}
+          >
+            <defs>
+              <linearGradient id={`${uid}-edge-lit`} x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="rgba(212,168,75,0.95)" />
+                <stop offset="100%" stopColor="rgba(122,212,198,0.75)" />
+              </linearGradient>
+              <filter id={`${uid}-glow`} x="-40%" y="-40%" width="180%" height="180%">
+                <feGaussianBlur stdDeviation="1.6" result="b" />
+                <feMerge>
+                  <feMergeNode in="b" />
+                  <feMergeNode in="SourceGraphic" />
+                </feMerge>
+              </filter>
+            </defs>
 
-          {edges.map(({ from, to }) => {
-            const a = cellCenter(from);
-            const b = cellCenter(to);
-            const lit =
-              nodeRank(hero, from.id) > 0 && nodeRank(hero, to.id) > 0;
-            const partial =
-              nodeRank(hero, from.id) > 0 && nodeRank(hero, to.id) === 0;
-            const midY = (a.cy + b.cy) / 2;
-            return (
-              <path
-                key={`${from.id}-${to.id}`}
-                d={`M ${a.cx} ${a.cy + 36} C ${a.cx} ${midY}, ${b.cx} ${midY}, ${b.cx} ${b.cy - 36}`}
-                fill="none"
-                stroke={
-                  lit
-                    ? "url(#edge-lit)"
-                    : partial
-                      ? "rgba(212,168,75,0.5)"
-                      : "rgba(244,239,230,0.16)"
-                }
-                strokeWidth={lit ? 3 : 2}
-                strokeDasharray={lit || partial ? undefined : "5 5"}
-              />
-            );
-          })}
-
-          {tree.nodes.map((node) => {
-            const { cx, cy } = cellCenter(node);
-            const rank = nodeRank(hero, node.id);
-            const unlocked = rank > 0;
-            const check = canUnlockNode(hero, node.id);
-            const x = cx - 84;
-            const y = cy - 42;
-            return (
-              <g
-                key={node.id}
-                className={[
-                  "skill-graph-node",
-                  `kind-${node.kind}`,
-                  unlocked ? "unlocked" : "",
-                  check.ok ? "available" : "",
-                ]
-                  .filter(Boolean)
-                  .join(" ")}
-                transform={`translate(${x}, ${y})`}
-              >
-                <rect
-                  width={168}
-                  height={84}
-                  rx={3}
-                  className="skill-graph-node-bg"
+            {edges.map(({ from, to }) => {
+              const a = cellCenter(from);
+              const b = cellCenter(to);
+              const lit =
+                nodeRank(hero, from.id) > 0 && nodeRank(hero, to.id) > 0;
+              const partial =
+                nodeRank(hero, from.id) > 0 && nodeRank(hero, to.id) === 0;
+              return (
+                <path
+                  key={`${from.id}-${to.id}`}
+                  d={edgePath(a, b)}
+                  fill="none"
+                  stroke={
+                    lit
+                      ? `url(#${uid}-edge-lit)`
+                      : partial
+                        ? "rgba(212,168,75,0.65)"
+                        : "rgba(244,239,230,0.22)"
+                  }
+                  strokeWidth={lit ? 3 : partial ? 2.25 : 2}
+                  strokeLinejoin="round"
+                  strokeLinecap="round"
                 />
-                <text x={8} y={14} className="skill-graph-kind">
-                  {nodeKindLabel(node.kind)}
-                  {node.maxRank > 1
-                    ? ` · ${rank}/${node.maxRank}`
-                    : unlocked
-                      ? " · On"
-                      : ""}
-                </text>
-                <text x={8} y={32} className="skill-graph-name">
-                  {node.name.length > 18
-                    ? `${node.name.slice(0, 17)}…`
-                    : node.name}
-                </text>
-                <foreignObject x={6} y={36} width={156} height={24}>
-                  <div className="skill-graph-blurb">{node.blurb}</div>
-                </foreignObject>
-                {rank < node.maxRank ? (
-                  <foreignObject x={6} y={58} width={156} height={22}>
-                    <button
-                      type="button"
-                      className="skill-graph-btn"
-                      disabled={!check.ok}
-                      title={
-                        check.ok
-                          ? describeNodeEffect(node, rank + 1)
-                          : check.reason
-                      }
-                      onClick={() => onUnlock(node.id)}
-                    >
-                      {check.ok
-                        ? rank > 0
-                          ? `Rank up (${rank + 1}/${node.maxRank})`
-                          : `Learn · ${node.cost}pt`
-                        : check.reason}
-                    </button>
+              );
+            })}
+
+            {tree.nodes.map((node) => {
+              const { cx, cy } = cellCenter(node);
+              const rank = nodeRank(hero, node.id);
+              const unlocked = rank > 0;
+              const check = canUnlockNode(hero, node.id);
+              const selected = selectedId === node.id;
+              const hovered = hoverId === node.id;
+              const label =
+                node.name.length > 16
+                  ? `${node.name.slice(0, 15)}…`
+                  : node.name;
+
+              return (
+                <g
+                  key={node.id}
+                  className={[
+                    "st-node",
+                    `kind-${node.kind}`,
+                    unlocked ? "unlocked" : "",
+                    check.ok ? "available" : "",
+                    selected ? "selected" : "",
+                    hovered ? "hovered" : "",
+                  ]
+                    .filter(Boolean)
+                    .join(" ")}
+                  transform={`translate(${cx}, ${cy})`}
+                  onMouseEnter={() => setHoverId(node.id)}
+                  onMouseLeave={() =>
+                    setHoverId((id) => (id === node.id ? null : id))
+                  }
+                  onClick={() => setSelectedId(node.id)}
+                  style={{ cursor: "pointer" }}
+                >
+                  {/* Rank ring track */}
+                  <circle
+                    r={NODE_R + 4}
+                    className="st-node-ring-track"
+                    fill="none"
+                  />
+                  {node.maxRank > 1 && (
+                    <circle
+                      r={NODE_R + 4}
+                      className="st-node-ring-fill"
+                      fill="none"
+                      strokeDasharray={`${
+                        (Math.min(rank, node.maxRank) / node.maxRank) *
+                        2 *
+                        Math.PI *
+                        (NODE_R + 4)
+                      } ${2 * Math.PI * (NODE_R + 4)}`}
+                      transform="rotate(-90)"
+                    />
+                  )}
+                  <circle
+                    r={NODE_R}
+                    className="st-node-disc"
+                    filter={
+                      check.ok || unlocked
+                        ? `url(#${uid}-glow)`
+                        : undefined
+                    }
+                  />
+                  <foreignObject
+                    x={-14}
+                    y={-14}
+                    width={28}
+                    height={28}
+                    className="st-node-icon-fo"
+                  >
+                    <div className="st-node-icon">
+                      <KindIcon kind={node.kind} />
+                    </div>
                   </foreignObject>
-                ) : (
-                  <text x={8} y={74} className="skill-graph-unlocked">
-                    Max rank
-                  </text>
-                )}
-                <title>{describeNodeEffect(node, Math.max(1, rank))}</title>
-              </g>
-            );
-          })}
-        </svg>
+                  {check.ok && rank < node.maxRank && (
+                    <circle
+                      cx={NODE_R - 4}
+                      cy={-NODE_R + 6}
+                      r={9}
+                      className="st-cost-badge"
+                    />
+                  )}
+                  {check.ok && rank < node.maxRank && (
+                    <text
+                      x={NODE_R - 4}
+                      y={-NODE_R + 10}
+                      textAnchor="middle"
+                      className="st-cost-text"
+                    >
+                      {node.cost}
+                    </text>
+                  )}
+                  <foreignObject
+                    x={-52}
+                    y={NODE_R + 8}
+                    width={104}
+                    height={40}
+                  >
+                    <div className="st-node-label">
+                      <span className="st-node-name">{label}</span>
+                      {node.maxRank > 1 && (
+                        <span className="st-node-rank">
+                          {rank}/{node.maxRank}
+                        </span>
+                      )}
+                    </div>
+                  </foreignObject>
+                  <title>
+                    {node.name} — {nodeKindLabel(node.kind)}
+                  </title>
+                </g>
+              );
+            })}
+          </svg>
+        </div>
       </div>
+
+      {focusNode && (
+        <aside className="st-details" aria-live="polite">
+          <div className="st-details-head">
+            <div className={`st-details-icon kind-${focusNode.kind}`}>
+              <KindIcon kind={focusNode.kind} size={28} />
+            </div>
+            <div className="st-details-titles">
+              <p className="eyebrow">{nodeKindLabel(focusNode.kind)}</p>
+              <h3>{focusNode.name}</h3>
+              <RankPips
+                rank={nodeRank(hero, focusNode.id)}
+                maxRank={focusNode.maxRank}
+              />
+            </div>
+          </div>
+
+          <div className="st-details-block">
+            <p className="st-details-label">Flavor</p>
+            <p className="st-details-flavor">{focusNode.blurb}</p>
+          </div>
+          <div className="st-details-block">
+            <p className="st-details-label">Effect</p>
+            <p className="st-details-tech">
+              {describeNodeEffect(
+                focusNode,
+                Math.max(1, nodeRank(hero, focusNode.id) || 1),
+              )}
+            </p>
+          </div>
+
+          <div className="st-details-meta">
+            <span>
+              Cost <strong>{focusNode.cost}</strong>
+            </span>
+            <span>
+              Rank{" "}
+              <strong>
+                {nodeRank(hero, focusNode.id)}/{focusNode.maxRank}
+              </strong>
+            </span>
+            {(focusNode.pointsRequired ?? 0) > 0 && (
+              <span>
+                Requires <strong>{focusNode.pointsRequired}</strong> spent
+              </span>
+            )}
+          </div>
+
+          {(() => {
+            const rank = nodeRank(hero, focusNode.id);
+            const check = canUnlockNode(hero, focusNode.id);
+            if (rank >= focusNode.maxRank) {
+              return (
+                <p className="st-details-status">Max rank learned</p>
+              );
+            }
+            return (
+              <button
+                type="button"
+                className="lof-btn st-details-learn"
+                disabled={!check.ok}
+                title={check.ok ? undefined : check.reason}
+                onClick={() => {
+                  setSelectedId(focusNode.id);
+                  onUnlock(focusNode.id);
+                }}
+              >
+                {check.ok
+                  ? rank > 0
+                    ? `Rank up · ${focusNode.cost} pt`
+                    : `Learn · ${focusNode.cost} pt`
+                  : check.reason ?? "Locked"}
+              </button>
+            );
+          })()}
+        </aside>
+      )}
     </div>
   );
 }

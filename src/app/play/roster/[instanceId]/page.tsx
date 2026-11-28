@@ -492,9 +492,8 @@ export default function CharacterPage() {
                   {tree.title}
                 </h2>
                 <p className="muted skill-tree-lead">
-                  Scroll the dense grid. ~1 point per level (80 at L80); stars
-                  add a little extra. Free play, no paywall. Close returns to
-                  the character screen.
+                  Classic icon nodes — select one for flavor &amp; effect.
+                  ~80 points by L80. Close returns to the character screen.
                 </p>
               </div>
               <div className="skill-tree-modal-actions">
