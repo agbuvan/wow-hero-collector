@@ -1,3 +1,4 @@
+import { ENEMY_BY_ID } from "@/content/enemies";
 import { HERO_BY_ID } from "@/content/heroes";
 import { SKILL_BY_ID } from "@/content/skills";
 import { DUNGEON_BY_ID, isDungeonId } from "@/content/dungeons";
@@ -17,7 +18,7 @@ import {
   resolveSkillDef,
   resolveTreeStatBonus,
 } from "./skillTree";
-import { scaledStats } from "./stats";
+import { scaleCombatStats, scaledStats } from "./stats";
 import type {
   BattleEvent,
   BattleSide,
@@ -83,7 +84,23 @@ function cloneState(state: BattleState): BattleState {
   };
 }
 
-function makeUnit(opts: {
+function attachSkills(
+  skillIds: string[],
+  preset?: Record<string, SkillDef>,
+): { skillIds: string[]; skillDefs: Record<string, SkillDef>; skillCds: Record<string, number> } {
+  const skillDefs: Record<string, SkillDef> = { ...(preset ?? {}) };
+  for (const sid of skillIds) {
+    if (!skillDefs[sid]) {
+      const base = SKILL_BY_ID[sid];
+      if (base) skillDefs[sid] = { ...base };
+    }
+  }
+  const skillCds: Record<string, number> = {};
+  for (const sid of skillIds) skillCds[sid] = 0;
+  return { skillIds, skillDefs, skillCds };
+}
+
+function makeHeroUnit(opts: {
   uid: string;
   side: BattleSide;
   heroId: string;
@@ -108,15 +125,7 @@ function makeUnit(opts: {
     opts.treeBonus ?? {},
   );
   const skillIds = opts.skillIds?.length ? opts.skillIds : [...def.skills];
-  const skillDefs: Record<string, SkillDef> = { ...(opts.skillDefs ?? {}) };
-  for (const sid of skillIds) {
-    if (!skillDefs[sid]) {
-      const base = SKILL_BY_ID[sid];
-      if (base) skillDefs[sid] = { ...base };
-    }
-  }
-  const skillCds: Record<string, number> = {};
-  for (const sid of skillIds) skillCds[sid] = 0;
+  const kit = attachSkills(skillIds, opts.skillDefs);
   return {
     uid: opts.uid,
     side: opts.side,
@@ -133,12 +142,49 @@ function makeUnit(opts: {
     def: stats.def,
     spd: stats.spd,
     turnMeter: 0,
-    skillCds,
-    skillIds,
-    skillDefs,
+    ...kit,
     alive: true,
     accent: def.accent,
     glyph: def.glyph,
+    portrait: def.portrait,
+  };
+}
+
+function makeEnemyUnit(opts: {
+  uid: string;
+  enemyId: string;
+  level: number;
+  row: Row;
+  gearScore?: number;
+  stars?: number;
+}): BattleUnit {
+  const def = ENEMY_BY_ID[opts.enemyId];
+  if (!def) throw new Error(`Unknown enemy ${opts.enemyId}`);
+  const gearScore = opts.gearScore ?? Math.round(opts.level * 32);
+  const stars = opts.stars ?? 1;
+  const stats = scaleCombatStats(def, opts.level, gearScore, stars);
+  const kit = attachSkills([...def.skills]);
+  return {
+    uid: opts.uid,
+    side: "enemy",
+    heroId: "",
+    enemyId: opts.enemyId,
+    name: def.name,
+    essence: def.essence,
+    role: def.role,
+    row: opts.row,
+    level: opts.level,
+    hp: stats.hp,
+    maxHp: stats.hp,
+    atk: stats.atk,
+    def: stats.def,
+    spd: stats.spd,
+    turnMeter: 0,
+    ...kit,
+    alive: true,
+    accent: def.accent,
+    glyph: def.glyph,
+    portrait: def.portrait,
   };
 }
 
@@ -166,7 +212,7 @@ export function createBattle(opts: {
     const owned = heroByInstance[slot.instanceId];
     if (!owned) return;
     playerUnits.push(
-      makeUnit({
+      makeHeroUnit({
         uid: `p-${i}-${owned.instanceId}`,
         side: "player",
         heroId: owned.heroId,
@@ -189,10 +235,9 @@ export function createBattle(opts: {
   // Dungeon foes get a small GS boost so instances feel harder than outdoor.
   const enemyGsMult = encounter.kind === "dungeon" ? 1.35 : 1;
   const enemyUnits = encounter.enemies.map((e, i) =>
-    makeUnit({
-      uid: `e-${i}-${e.heroId}`,
-      side: "enemy",
-      heroId: e.heroId,
+    makeEnemyUnit({
+      uid: `e-${i}-${e.enemyId}`,
+      enemyId: e.enemyId,
       level: e.level,
       row: (DEFAULT_TEAM_ROWS[i] ?? "back") as Row,
       // Prefer content-tuned GS; dungeons bump the fallback further.

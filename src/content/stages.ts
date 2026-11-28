@@ -3,6 +3,7 @@ import {
   CLEAR_XP_SCALE,
   FARM_XP_SCALE,
 } from "@/content/constants";
+import { packZoneFoes } from "@/content/enemies";
 import type {
   GrindSpotDef,
   MaterialDropDef,
@@ -10,17 +11,6 @@ import type {
   StageDef,
   StageEnemy,
 } from "@/game/types";
-
-const HERO_POOL = [
-  "isola-ashcrown",
-  "caelina-dawnshield",
-  "briar-hartsong",
-  "darius-valmont",
-  "nyxara-veilspell",
-  "vespira-nyxalis",
-  "seraphine-vayne",
-  "lyrael-thornwind",
-] as const;
 
 function mats(
   ...entries: [string, number, number, number][]
@@ -42,27 +32,6 @@ function slugify(name: string) {
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "");
-}
-
-/**
- * Enemy packs: on-band parties with proper GS win; undergeared / underleveled
- * packs struggle. GS ≈ level×32 (mid kit), leads run hot.
- */
-function foes(level: number, count: number, tough = false): StageEnemy[] {
-  const n = Math.max(3, Math.min(5, count));
-  return Array.from({ length: n }, (_, i) => {
-    const isLead = i === 0;
-    const raw =
-      level + (isLead && tough ? 1 : 0) - (i > 2 ? 1 : 0);
-    const lvl = Math.max(1, Math.min(80, raw));
-    const gsMult = tough ? 36 : 32;
-    return {
-      heroId: HERO_POOL[(level + i * 3) % HERO_POOL.length]!,
-      level: lvl,
-      gearScore: Math.round(lvl * gsMult + (isLead ? lvl * 4 : 0)),
-      stars: tough && isLead ? 2 : 1,
-    };
-  });
 }
 
 type ZoneBlueprint = RegionDef & {
@@ -711,7 +680,7 @@ function buildZoneQuests(zone: ZoneBlueprint): StageDef[] {
       name,
       index: 0,
       difficulty: tough ? ("hard" as const) : ("normal" as const),
-      enemies: foes(level, enemyCount, tough),
+      enemies: packZoneFoes(zone.id, level, enemyCount, tough),
       rewards: {
         gold: Math.max(1, Math.round(clearGold * CLEAR_GOLD_SCALE)),
         xp: Math.max(1, Math.round(clearXp * CLEAR_XP_SCALE)),
@@ -789,7 +758,7 @@ export function rollGrindEnemies(
   );
   const count = 3 + (seed % 3); // 3–5
   const tough = seed % 5 === 0;
-  return foes(level, count, tough);
+  return packZoneFoes(spot.regionId, level, count, tough);
 }
 
 export const REGIONS: RegionDef[] = ZONE_BLUEPRINTS.map((zone) => ({

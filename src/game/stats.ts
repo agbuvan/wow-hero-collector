@@ -29,6 +29,28 @@ export function applyXp(hero: OwnedHero, amount: number): OwnedHero {
   return { ...hero, level, xp };
 }
 
+export function scaleCombatStats(
+  base: { baseHp: number; baseAtk: number; baseDef: number; baseSpd: number },
+  level: number,
+  gearScore = 0,
+  stars = 1,
+  treeBonus: SkillStatBonus = {},
+) {
+  // ~0.04/level so L80 power lands near the old L40 peak (~4.1×).
+  const mult =
+    (1 + (level - 1) * 0.04) *
+    gearStatMultiplier(gearScore) *
+    starStatMultiplier(stars);
+  return {
+    hp: Math.round(base.baseHp * mult) + (treeBonus.hp ?? 0),
+    atk: Math.round(base.baseAtk * mult) + (treeBonus.atk ?? 0),
+    def: Math.round(base.baseDef * mult) + (treeBonus.def ?? 0),
+    spd:
+      Math.round(base.baseSpd + (level - 1) * 0.5 + gearScore * 0.01) +
+      (treeBonus.spd ?? 0),
+  };
+}
+
 export function scaledStats(
   heroId: string,
   level: number,
@@ -38,19 +60,7 @@ export function scaledStats(
 ) {
   const def = HERO_BY_ID[heroId];
   if (!def) throw new Error(`Unknown hero ${heroId}`);
-  // ~0.04/level so L80 power lands near the old L40 peak (~4.1×).
-  const mult =
-    (1 + (level - 1) * 0.04) *
-    gearStatMultiplier(gearScore) *
-    starStatMultiplier(stars);
-  return {
-    hp: Math.round(def.baseHp * mult) + (treeBonus.hp ?? 0),
-    atk: Math.round(def.baseAtk * mult) + (treeBonus.atk ?? 0),
-    def: Math.round(def.baseDef * mult) + (treeBonus.def ?? 0),
-    spd:
-      Math.round(def.baseSpd + (level - 1) * 0.5 + gearScore * 0.01) +
-      (treeBonus.spd ?? 0),
-  };
+  return scaleCombatStats(def, level, gearScore, stars, treeBonus);
 }
 
 /** Full character-pane stats from base + equipped gear + stars + tree. */

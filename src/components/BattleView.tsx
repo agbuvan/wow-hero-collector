@@ -330,13 +330,16 @@ function UnitCard({
   highlight: boolean;
 }) {
   const pct = Math.max(0, (unit.hp / unit.maxHp) * 100);
-  const portrait = HERO_BY_ID[unit.heroId]?.portrait;
+  const portrait =
+    unit.portrait ??
+    (unit.heroId ? HERO_BY_ID[unit.heroId]?.portrait : undefined);
   return (
     <div
       className={[
         "unit-card",
         unit.alive ? "" : "dead",
         highlight ? "ready" : "",
+        unit.enemyId ? "enemy-unit" : "",
       ]
         .filter(Boolean)
         .join(" ")}
@@ -357,7 +360,14 @@ function UnitCard({
             }}
           />
         ) : (
-          <div className="unit-glyph" style={{ padding: "0.75rem" }}>
+          <div
+            className="unit-glyph"
+            style={{
+              padding: "0.75rem",
+              background: `linear-gradient(145deg, ${unit.accent}55, ${unit.accent}18)`,
+            }}
+            title={unit.enemyId ? `art:${unit.glyph}` : undefined}
+          >
             {unit.glyph}
           </div>
         )}

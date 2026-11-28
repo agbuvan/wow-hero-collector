@@ -3,33 +3,8 @@ import {
   DUNGEON_COMMON_DROP_CHANCE,
   DUNGEON_RARE_DROP_CHANCE,
 } from "@/content/constants";
-import type { DungeonDef, DungeonLootEntry, StageEnemy } from "@/game/types";
-
-const HERO_POOL = [
-  "isola-ashcrown",
-  "caelina-dawnshield",
-  "briar-hartsong",
-  "darius-valmont",
-  "nyxara-veilspell",
-  "vespira-nyxalis",
-  "seraphine-vayne",
-  "lyrael-thornwind",
-] as const;
-
-function foes(level: number, count: number, bossBonus = 4): StageEnemy[] {
-  const n = Math.max(3, Math.min(5, count));
-  return Array.from({ length: n }, (_, i) => {
-    const isBoss = i === n - 1;
-    const foeLevel = Math.max(1, level + (isBoss ? bossBonus : Math.floor(i / 2)));
-    return {
-      heroId: HERO_POOL[(level + i * 3) % HERO_POOL.length]!,
-      level: foeLevel,
-      // Instance packs hit harder than outdoor on-band packs.
-      gearScore: Math.round(foeLevel * (isBoss ? 48 : 38)),
-      stars: isBoss ? 3 : 2,
-    };
-  });
-}
+import { packDungeonFoes } from "@/content/enemies";
+import type { DungeonDef, DungeonLootEntry } from "@/game/types";
 
 function loot(
   common: string[],
@@ -68,7 +43,7 @@ export const DUNGEONS: DungeonDef[] = [
     blurb: "Root-choked tombs under the meadows — first taste of instance gear.",
     recommendedLevel: 8,
     recommendedGearScore: 60,
-    enemies: foes(8, 4, 3),
+    enemies: packDungeonFoes("willowdeep-crypt", 8, 4, 3),
     firstClear: { gold: 40, xp: 60, shards: 1 },
     farmXp: 18,
     loot: loot(
@@ -89,7 +64,7 @@ export const DUNGEONS: DungeonDef[] = [
     recommendedLevel: 18,
     recommendedGearScore: 140,
     requiresDungeonId: "willowdeep-crypt",
-    enemies: foes(18, 4, 4),
+    enemies: packDungeonFoes("boglight-catacombs", 18, 4, 4),
     firstClear: { gold: 55, xp: 90, shards: 1 },
     farmXp: 28,
     loot: loot(
@@ -110,7 +85,7 @@ export const DUNGEONS: DungeonDef[] = [
     recommendedLevel: 28,
     recommendedGearScore: 240,
     requiresDungeonId: "boglight-catacombs",
-    enemies: foes(28, 5, 5),
+    enemies: packDungeonFoes("cinderhold-depths", 28, 5, 5),
     firstClear: { gold: 70, xp: 120, shards: 2 },
     farmXp: 38,
     loot: loot(
@@ -131,7 +106,7 @@ export const DUNGEONS: DungeonDef[] = [
     recommendedLevel: 38,
     recommendedGearScore: 340,
     requiresDungeonId: "cinderhold-depths",
-    enemies: foes(38, 5, 5),
+    enemies: packDungeonFoes("fogcoast-tidevault", 38, 5, 5),
     firstClear: { gold: 90, xp: 150, shards: 2 },
     farmXp: 48,
     loot: loot(
@@ -152,7 +127,7 @@ export const DUNGEONS: DungeonDef[] = [
     recommendedLevel: 48,
     recommendedGearScore: 440,
     requiresDungeonId: "fogcoast-tidevault",
-    enemies: foes(48, 5, 6),
+    enemies: packDungeonFoes("briarheart-spire", 48, 5, 6),
     firstClear: { gold: 110, xp: 180, shards: 2 },
     farmXp: 58,
     loot: loot(
@@ -173,7 +148,7 @@ export const DUNGEONS: DungeonDef[] = [
     recommendedLevel: 58,
     recommendedGearScore: 560,
     requiresDungeonId: "briarheart-spire",
-    enemies: foes(58, 5, 6),
+    enemies: packDungeonFoes("basalt-maw", 58, 5, 6),
     firstClear: { gold: 130, xp: 220, shards: 3 },
     farmXp: 70,
     loot: loot(
@@ -194,7 +169,7 @@ export const DUNGEONS: DungeonDef[] = [
     recommendedLevel: 68,
     recommendedGearScore: 700,
     requiresDungeonId: "basalt-maw",
-    enemies: foes(68, 5, 7),
+    enemies: packDungeonFoes("oathbreaker-keep", 68, 5, 7),
     firstClear: { gold: 160, xp: 260, shards: 3 },
     farmXp: 85,
     loot: loot(
@@ -215,7 +190,7 @@ export const DUNGEONS: DungeonDef[] = [
     recommendedLevel: 75,
     recommendedGearScore: 850,
     requiresDungeonId: "oathbreaker-keep",
-    enemies: foes(76, 5, 8),
+    enemies: packDungeonFoes("starfall-sanctum", 76, 5, 8),
     firstClear: { gold: 200, xp: 320, shards: 4 },
     farmXp: 100,
     loot: loot(
