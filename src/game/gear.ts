@@ -23,13 +23,91 @@ export const GEAR_TIER_LABEL: Record<GearTier, string> = {
   legendary: "Legendary",
 };
 
-export const EQUIP_SLOTS: EquipSlot[] = ["weapon", "armor", "accessory"];
+export const EQUIP_SLOTS: EquipSlot[] = [
+  "head",
+  "neck",
+  "shoulders",
+  "back",
+  "chest",
+  "wrists",
+  "hands",
+  "waist",
+  "legs",
+  "feet",
+  "finger1",
+  "finger2",
+  "trinket1",
+  "trinket2",
+  "mainHand",
+  "offHand",
+];
+
+export const SLOT_LABEL: Record<EquipSlot, string> = {
+  head: "Head",
+  neck: "Neck",
+  shoulders: "Shoulders",
+  back: "Back",
+  chest: "Chest",
+  wrists: "Wrists",
+  hands: "Hands",
+  waist: "Waist",
+  legs: "Legs",
+  feet: "Feet",
+  finger1: "Finger",
+  finger2: "Finger",
+  trinket1: "Trinket",
+  trinket2: "Trinket",
+  mainHand: "Main Hand",
+  offHand: "Off Hand",
+};
+
+/** Left column of the character pane (top → bottom). */
+export const PANE_LEFT: EquipSlot[] = [
+  "head",
+  "neck",
+  "shoulders",
+  "back",
+  "chest",
+  "wrists",
+  "hands",
+];
+
+/** Right column of the character pane (top → bottom). */
+export const PANE_RIGHT: EquipSlot[] = [
+  "waist",
+  "legs",
+  "feet",
+  "finger1",
+  "finger2",
+  "trinket1",
+  "trinket2",
+];
+
+/** Bottom weapon row. */
+export const PANE_WEAPONS: EquipSlot[] = ["mainHand", "offHand"];
 
 export const MAX_HERO_STARS = 6;
 export const EPIC_GEAR_PITY = 40;
 
 export function emptyEquipment(): HeroEquipment {
-  return { weapon: null, armor: null, accessory: null };
+  return {
+    head: null,
+    neck: null,
+    shoulders: null,
+    back: null,
+    chest: null,
+    wrists: null,
+    hands: null,
+    waist: null,
+    legs: null,
+    feet: null,
+    finger1: null,
+    finger2: null,
+    trinket1: null,
+    trinket2: null,
+    mainHand: null,
+    offHand: null,
+  };
 }
 
 export function tierFromGearScore(gearScore: number): GearTier {
@@ -91,13 +169,25 @@ export function freeInventoryItems(progress: PlayerProgress): OwnedItem[] {
   return progress.inventory.filter((i) => !used.has(i.instanceId));
 }
 
+/** Finger / trinket pairs are interchangeable. */
+export function slotFamily(slot: EquipSlot): EquipSlot[] {
+  if (slot === "finger1" || slot === "finger2") return ["finger1", "finger2"];
+  if (slot === "trinket1" || slot === "trinket2")
+    return ["trinket1", "trinket2"];
+  return [slot];
+}
+
+export function itemFitsSlot(itemSlot: EquipSlot, target: EquipSlot): boolean {
+  return slotFamily(target).includes(itemSlot);
+}
+
 export function freeItemsForSlot(
   progress: PlayerProgress,
   slot: EquipSlot,
 ): OwnedItem[] {
   return freeInventoryItems(progress).filter((i) => {
     const def = ITEM_BY_ID[i.itemId];
-    return def?.slot === slot;
+    return def ? itemFitsSlot(def.slot, slot) : false;
   });
 }
 
