@@ -3,8 +3,8 @@
 import type { CSSProperties } from "react";
 
 /**
- * Short branded transition when opening a champion from Roster.
- * Not an infinite spinner — portrait pulse + name, then navigation continues.
+ * Branded transition when opening a champion from Roster.
+ * Animations loop until this overlay unmounts (navigation complete).
  */
 export function CharacterLoadGate({
   name,
@@ -22,12 +22,14 @@ export function CharacterLoadGate({
       className={["char-load-gate", className].filter(Boolean).join(" ")}
       role="status"
       aria-live="polite"
+      aria-busy="true"
       aria-label={`Opening ${name}`}
       style={{ "--hero-accent": accent ?? "#d4a84b" } as CSSProperties}
     >
       <div className="char-load-veil" aria-hidden />
       <div className="char-load-card">
-        <div className="char-load-ring" aria-hidden />
+        <div className="char-load-ring char-load-ring-a" aria-hidden />
+        <div className="char-load-ring char-load-ring-b" aria-hidden />
         <div className="char-load-portrait">
           {portrait ? (
             // eslint-disable-next-line @next/next/no-img-element

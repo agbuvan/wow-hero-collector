@@ -5,6 +5,47 @@ type Draft = Omit<SkillTreeNodeDef, "id" | "requires"> & {
   requires: string[];
 };
 
+/** Themed display names for every non-ability template node. */
+export type TreeNameLexicon = Record<
+  | "r0-focus"
+  | "r1-l"
+  | "r1-enh-a"
+  | "r1-enh-b"
+  | "r1-r"
+  | "r2-l"
+  | "r2-core"
+  | "r2-r"
+  | "r3-l"
+  | "r3-mut-a"
+  | "r3-enh"
+  | "r3-r"
+  | "r4-l"
+  | "r4-mut-b"
+  | "r4-r"
+  | "r5-l"
+  | "r5-core"
+  | "r5-enh"
+  | "r5-r"
+  | "r6-l"
+  | "r6-enh"
+  | "r6-r"
+  | "r7-l"
+  | "r7-enh-a"
+  | "r7-enh-b"
+  | "r7-r"
+  | "r8-l"
+  | "r8-mut"
+  | "r8-stat"
+  | "r8-r"
+  | "r9-l"
+  | "r9-art"
+  | "r9-enh"
+  | "r9-r"
+  | "r10-apex"
+  | "r10-paragon",
+  string
+>;
+
 function buildForeverTree(opts: {
   heroId: string;
   prefix: string;
@@ -14,15 +55,17 @@ function buildForeverTree(opts: {
   baseB: string;
   abilities: [string, string, string, string];
   flavor: string;
+  names: TreeNameLexicon;
 }): SkillTreeDef {
-  const { prefix, baseA, baseB, abilities, flavor } = opts;
+  const { prefix, baseA, baseB, abilities, names } = opts;
+  const nm = (key: keyof TreeNameLexicon) => names[key];
   const d: Draft[] = [];
   const add = (n: Draft) => d.push(n);
 
   // Row 0 — foundation (0 pts)
   add({
     key: "r0-focus",
-    name: `${flavor} Focus`,
+    name: nm("r0-focus"),
     blurb: "The first step on the path.",
     kind: "stat",
     cost: 1,
@@ -50,7 +93,7 @@ function buildForeverTree(opts: {
   // Row 1 — (4 pts)
   add({
     key: "r1-l",
-    name: "Leftward Guard",
+    name: nm("r1-l"),
     blurb: "Side branch: toughness.",
     kind: "stat",
     cost: 1,
@@ -63,7 +106,7 @@ function buildForeverTree(opts: {
   });
   add({
     key: "r1-enh-a",
-    name: "Honored Strike",
+    name: nm("r1-enh-a"),
     blurb: `Sharpen ${pretty(baseA)}.`,
     kind: "enhance",
     cost: 1,
@@ -76,7 +119,7 @@ function buildForeverTree(opts: {
   });
   add({
     key: "r1-enh-b",
-    name: "Seasoned Art",
+    name: nm("r1-enh-b"),
     blurb: `Refine ${pretty(baseB)}.`,
     kind: "enhance",
     cost: 1,
@@ -89,7 +132,7 @@ function buildForeverTree(opts: {
   });
   add({
     key: "r1-r",
-    name: "Rightward Pace",
+    name: nm("r1-r"),
     blurb: "Side branch: swiftness.",
     kind: "stat",
     cost: 1,
@@ -104,7 +147,7 @@ function buildForeverTree(opts: {
   // Row 2 — (10 pts)
   add({
     key: "r2-l",
-    name: "Bulwark Spur",
+    name: nm("r2-l"),
     blurb: "Optional: more armor.",
     kind: "stat",
     cost: 1,
@@ -117,7 +160,7 @@ function buildForeverTree(opts: {
   });
   add({
     key: "r2-core",
-    name: "Tempered Core",
+    name: nm("r2-core"),
     blurb: "Deep reserves.",
     kind: "stat",
     cost: 1,
@@ -143,7 +186,7 @@ function buildForeverTree(opts: {
   });
   add({
     key: "r2-r",
-    name: "Keen Spur",
+    name: nm("r2-r"),
     blurb: "Optional: more crit.",
     kind: "stat",
     cost: 1,
@@ -158,7 +201,7 @@ function buildForeverTree(opts: {
   // Row 3 — (16 pts)
   add({
     key: "r3-l",
-    name: "Iron Vein",
+    name: nm("r3-l"),
     blurb: "Side: lasting vitality.",
     kind: "stat",
     cost: 1,
@@ -171,7 +214,7 @@ function buildForeverTree(opts: {
   });
   add({
     key: "r3-mut-a",
-    name: `Rework: ${pretty(baseA)}`,
+    name: nm("r3-mut-a"),
     blurb: `Mutate ${pretty(baseA)}.`,
     kind: "mutate",
     cost: 1,
@@ -188,7 +231,7 @@ function buildForeverTree(opts: {
   });
   add({
     key: "r3-enh",
-    name: "Deep Refinement",
+    name: nm("r3-enh"),
     blurb: `Push ${pretty(baseB)} further.`,
     kind: "enhance",
     cost: 1,
@@ -201,7 +244,7 @@ function buildForeverTree(opts: {
   });
   add({
     key: "r3-r",
-    name: "Quick Vein",
+    name: nm("r3-r"),
     blurb: "Side: haste of foot.",
     kind: "stat",
     cost: 1,
@@ -216,7 +259,7 @@ function buildForeverTree(opts: {
   // Row 4 — (24 pts)
   add({
     key: "r4-l",
-    name: "Wide Stance",
+    name: nm("r4-l"),
     blurb: "Bridge the side paths.",
     kind: "stat",
     cost: 1,
@@ -242,7 +285,7 @@ function buildForeverTree(opts: {
   });
   add({
     key: "r4-mut-b",
-    name: `Rework: ${pretty(baseB)}`,
+    name: nm("r4-mut-b"),
     blurb: `Mutate ${pretty(baseB)}.`,
     kind: "mutate",
     cost: 1,
@@ -260,7 +303,7 @@ function buildForeverTree(opts: {
   });
   add({
     key: "r4-r",
-    name: "Extra Edge",
+    name: nm("r4-r"),
     blurb: `More power on ${pretty(baseA)}.`,
     kind: "enhance",
     cost: 1,
@@ -275,7 +318,7 @@ function buildForeverTree(opts: {
   // Row 5 — (32 pts)
   add({
     key: "r5-l",
-    name: "Bastion Leaf",
+    name: nm("r5-l"),
     blurb: "Optional fortress.",
     kind: "stat",
     cost: 1,
@@ -288,7 +331,7 @@ function buildForeverTree(opts: {
   });
   add({
     key: "r5-core",
-    name: "Hardened Path",
+    name: nm("r5-core"),
     blurb: "Long campaign grit.",
     kind: "stat",
     cost: 1,
@@ -301,7 +344,7 @@ function buildForeverTree(opts: {
   });
   add({
     key: "r5-enh",
-    name: "Mastered Cadence",
+    name: nm("r5-enh"),
     blurb: `Cooldown work on ${pretty(baseB)}.`,
     kind: "enhance",
     cost: 1,
@@ -314,7 +357,7 @@ function buildForeverTree(opts: {
   });
   add({
     key: "r5-r",
-    name: "Predator Leaf",
+    name: nm("r5-r"),
     blurb: "Optional lethality.",
     kind: "stat",
     cost: 1,
@@ -329,7 +372,7 @@ function buildForeverTree(opts: {
   // Row 6 — (40 pts)
   add({
     key: "r6-l",
-    name: "Twin Pillars",
+    name: nm("r6-l"),
     blurb: "Pull side branches inward.",
     kind: "stat",
     cost: 1,
@@ -355,7 +398,7 @@ function buildForeverTree(opts: {
   });
   add({
     key: "r6-enh",
-    name: "Second Wind Art",
+    name: nm("r6-enh"),
     blurb: `Empower ${pretty(abilities[0])}.`,
     kind: "enhance",
     cost: 1,
@@ -368,7 +411,7 @@ function buildForeverTree(opts: {
   });
   add({
     key: "r6-r",
-    name: "Fatal Poise",
+    name: nm("r6-r"),
     blurb: "Crit specialty.",
     kind: "stat",
     cost: 1,
@@ -383,7 +426,7 @@ function buildForeverTree(opts: {
   // Row 7 — (50 pts)
   add({
     key: "r7-l",
-    name: "Enduring Will",
+    name: nm("r7-l"),
     blurb: "Late-game stamina.",
     kind: "stat",
     cost: 1,
@@ -396,7 +439,7 @@ function buildForeverTree(opts: {
   });
   add({
     key: "r7-enh-a",
-    name: "Late Mastery A",
+    name: nm("r7-enh-a"),
     blurb: `Peak ${pretty(baseA)}.`,
     kind: "enhance",
     cost: 1,
@@ -409,7 +452,7 @@ function buildForeverTree(opts: {
   });
   add({
     key: "r7-enh-b",
-    name: "Late Mastery B",
+    name: nm("r7-enh-b"),
     blurb: `Peak ${pretty(baseB)}.`,
     kind: "enhance",
     cost: 1,
@@ -422,7 +465,7 @@ function buildForeverTree(opts: {
   });
   add({
     key: "r7-r",
-    name: "Echo Technique",
+    name: nm("r7-r"),
     blurb: "Revisit an earlier art with power.",
     kind: "enhance",
     cost: 1,
@@ -437,7 +480,7 @@ function buildForeverTree(opts: {
   // Row 8 — (60 pts)
   add({
     key: "r8-l",
-    name: "Hidden Reserve",
+    name: nm("r8-l"),
     blurb: "Optional deep HP.",
     kind: "stat",
     cost: 1,
@@ -450,7 +493,7 @@ function buildForeverTree(opts: {
   });
   add({
     key: "r8-mut",
-    name: "Final Form",
+    name: nm("r8-mut"),
     blurb: `Ultimate mutate on ${pretty(abilities[0])}.`,
     kind: "mutate",
     cost: 1,
@@ -468,7 +511,7 @@ function buildForeverTree(opts: {
   });
   add({
     key: "r8-stat",
-    name: "Paragon Frame",
+    name: nm("r8-stat"),
     blurb: "All-around late power.",
     kind: "stat",
     cost: 1,
@@ -481,7 +524,7 @@ function buildForeverTree(opts: {
   });
   add({
     key: "r8-r",
-    name: "Hidden Edge",
+    name: nm("r8-r"),
     blurb: "Optional deep ATK.",
     kind: "stat",
     cost: 1,
@@ -496,7 +539,7 @@ function buildForeverTree(opts: {
   // Row 9 — (70 pts)
   add({
     key: "r9-l",
-    name: "Eternal Vitality",
+    name: nm("r9-l"),
     blurb: "Almost forever.",
     kind: "stat",
     cost: 1,
@@ -509,7 +552,7 @@ function buildForeverTree(opts: {
   });
   add({
     key: "r9-art",
-    name: `${flavor} Crest`,
+    name: nm("r9-art"),
     blurb: "Near-capstone power spike.",
     kind: "enhance",
     cost: 1,
@@ -526,7 +569,7 @@ function buildForeverTree(opts: {
   });
   add({
     key: "r9-enh",
-    name: "Capstone Edge",
+    name: nm("r9-enh"),
     blurb: "Final enhance before apex.",
     kind: "enhance",
     cost: 1,
@@ -543,7 +586,7 @@ function buildForeverTree(opts: {
   });
   add({
     key: "r9-r",
-    name: "Fatal Crown",
+    name: nm("r9-r"),
     blurb: "Late crit & speed.",
     kind: "stat",
     cost: 1,
@@ -558,7 +601,7 @@ function buildForeverTree(opts: {
   // Row 10 — (75 pts) apex
   add({
     key: "r10-apex",
-    name: `${flavor} Ascendant`,
+    name: nm("r10-apex"),
     blurb: "The forever apex of this tree.",
     kind: "ability",
     cost: 1,
@@ -571,7 +614,7 @@ function buildForeverTree(opts: {
   });
   add({
     key: "r10-paragon",
-    name: "Paragon Crown",
+    name: nm("r10-paragon"),
     blurb: "Optional forever stats.",
     kind: "stat",
     cost: 1,
@@ -602,111 +645,394 @@ function pretty(skillId: string): string {
     .join(" ");
 }
 
+function L(p: TreeNameLexicon): TreeNameLexicon {
+  return p;
+}
+
 export const SKILL_TREES: SkillTreeDef[] = [
   buildForeverTree({
     heroId: "seraphine-vayne",
     prefix: "sv",
-    title: "Tideborn Grace",
+    title: "Brine Sovereign Codex",
     columns: ["Ward", "Tide", "Hymn", "Star"],
     baseA: "aegis-strike",
     baseB: "celestial-ward",
-    abilities: [
-      "tide-bulwark",
-      "hymn-of-brine",
-      "graceful-rebuke",
-      "astral-aegis",
-    ],
+    abilities: ["tide-bulwark", "hymn-of-brine", "graceful-rebuke", "astral-aegis"],
     flavor: "Tideborn",
+    names: L({
+      "r0-focus": "Pearlwake Genesis",
+      "r1-l": "Coral Bastion",
+      "r1-enh-a": "Saltedge Hymn",
+      "r1-enh-b": "Moonbrine Cadence",
+      "r1-r": "Currentstep",
+      "r2-l": "Reefspine Guard",
+      "r2-core": "Tidecaller Core",
+      "r2-r": "Spraylance",
+      "r3-l": "Abyssal Marrow",
+      "r3-mut-a": "Ascendant Aegis Form",
+      "r3-enh": "Deep-Choir Refrain",
+      "r3-r": "Riptide Vein",
+      "r4-l": "Leviathan Stance",
+      "r4-mut-b": "Empowered Celestial Ward",
+      "r4-r": "Siren Edge",
+      "r5-l": "Breakwater Mantle",
+      "r5-core": "Undertow Path",
+      "r5-enh": "Brineclock Mastery",
+      "r5-r": "Harpoon Crit",
+      "r6-l": "Twin Tidemarks",
+      "r6-enh": "Second Tide Art",
+      "r6-r": "Kraken Poise",
+      "r7-l": "Endless Depths",
+      "r7-enh-a": "Sovereign Strike Peak",
+      "r7-enh-b": "Ward of the Abyss Peak",
+      "r7-r": "Echoing Surf",
+      "r8-l": "Hidden Lagoon",
+      "r8-mut": "Absolute Tidewake",
+      "r8-stat": "Seraph Frame",
+      "r8-r": "Hidden Trident",
+      "r9-l": "Eternal Brineheart",
+      "r9-art": "Tideborn Crest",
+      "r9-enh": "Astral Capstone",
+      "r9-r": "Fatal Maelstrom",
+      "r10-apex": "Tideborn Ascendant",
+      "r10-paragon": "Crown of the Deep",
+    }),
   }),
   buildForeverTree({
     heroId: "lyrael-thornwind",
     prefix: "lt",
-    title: "Veil Hunt",
+    title: "Thornveil Bloodsong",
     columns: ["Trap", "Thorn", "Veil", "Heart"],
     baseA: "thornshot",
     baseB: "wild-volley",
     abilities: ["briar-trap", "veil-step", "thornstorm", "heartseeker"],
     flavor: "Veil",
+    names: L({
+      "r0-focus": "Briarwake Genesis",
+      "r1-l": "Snarebark Guard",
+      "r1-enh-a": "Barbed Whisper",
+      "r1-enh-b": "Wildstring Cadence",
+      "r1-r": "Leafstep Pace",
+      "r2-l": "Ironbriar Spur",
+      "r2-core": "Heartwood Core",
+      "r2-r": "Hawkspur",
+      "r3-l": "Sap Vein",
+      "r3-mut-a": "Ascendant Thorn Form",
+      "r3-enh": "Deepbriar Refinement",
+      "r3-r": "Quickvine",
+      "r4-l": "Canopy Stance",
+      "r4-mut-b": "Empowered Wild Volley",
+      "r4-r": "Bloodthorn Edge",
+      "r5-l": "Grove Bastion",
+      "r5-core": "Huntpath Hardening",
+      "r5-enh": "Veilclock Mastery",
+      "r5-r": "Predator Bloom",
+      "r6-l": "Twin Trellises",
+      "r6-enh": "Second Snare Art",
+      "r6-r": "Fatal Quill",
+      "r7-l": "Enduring Wilds",
+      "r7-enh-a": "Thorn Peak",
+      "r7-enh-b": "Volley Peak",
+      "r7-r": "Echoing Briar",
+      "r8-l": "Hidden Hollow",
+      "r8-mut": "Absolute Thornwake",
+      "r8-stat": "Stalker Frame",
+      "r8-r": "Hidden Fang",
+      "r9-l": "Eternal Greenheart",
+      "r9-art": "Veil Crest",
+      "r9-enh": "Heartseeker Capstone",
+      "r9-r": "Fatal Bloomcrown",
+      "r10-apex": "Veil Ascendant",
+      "r10-paragon": "Crown of Thorns",
+    }),
   }),
   buildForeverTree({
     heroId: "vespira-nyxalis",
     prefix: "vn",
-    title: "Nightfall Codex",
+    title: "Eclipse of Nyxalis",
     columns: ["Needle", "Void", "Eclipse", "Nova"],
     baseA: "void-spark",
     baseB: "nightfall-nova",
-    abilities: [
-      "star-needle",
-      "eclipse-veil",
-      "constellation-burst",
-      "void-singularity",
-    ],
+    abilities: ["star-needle", "eclipse-veil", "constellation-burst", "void-singularity"],
     flavor: "Nightfall",
+    names: L({
+      "r0-focus": "Starwake Genesis",
+      "r1-l": "Nullshell Guard",
+      "r1-enh-a": "Voidneedle Hymn",
+      "r1-enh-b": "Nova Cadence",
+      "r1-r": "Orbitstep",
+      "r2-l": "Eventide Spur",
+      "r2-core": "Singularity Core",
+      "r2-r": "Quasar Spur",
+      "r3-l": "Darkmatter Vein",
+      "r3-mut-a": "Ascendant Void Form",
+      "r3-enh": "Deep Eclipse Refine",
+      "r3-r": "Lightyear Vein",
+      "r4-l": "Horizon Stance",
+      "r4-mut-b": "Empowered Nightfall Nova",
+      "r4-r": "Starrazor Edge",
+      "r5-l": "Umbral Bastion",
+      "r5-core": "Nightpath Hardening",
+      "r5-enh": "Voidclock Mastery",
+      "r5-r": "Predator Nova",
+      "r6-l": "Twin Constellations",
+      "r6-enh": "Second Needle Art",
+      "r6-r": "Fatal Zenith",
+      "r7-l": "Enduring Dark",
+      "r7-enh-a": "Spark Peak",
+      "r7-enh-b": "Nova Peak",
+      "r7-r": "Echoing Eclipse",
+      "r8-l": "Hidden Nebula",
+      "r8-mut": "Absolute Starwake",
+      "r8-stat": "Magus Frame",
+      "r8-r": "Hidden Comet",
+      "r9-l": "Eternal Nightheart",
+      "r9-art": "Nightfall Crest",
+      "r9-enh": "Singularity Capstone",
+      "r9-r": "Fatal Blackcrown",
+      "r10-apex": "Nightfall Ascendant",
+      "r10-paragon": "Crown of Nyx",
+    }),
   }),
   buildForeverTree({
     heroId: "darius-valmont",
     prefix: "dv",
-    title: "Gilded Duel",
+    title: "Crimson Gilt Codex",
     columns: ["Riposte", "Edge", "Feint", "Gold"],
     baseA: "gilded-lunge",
     baseB: "crimson-flourish",
     abilities: ["riposte", "blood-feint", "duelist-tempo", "gilded-execution"],
     flavor: "Gilded",
+    names: L({
+      "r0-focus": "Goldwake Genesis",
+      "r1-l": "Parrywall Guard",
+      "r1-enh-a": "Giltedge Hymn",
+      "r1-enh-b": "Crimson Cadence",
+      "r1-r": "Duelstep",
+      "r2-l": "Buckler Spur",
+      "r2-core": "Honorblade Core",
+      "r2-r": "Rapier Spur",
+      "r3-l": "Ironblood Vein",
+      "r3-mut-a": "Ascendant Lunge Form",
+      "r3-enh": "Deep Flourish Refine",
+      "r3-r": "Quickfeint Vein",
+      "r4-l": "Salute Stance",
+      "r4-mut-b": "Empowered Crimson Flourish",
+      "r4-r": "Bloodgilt Edge",
+      "r5-l": "Duelist Bastion",
+      "r5-core": "Honorpath Hardening",
+      "r5-enh": "Giltclock Mastery",
+      "r5-r": "Predator Duel",
+      "r6-l": "Twin Rapiers",
+      "r6-enh": "Second Riposte Art",
+      "r6-r": "Fatal En garde",
+      "r7-l": "Enduring Honor",
+      "r7-enh-a": "Lunge Peak",
+      "r7-enh-b": "Flourish Peak",
+      "r7-r": "Echoing Feint",
+      "r8-l": "Hidden Vault",
+      "r8-mut": "Absolute Goldwake",
+      "r8-stat": "Blade Frame",
+      "r8-r": "Hidden Stiletto",
+      "r9-l": "Eternal Bloodheart",
+      "r9-art": "Gilded Crest",
+      "r9-enh": "Execution Capstone",
+      "r9-r": "Fatal Coronet",
+      "r10-apex": "Gilded Ascendant",
+      "r10-paragon": "Crown of Duelists",
+    }),
   }),
   buildForeverTree({
     heroId: "caelina-dawnshield",
     prefix: "cd",
-    title: "Order Oath",
+    title: "Reliquary Dawn Vigil",
     columns: ["Wall", "Oath", "Cry", "Dawn"],
     baseA: "dawn-cleave",
     baseB: "bastion-oath",
-    abilities: [
-      "shield-wall",
-      "rallying-cry",
-      "judicator-blow",
-      "dawn-crusade",
-    ],
+    abilities: ["shield-wall", "rallying-cry", "judicator-blow", "dawn-crusade"],
     flavor: "Order",
+    names: L({
+      "r0-focus": "Dawnwake Genesis",
+      "r1-l": "Relicwall Guard",
+      "r1-enh-a": "Sunsteel Hymn",
+      "r1-enh-b": "Oathbound Cadence",
+      "r1-r": "Marchstep",
+      "r2-l": "Bulwark Spur",
+      "r2-core": "Vigil Core",
+      "r2-r": "Lance Spur",
+      "r3-l": "Iron Relic Vein",
+      "r3-mut-a": "Ascendant Cleave Form",
+      "r3-enh": "Deep Oath Refine",
+      "r3-r": "Quickmarch Vein",
+      "r4-l": "Phalanx Stance",
+      "r4-mut-b": "Empowered Bastion Oath",
+      "r4-r": "Judicator Edge",
+      "r5-l": "Bastion Leaf",
+      "r5-core": "Crusade Path",
+      "r5-enh": "Dawnclock Mastery",
+      "r5-r": "Predator Vigil",
+      "r6-l": "Twin Reliquaries",
+      "r6-enh": "Second Wall Art",
+      "r6-r": "Fatal Banner",
+      "r7-l": "Enduring Vigil",
+      "r7-enh-a": "Cleave Peak",
+      "r7-enh-b": "Oath Peak",
+      "r7-r": "Echoing Cry",
+      "r8-l": "Hidden Sanctum",
+      "r8-mut": "Absolute Dawnwake",
+      "r8-stat": "Knight Frame",
+      "r8-r": "Hidden Blade",
+      "r9-l": "Eternal Dawnheart",
+      "r9-art": "Order Crest",
+      "r9-enh": "Crusade Capstone",
+      "r9-r": "Fatal Halo",
+      "r10-apex": "Order Ascendant",
+      "r10-paragon": "Crown of the Reliquary",
+    }),
   }),
   buildForeverTree({
     heroId: "isola-ashcrown",
     prefix: "ia",
-    title: "Ember Crown",
+    title: "Ashcrown Inferno",
     columns: ["Lash", "Ash", "March", "Crown"],
     baseA: "ashen-slash",
     baseB: "ember-reign",
-    abilities: [
-      "cinder-lash",
-      "pyre-march",
-      "crown-of-embers",
-      "queen-inferno",
-    ],
+    abilities: ["cinder-lash", "pyre-march", "crown-of-embers", "queen-inferno"],
     flavor: "Ember",
+    names: L({
+      "r0-focus": "Cinderwake Genesis",
+      "r1-l": "Scoria Guard",
+      "r1-enh-a": "Ashlash Hymn",
+      "r1-enh-b": "Reign Cadence",
+      "r1-r": "Sparksstep",
+      "r2-l": "Magma Spur",
+      "r2-core": "Pyre Core",
+      "r2-r": "Brandspur",
+      "r3-l": "Lava Vein",
+      "r3-mut-a": "Ascendant Ash Form",
+      "r3-enh": "Deep Reign Refine",
+      "r3-r": "Quickburn Vein",
+      "r4-l": "Warpath Stance",
+      "r4-mut-b": "Empowered Ember Reign",
+      "r4-r": "Queen's Edge",
+      "r5-l": "Obsidian Bastion",
+      "r5-core": "Ashpath Hardening",
+      "r5-enh": "Emberclock Mastery",
+      "r5-r": "Predator Pyre",
+      "r6-l": "Twin Braziers",
+      "r6-enh": "Second Lash Art",
+      "r6-r": "Fatal Brand",
+      "r7-l": "Enduring Flame",
+      "r7-enh-a": "Slash Peak",
+      "r7-enh-b": "Reign Peak",
+      "r7-r": "Echoing March",
+      "r8-l": "Hidden Caldera",
+      "r8-mut": "Absolute Cinderwake",
+      "r8-stat": "Warlord Frame",
+      "r8-r": "Hidden Torch",
+      "r9-l": "Eternal Emberheart",
+      "r9-art": "Ember Crest",
+      "r9-enh": "Inferno Capstone",
+      "r9-r": "Fatal Coronation",
+      "r10-apex": "Ember Ascendant",
+      "r10-paragon": "Crown of Ash",
+    }),
   }),
   buildForeverTree({
     heroId: "nyxara-veilspell",
     prefix: "nv",
-    title: "Obsidian Cant",
+    title: "Canticle of Veils",
     columns: ["Balm", "Veil", "Hex", "Cant"],
     baseA: "veil-bolt",
     baseB: "moonlit-mend",
-    abilities: [
-      "shadow-balm",
-      "obsidian-hex",
-      "chorus-of-veils",
-      "cantor-finale",
-    ],
+    abilities: ["shadow-balm", "obsidian-hex", "chorus-of-veils", "cantor-finale"],
     flavor: "Obsidian",
+    names: L({
+      "r0-focus": "Veilwake Genesis",
+      "r1-l": "Shadebalm Guard",
+      "r1-enh-a": "Boltcant Hymn",
+      "r1-enh-b": "Moonmend Cadence",
+      "r1-r": "Whisperstep",
+      "r2-l": "Obsidian Spur",
+      "r2-core": "Cantor Core",
+      "r2-r": "Hexspur",
+      "r3-l": "Nightglass Vein",
+      "r3-mut-a": "Ascendant Bolt Form",
+      "r3-enh": "Deep Mend Refine",
+      "r3-r": "Quickhex Vein",
+      "r4-l": "Chorus Stance",
+      "r4-mut-b": "Empowered Moonlit Mend",
+      "r4-r": "Cantor's Edge",
+      "r5-l": "Umbral Bastion",
+      "r5-core": "Veilpath Hardening",
+      "r5-enh": "Cantclock Mastery",
+      "r5-r": "Predator Hex",
+      "r6-l": "Twin Canticles",
+      "r6-enh": "Second Balm Art",
+      "r6-r": "Fatal Refrain",
+      "r7-l": "Enduring Shadow",
+      "r7-enh-a": "Bolt Peak",
+      "r7-enh-b": "Mend Peak",
+      "r7-r": "Echoing Hex",
+      "r8-l": "Hidden Crypt",
+      "r8-mut": "Absolute Veilwake",
+      "r8-stat": "Mystic Frame",
+      "r8-r": "Hidden Sigil",
+      "r9-l": "Eternal Veilheart",
+      "r9-art": "Obsidian Crest",
+      "r9-enh": "Finale Capstone",
+      "r9-r": "Fatal Diadem",
+      "r10-apex": "Obsidian Ascendant",
+      "r10-paragon": "Crown of Cantors",
+    }),
   }),
   buildForeverTree({
     heroId: "briar-hartsong",
     prefix: "bh",
-    title: "Wildwood Path",
+    title: "Hartsong Wild Crown",
     columns: ["Root", "Hart", "Bless", "King"],
     baseA: "hart-pierce",
     baseB: "canopy-snare",
     abilities: ["root-lash", "grove-blessing", "wildwood-surge", "hart-king"],
     flavor: "Wildwood",
+    names: L({
+      "r0-focus": "Rootwake Genesis",
+      "r1-l": "Oakbark Guard",
+      "r1-enh-a": "Hartpoint Hymn",
+      "r1-enh-b": "Canopy Cadence",
+      "r1-r": "Stagstep",
+      "r2-l": "Ironroot Spur",
+      "r2-core": "Grove Core",
+      "r2-r": "Antlerspur",
+      "r3-l": "Sapwood Vein",
+      "r3-mut-a": "Ascendant Pierce Form",
+      "r3-enh": "Deep Snare Refine",
+      "r3-r": "Quickhart Vein",
+      "r4-l": "Warden Stance",
+      "r4-mut-b": "Empowered Canopy Snare",
+      "r4-r": "King's Edge",
+      "r5-l": "Grove Bastion",
+      "r5-core": "Wildpath Hardening",
+      "r5-enh": "Woodclock Mastery",
+      "r5-r": "Predator Hart",
+      "r6-l": "Twin Trunks",
+      "r6-enh": "Second Root Art",
+      "r6-r": "Fatal Antler",
+      "r7-l": "Enduring Grove",
+      "r7-enh-a": "Pierce Peak",
+      "r7-enh-b": "Snare Peak",
+      "r7-r": "Echoing Blessing",
+      "r8-l": "Hidden Glade",
+      "r8-mut": "Absolute Rootwake",
+      "r8-stat": "Warden Frame",
+      "r8-r": "Hidden Tusk",
+      "r9-l": "Eternal Greenheart",
+      "r9-art": "Wildwood Crest",
+      "r9-enh": "Hartking Capstone",
+      "r9-r": "Fatal Verdant Crown",
+      "r10-apex": "Wildwood Ascendant",
+      "r10-paragon": "Crown of the Hart",
+    }),
   }),
 ];
 
