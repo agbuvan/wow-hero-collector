@@ -14,26 +14,42 @@ import { SUMMON_COST } from "@/content/constants";
 import { loadProgress, resetProgress, saveProgress } from "@/game/persistence";
 import {
   applyBattleVictory,
+  ascendWithDuplicate,
   claimIdleChest,
+  equipItem,
   refreshStamina,
   spendStamina,
   teamIsValid,
 } from "@/game/progress";
-import { summonHero } from "@/game/summon";
-import type { OwnedHero, PlayerProgress, TeamSlot } from "@/game/types";
+import { applySummonToProgress, summonHero } from "@/game/summon";
+import type {
+  EquipSlot,
+  OwnedHero,
+  PlayerProgress,
+  TeamSlot,
+} from "@/game/types";
 
 type GameContextValue = {
   ready: boolean;
   progress: PlayerProgress;
   setProgress: (updater: (p: PlayerProgress) => PlayerProgress) => void;
   summon: () =>
-    | { hero: OwnedHero; gearTier: string }
+    | { hero: OwnedHero; gearTier: string; gearScore: number }
     | { error: string };
   setTeamSlot: (index: number, instanceId: string | null) => void;
   swapTeamSlots: (a: number, b: number) => void;
   spendStaminaForStage: (cost: number) => boolean;
   recordVictory: (stageId: string, survivingIds: string[]) => void;
   claimIdle: () => { gold: number; xp: number };
+  equip: (
+    heroInstanceId: string,
+    slot: EquipSlot,
+    itemInstanceId: string | null,
+  ) => { error?: string };
+  ascend: (
+    keepInstanceId: string,
+    sacrificeInstanceId: string,
+  ) => { error?: string };
   reset: () => void;
   canBattle: boolean;
 };
@@ -62,7 +78,6 @@ export function GameProvider({ children }: { children: ReactNode }) {
     saveProgress(progress);
   }, [progress]);
 
-  // Periodic stamina refresh
   useEffect(() => {
     if (!progress) return;
     const id = window.setInterval(() => {
@@ -87,16 +102,14 @@ export function GameProvider({ children }: { children: ReactNode }) {
       progress.summonPity,
       Date.now(),
     ]);
-    setProgressState((p) => {
-      if (!p) return p;
-      return {
-        ...p,
-        shards: p.shards - SUMMON_COST,
-        heroes: [...p.heroes, result.hero],
-        summonPity: result.nextPity,
-      };
-    });
-    return { hero: result.hero, gearTier: result.gearTier };
+    setProgressState((p) =>
+      p ? applySummonToProgress(p, result, SUMMON_COST) : p,
+    );
+    return {
+      hero: result.hero,
+      gearTier: result.gearTier,
+      gearScore: result.gearScore,
+    };
   }, [progress]);
 
   const setTeamSlot = useCallback((index: number, instanceId: string | null) => {
@@ -104,7 +117,6 @@ export function GameProvider({ children }: { children: ReactNode }) {
       if (!p) return p;
       const team: TeamSlot[] = p.team.map((slot, i) => {
         if (i !== index) {
-          // Remove duplicate assignments
           if (instanceId && slot.instanceId === instanceId) {
             return { ...slot, instanceId: null };
           }
@@ -123,7 +135,6 @@ export function GameProvider({ children }: { children: ReactNode }) {
       const tmp = team[a]!;
       team[a] = team[b]!;
       team[b] = tmp;
-      // Preserve row by index meaning — rows stay with slot index
       return {
         ...p,
         team: team.map((slot, i) => ({
@@ -166,6 +177,48 @@ export function GameProvider({ children }: { children: ReactNode }) {
     return result;
   }, []);
 
+  const equip = useCallback(
+    (
+      heroInstanceId: string,
+      slot: EquipSlot,
+      itemInstanceId: string | null,
+    ) => {
+      let error: string | undefined;
+      setProgressState((p) => {
+        if (!p) return p;
+        const next = equipItem(p, heroInstanceId, slot, itemInstanceId);
+        if ("error" in next) {
+          error = next.error;
+          return p;
+        }
+        return next;
+      });
+      return error ? { error } : {};
+    },
+    [],
+  );
+
+  const ascend = useCallback(
+    (keepInstanceId: string, sacrificeInstanceId: string) => {
+      let error: string | undefined;
+      setProgressState((p) => {
+        if (!p) return p;
+        const next = ascendWithDuplicate(
+          p,
+          keepInstanceId,
+          sacrificeInstanceId,
+        );
+        if ("error" in next) {
+          error = next.error;
+          return p;
+        }
+        return next;
+      });
+      return error ? { error } : {};
+    },
+    [],
+  );
+
   const reset = useCallback(() => {
     setProgressState(resetProgress());
   }, []);
@@ -182,6 +235,8 @@ export function GameProvider({ children }: { children: ReactNode }) {
       spendStaminaForStage,
       recordVictory,
       claimIdle,
+      equip,
+      ascend,
       reset,
       canBattle: teamIsValid(progress),
     };
@@ -195,6 +250,8 @@ export function GameProvider({ children }: { children: ReactNode }) {
     spendStaminaForStage,
     recordVictory,
     claimIdle,
+    equip,
+    ascend,
     reset,
   ]);
 

@@ -5,32 +5,57 @@ import {
   STAMINA_REGEN_MS,
   STARTER_HERO_IDS,
   TEAM_SIZE,
-  VICTORY_GEAR_GAIN,
+  VICTORY_ITEM_DROP_CHANCE,
 } from "@/content/constants";
+import { ITEM_BY_ID, ITEMS, STARTER_ITEM_IDS } from "@/content/items";
 import { STAGE_BY_ID, STAGES } from "@/content/stages";
-import { STARTER_GEAR_SCORE } from "./gear";
+import {
+  MAX_HERO_STARS,
+  emptyEquipment,
+  equippedItemIds,
+  newItemInstanceId,
+} from "./gear";
 import type {
+  EquipSlot,
   OwnedHero,
+  OwnedItem,
   PlayerProgress,
   StageProgress,
   TeamSlot,
 } from "./types";
 import { applyXp } from "./stats";
 import { computeIdleAccrual } from "./idle";
+import { createRng, hashSeed } from "./rng";
 
-function makeStarterHero(heroId: string, i: number): OwnedHero {
+function makeStarterKit(
+  heroId: string,
+  i: number,
+): { hero: OwnedHero; items: OwnedItem[] } {
+  const items: OwnedItem[] = STARTER_ITEM_IDS.map((itemId, j) => ({
+    instanceId: newItemInstanceId(itemId, i * 10 + j + 1),
+    itemId,
+  }));
+  const equipped = emptyEquipment();
+  equipped.weapon = items[0]!.instanceId;
+  equipped.armor = items[1]!.instanceId;
+  equipped.accessory = items[2]!.instanceId;
   return {
-    instanceId: `starter-${heroId}-${i}`,
-    heroId,
-    level: 1,
-    rank: 1,
-    xp: 0,
-    gearScore: STARTER_GEAR_SCORE,
+    items,
+    hero: {
+      instanceId: `starter-${heroId}-${i}`,
+      heroId,
+      level: 1,
+      stars: 1,
+      xp: 0,
+      equipped,
+    },
   };
 }
 
 export function createNewProgress(now = Date.now()): PlayerProgress {
-  const heroes = STARTER_HERO_IDS.map((id, i) => makeStarterHero(id, i));
+  const kits = STARTER_HERO_IDS.map((id, i) => makeStarterKit(id, i));
+  const heroes = kits.map((k) => k.hero);
+  const inventory = kits.flatMap((k) => k.items);
   const team: TeamSlot[] = Array.from({ length: TEAM_SIZE }, (_, i) => ({
     instanceId: heroes[i]?.instanceId ?? null,
     row: DEFAULT_TEAM_ROWS[i] ?? "back",
@@ -43,6 +68,7 @@ export function createNewProgress(now = Date.now()): PlayerProgress {
     stamina: STAMINA_MAX,
     staminaUpdatedAt: now,
     heroes,
+    inventory,
     team,
     stages: {},
     idle: { lastClaimAt: now, lastAccrualAt: now },
@@ -101,9 +127,16 @@ export function applyBattleVictory(
     shards: next.shards + (stage.rewards.shards ?? 0),
   };
 
-  const stars = Math.min(
+  const stageStars = Math.min(
     3,
-    Math.max(1, survivingInstanceIds.length >= 4 ? 3 : survivingInstanceIds.length >= 2 ? 2 : 1),
+    Math.max(
+      1,
+      survivingInstanceIds.length >= 4
+        ? 3
+        : survivingInstanceIds.length >= 2
+          ? 2
+          : 1,
+    ),
   );
   const prev: StageProgress = next.stages[stageId] ?? {
     stars: 0,
@@ -113,19 +146,37 @@ export function applyBattleVictory(
     ...next.stages,
     [stageId]: {
       cleared: true,
-      stars: Math.max(prev.stars, stars),
+      stars: Math.max(prev.stars, stageStars),
     },
   };
 
-  const xpEach = Math.floor(stage.rewards.xp / Math.max(1, survivingInstanceIds.length));
-  next.heroes = next.heroes.map((h) => {
-    if (!survivingInstanceIds.includes(h.instanceId)) return h;
-    const leveled = applyXp(h, xpEach);
-    return {
-      ...leveled,
-      gearScore: leveled.gearScore + VICTORY_GEAR_GAIN,
-    };
-  });
+  const xpEach = Math.floor(
+    stage.rewards.xp / Math.max(1, survivingInstanceIds.length),
+  );
+  next.heroes = next.heroes.map((h) =>
+    survivingInstanceIds.includes(h.instanceId) ? applyXp(h, xpEach) : h,
+  );
+
+  const rng = createRng(
+    hashSeed(
+      stageId,
+      survivingInstanceIds.join(","),
+      next.createdAt,
+      Date.now(),
+    ),
+  );
+  const drops: OwnedItem[] = [];
+  for (let i = 0; i < survivingInstanceIds.length; i++) {
+    if (rng.next() > VICTORY_ITEM_DROP_CHANCE) continue;
+    const def = rng.pick(ITEMS);
+    drops.push({
+      instanceId: newItemInstanceId(def.id, hashSeed(stageId, i, Date.now())),
+      itemId: def.id,
+    });
+  }
+  if (drops.length) {
+    next = { ...next, inventory: [...next.inventory, ...drops] };
+  }
   return next;
 }
 
@@ -163,4 +214,89 @@ export function claimIdleChest(
 export function teamIsValid(progress: PlayerProgress): boolean {
   const filled = progress.team.filter((t) => t.instanceId).length;
   return filled >= 1;
+}
+
+export function equipItem(
+  progress: PlayerProgress,
+  heroInstanceId: string,
+  slot: EquipSlot,
+  itemInstanceId: string | null,
+): PlayerProgress | { error: string } {
+  const hero = progress.heroes.find((h) => h.instanceId === heroInstanceId);
+  if (!hero) return { error: "Hero not found" };
+
+  if (itemInstanceId) {
+    const item = progress.inventory.find((i) => i.instanceId === itemInstanceId);
+    if (!item) return { error: "Item not in inventory" };
+    const def = ITEM_BY_ID[item.itemId];
+    if (!def || def.slot !== slot) return { error: "Wrong slot for item" };
+
+    const used = equippedItemIds(progress.heroes);
+    if (
+      used.has(itemInstanceId) &&
+      hero.equipped[slot] !== itemInstanceId
+    ) {
+      return { error: "Item already equipped" };
+    }
+  }
+
+  return {
+    ...progress,
+    heroes: progress.heroes.map((h) =>
+      h.instanceId === heroInstanceId
+        ? { ...h, equipped: { ...h.equipped, [slot]: itemInstanceId } }
+        : h,
+    ),
+  };
+}
+
+/** Consume a spare duplicate to raise stars on the kept hero. */
+export function ascendWithDuplicate(
+  progress: PlayerProgress,
+  keepInstanceId: string,
+  sacrificeInstanceId: string,
+): PlayerProgress | { error: string } {
+  if (keepInstanceId === sacrificeInstanceId) {
+    return { error: "Pick a different spare" };
+  }
+  const keep = progress.heroes.find((h) => h.instanceId === keepInstanceId);
+  const spare = progress.heroes.find(
+    (h) => h.instanceId === sacrificeInstanceId,
+  );
+  if (!keep || !spare) return { error: "Hero not found" };
+  if (keep.heroId !== spare.heroId) {
+    return { error: "Duplicates must share the same champion" };
+  }
+  if (keep.stars >= MAX_HERO_STARS) {
+    return { error: "Already at max stars" };
+  }
+
+  const team = progress.team.map((slot) =>
+    slot.instanceId === sacrificeInstanceId
+      ? { ...slot, instanceId: null }
+      : slot,
+  );
+
+  return {
+    ...progress,
+    team,
+    heroes: progress.heroes
+      .filter((h) => h.instanceId !== sacrificeInstanceId)
+      .map((h) =>
+        h.instanceId === keepInstanceId
+          ? { ...h, stars: Math.min(MAX_HERO_STARS, h.stars + 1) }
+          : h,
+      ),
+  };
+}
+
+export function listDuplicates(
+  progress: PlayerProgress,
+  heroInstanceId: string,
+): OwnedHero[] {
+  const keep = progress.heroes.find((h) => h.instanceId === heroInstanceId);
+  if (!keep) return [];
+  return progress.heroes.filter(
+    (h) => h.heroId === keep.heroId && h.instanceId !== keep.instanceId,
+  );
 }

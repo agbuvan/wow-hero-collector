@@ -46,6 +46,7 @@ export function BattleView({ stageId }: { stageId: string }) {
         stageId,
         team: progress.team,
         heroes: progress.heroes,
+        inventory: progress.inventory,
       });
       setBattle(b);
     } catch (e) {
