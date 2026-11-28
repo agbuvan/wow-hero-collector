@@ -125,7 +125,6 @@ export function SkillTreeGraph({
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [hoverId, setHoverId] = useState<string | null>(null);
   const [burstId, setBurstId] = useState<string | null>(null);
-  const [panelTick, setPanelTick] = useState(0);
 
   // Selection sticks; hover only previews when nothing is selected.
   const focusId = selectedId ?? hoverId;
@@ -140,10 +139,6 @@ export function SkillTreeGraph({
       setSelectedId(null);
     }
   }, [tree.nodes, selectedId]);
-
-  useEffect(() => {
-    setPanelTick((t) => t + 1);
-  }, [focusNode?.id]);
 
   function learnNode(nodeId: string) {
     setSelectedId(nodeId);
@@ -341,8 +336,8 @@ export function SkillTreeGraph({
       {focusNode && (
         <aside className="st-details" aria-live="polite">
           <div
-            key={`${focusNode.id}-${panelTick}`}
-            className="st-details-swap"
+            key={selectedId ?? `preview-${focusNode.id}`}
+            className={selectedId ? "st-details-swap" : undefined}
           >
             <div className="st-details-head">
               <div className={`st-details-icon kind-${focusNode.kind}`}>
