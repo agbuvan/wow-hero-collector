@@ -26,6 +26,8 @@ export interface HeroDef {
   id: string;
   name: string;
   title: string;
+  /** Display class label (Paladin, Ranger, …) */
+  className: string;
   factionId: FactionId;
   essence: Essence;
   rarity: Rarity;
@@ -38,6 +40,10 @@ export interface HeroDef {
   /** CSS accent for portrait tile */
   accent: string;
   glyph: string;
+  /** Public path to glam portrait art */
+  portrait: string;
+  /** Short collectible flavor line */
+  quote?: string;
 }
 
 export interface FactionDef {

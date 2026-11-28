@@ -1,6 +1,7 @@
-export const SAVE_VERSION = 1;
-export const SAVE_KEY = "hoh-save-v1";
+export const SAVE_VERSION = 2;
+export const SAVE_KEY = "hoh-save-v2";
 export const GAME_TITLE = "Heroes of Honor";
+export const GAME_TAGLINE = "Summon legends. Become eternal.";
 
 export const STAMINA_MAX = 60;
 export const STAMINA_REGEN_MS = 3 * 60 * 1000; // 1 stamina / 3 min
@@ -10,9 +11,9 @@ export const TEAM_SIZE = 5;
 export const DEFAULT_TEAM_ROWS = ["front", "front", "back", "back", "back"] as const;
 
 export const STARTER_HERO_IDS = [
-  "brann-anvilmark",
-  "mira-frostsong",
-  "pyra-cinderveil",
+  "caelina-dawnshield",
+  "nyxara-veilspell",
+  "isola-ashcrown",
 ] as const;
 
 export const SUMMON_COST = 1;

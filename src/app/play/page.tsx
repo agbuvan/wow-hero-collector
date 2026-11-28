@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { IdleChest } from "@/components/IdleChest";
 import { useGame } from "@/components/GameProvider";
@@ -10,12 +11,26 @@ export default function BastionPage() {
 
   return (
     <div>
-      <p className="eyebrow">Bastion</p>
-      <h1 className="page-title">{GAME_TITLE}</h1>
-      <p className="page-lead">
-        Your stronghold. Claim idle rewards, summon heroes, set a five-hero
-        formation, and push the ten-stage campaign.
-      </p>
+      <div className="hub-banner" aria-hidden={false}>
+        <Image
+          src="/brand/heroes-of-honor-glamour-banner.jpg"
+          alt=""
+          fill
+          sizes="(max-width: 1120px) 100vw, 1120px"
+          priority
+        />
+        <div className="hub-banner-scrim" aria-hidden />
+        <div className="hub-banner-content">
+          <p className="eyebrow">Bastion</p>
+          <h1 className="page-title" style={{ marginBottom: 0 }}>
+            {GAME_TITLE}
+          </h1>
+          <p className="page-lead" style={{ marginBottom: 0 }}>
+            Your stronghold. Claim idle rewards, summon heroes, set a five-hero
+            formation, and push the ten-stage campaign.
+          </p>
+        </div>
+      </div>
 
       <div className="hub-grid">
         <div className="panel">
@@ -26,7 +41,7 @@ export default function BastionPage() {
           <div className="hub-links">
             <Link href="/play/summon" className="hub-link">
               <strong>Summon Gate</strong>
-              <span>Spend shards for new heroes</span>
+              <span>Theatrical pulls — free, no paywall</span>
             </Link>
             <Link href="/play/team" className="hub-link">
               <strong>Team Builder</strong>

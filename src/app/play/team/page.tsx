@@ -13,7 +13,7 @@ export default function TeamPage() {
   return (
     <div>
       <p className="eyebrow">Formation</p>
-      <h1 className="page-title">Team of five</h1>
+      <h1 className="page-title">Field five legends</h1>
       <p className="page-lead">
         Front row soaks pressure; back row deals from safety. Tap a roster hero
         to fill the first empty slot, or tap a filled slot to clear it.

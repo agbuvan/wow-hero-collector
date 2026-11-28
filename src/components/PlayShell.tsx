@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { GameProvider, useGame } from "./GameProvider";
-import { STAMINA_MAX } from "@/content/constants";
+import { GAME_TAGLINE, STAMINA_MAX } from "@/content/constants";
 
 const NAV = [
   { href: "/play", label: "Bastion", exact: true },
@@ -62,6 +62,7 @@ function PlayChrome({ children }: { children: React.ReactNode }) {
         <div className="lof-play-header-inner">
           <Link href="/" className="lof-play-brand">
             Heroes of Honor
+            <small>{GAME_TAGLINE}</small>
           </Link>
           <CurrencyBar />
         </div>
