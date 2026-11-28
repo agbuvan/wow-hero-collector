@@ -1842,7 +1842,11 @@ input {
 }
 
 .battle-float-heal {
-  color: #7dffb8;
+  color: #9bffc9;
+  font-size: 1.12rem;
+  text-shadow:
+    0 0 10px rgba(62, 207, 142, 0.65),
+    0 2px 6px rgba(0, 0, 0, 0.85);
 }
 
 @keyframes battle-cast-burst {
