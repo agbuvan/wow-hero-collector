@@ -1,5 +1,6 @@
 import { HEROES } from "@/content/heroes";
 import { ITEM_BY_ID, KIT_BANDS } from "@/content/items";
+import { classCanEquip } from "./classGear";
 import {
   EPIC_GEAR_PITY,
   computeGearScore,
@@ -34,6 +35,7 @@ function pickKit(
   rng: Rng,
   band: KitBand,
   salt: number,
+  className: string,
 ): { items: OwnedItem[]; equipped: OwnedHero["equipped"] } {
   const kit = KIT_BANDS[band];
   const slots = Object.keys(kit) as EquipSlot[];
@@ -41,7 +43,17 @@ function pickKit(
   const equipped = emptyEquipment();
   slots.forEach((slot, i) => {
     const pool = kit[slot as keyof typeof kit] as readonly string[];
-    const itemId = rng.pick([...pool]);
+    const legal = pool.filter((id) => {
+      const def = ITEM_BY_ID[id];
+      return def && classCanEquip(className, def);
+    });
+    const fallback = pool
+      .map((id) => ITEM_BY_ID[id])
+      .filter(Boolean)
+      .find((d) => classCanEquip(className, d!));
+    const pickPool = legal.length ? legal : fallback ? [fallback.id] : [];
+    if (!pickPool.length) return;
+    const itemId = rng.pick([...pickPool]);
     const instanceId = newItemInstanceId(itemId, salt + i + 1);
     items.push({ instanceId, itemId });
     equipped[slot] = instanceId;
@@ -63,7 +75,7 @@ export function summonHero(
   const rng = createRng(seed);
   const def = rng.pick(HEROES);
   const band = rollKitBand(rng, pity);
-  const { items, equipped } = pickKit(rng, band, seed);
+  const { items, equipped } = pickKit(rng, band, seed, def.className);
   const hero: OwnedHero = {
     instanceId: newHeroInstanceId(def.id, seed),
     heroId: def.id,

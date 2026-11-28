@@ -1,4 +1,5 @@
 import { ITEM_BY_ID } from "@/content/items";
+import { classCanEquip } from "./classGear";
 import type {
   EquipSlot,
   GearTier,
@@ -184,10 +185,26 @@ export function itemFitsSlot(itemSlot: EquipSlot, target: EquipSlot): boolean {
 export function freeItemsForSlot(
   progress: PlayerProgress,
   slot: EquipSlot,
+  className?: string,
 ): OwnedItem[] {
   return freeInventoryItems(progress).filter((i) => {
     const def = ITEM_BY_ID[i.itemId];
-    return def ? itemFitsSlot(def.slot, slot) : false;
+    if (!def || !itemFitsSlot(def.slot, slot)) return false;
+    if (!className) return true;
+    return classCanEquip(className, def);
+  });
+}
+
+/** Slot-matching free items this class is not allowed to wear. */
+export function blockedItemsForSlot(
+  progress: PlayerProgress,
+  slot: EquipSlot,
+  className: string,
+): OwnedItem[] {
+  return freeInventoryItems(progress).filter((i) => {
+    const def = ITEM_BY_ID[i.itemId];
+    if (!def || !itemFitsSlot(def.slot, slot)) return false;
+    return !classCanEquip(className, def);
   });
 }
 

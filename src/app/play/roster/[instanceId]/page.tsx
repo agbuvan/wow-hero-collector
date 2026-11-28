@@ -16,10 +16,12 @@ import {
   PANE_RIGHT,
   PANE_WEAPONS,
   SLOT_LABEL,
+  blockedItemsForSlot,
   freeItemsForSlot,
   itemByInstance,
   tierFromGearScore,
 } from "@/game/gear";
+import { classEquipError } from "@/game/classGear";
 import { listDuplicates } from "@/game/progress";
 import {
   availableSkillPoints,
@@ -102,9 +104,14 @@ export default function CharacterPage() {
   const pointsLeft = hero ? availableSkillPoints(hero) : 0;
   const pointsTotal = hero ? totalSkillPoints(hero) : 0;
   const pointsSpent = hero ? spentSkillPoints(hero) : 0;
-  const freeForActive = activeSlot
-    ? freeItemsForSlot(progress, activeSlot)
-    : [];
+  const freeForActive =
+    hero && def && activeSlot
+      ? freeItemsForSlot(progress, activeSlot, def.className)
+      : [];
+  const blockedForActive =
+    hero && def && activeSlot
+      ? blockedItemsForSlot(progress, activeSlot, def.className)
+      : [];
   const wornActive =
     hero && activeSlot
       ? itemByInstance(progress.inventory, hero.equipped[activeSlot])
@@ -263,6 +270,9 @@ export default function CharacterPage() {
                   : "Empty slot — placeholders await relics."}
               </p>
               <div className="char-equip-actions">
+                <p className="muted char-class-rule" style={{ margin: 0 }}>
+                  {def.className} gear rules apply — armor weight & weapon type.
+                </p>
                 {wornActive && (
                   <button
                     type="button"
@@ -276,7 +286,7 @@ export default function CharacterPage() {
                     Unequip
                   </button>
                 )}
-                {freeForActive.length === 0 ? (
+                {freeForActive.length === 0 && blockedForActive.length === 0 ? (
                   <p className="muted" style={{ margin: 0 }}>
                     No free inventory for this slot. Win stages or summon for
                     more relics.
@@ -304,6 +314,28 @@ export default function CharacterPage() {
                             <span>{d.name}</span>
                             <span className="muted">+{d.power} GS</span>
                           </button>
+                        </li>
+                      );
+                    })}
+                    {blockedForActive.map((it) => {
+                      const d = ITEM_BY_ID[it.itemId];
+                      if (!d) return null;
+                      const reason =
+                        classEquipError(def.className, d) ??
+                        `${def.className} can't wear this`;
+                      return (
+                        <li key={it.instanceId}>
+                          <div
+                            className="char-inv-item blocked"
+                            title={reason}
+                            aria-disabled="true"
+                          >
+                            <span>
+                              {d.name}
+                              <em className="char-class-block">{reason}</em>
+                            </span>
+                            <span className="muted">+{d.power} GS</span>
+                          </div>
                         </li>
                       );
                     })}
