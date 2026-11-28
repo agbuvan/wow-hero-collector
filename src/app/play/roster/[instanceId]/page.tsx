@@ -33,7 +33,16 @@ import {
 } from "@/game/skillTree";
 import { MAX_HERO_LEVEL } from "@/content/constants";
 import { heroDisplayStats, xpToNextLevel } from "@/game/stats";
-import type { EquipSlot } from "@/game/types";
+import type { EquipSlot, OwnedHero } from "@/game/types";
+
+type CharTab = "stats" | "equip" | "ascend" | "kit";
+
+const TABS: { id: CharTab; label: string }[] = [
+  { id: "stats", label: "Stats" },
+  { id: "equip", label: "Equip" },
+  { id: "ascend", label: "Ascend" },
+  { id: "kit", label: "Battle kit" },
+];
 
 function SlotCell({
   slot,
@@ -88,6 +97,7 @@ export default function CharacterPage() {
   const router = useRouter();
   const { progress, equip, ascend, unlockNode } = useGame();
   const [activeSlot, setActiveSlot] = useState<EquipSlot | null>("mainHand");
+  const [activeTab, setActiveTab] = useState<CharTab>("stats");
   const [msg, setMsg] = useState<string | null>(null);
   const [treeOpen, setTreeOpen] = useState(false);
   const [treeClosing, setTreeClosing] = useState(false);
@@ -150,7 +160,6 @@ export default function CharacterPage() {
       window.removeEventListener("keydown", onKey);
       document.body.style.overflow = prev;
     };
-    // closeTree is stable enough for Escape; treeClosing guards double-fire
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [treeOpen, treeClosing]);
 
@@ -167,322 +176,360 @@ export default function CharacterPage() {
   }
 
   return (
-    <div className="char-screen">
-      <div className="char-topbar">
-        <Link href="/play/roster" className="char-back">
-          ← Roster
-        </Link>
-        <div className="char-top-meta">
-          <p className="eyebrow">Character</p>
-          <h1 className="char-name">{def.name}</h1>
-          <p className="char-subtitle">
-            {def.className} · {def.title} ·{" "}
-            {FACTION_BY_ID[def.factionId]?.name} · Lv {hero.level}/
-            {MAX_HERO_LEVEL}
-          </p>
+    <div className="char-screen char-enter">
+      <div className="char-chrome">
+        <div className="char-topbar">
+          <Link href="/play/roster" className="char-back">
+            ← Roster
+          </Link>
+          <div className="char-top-meta">
+            <p className="eyebrow">Character</p>
+            <h1 className="char-name">{def.name}</h1>
+            <p className="char-subtitle">
+              {def.className} · {def.title} ·{" "}
+              {FACTION_BY_ID[def.factionId]?.name} · Lv {hero.level}/
+              {MAX_HERO_LEVEL}
+            </p>
+          </div>
+          <div className="char-gs-pill">
+            <span className="hero-gear-badge">{GEAR_TIER_LABEL[tier]}</span>
+            <strong>GS {stats.gearScore}</strong>
+            <span className="char-stars" aria-label={`${hero.stars} stars`}>
+              {"★".repeat(hero.stars)}
+            </span>
+          </div>
         </div>
-        <div className="char-gs-pill">
-          <span className="hero-gear-badge">{GEAR_TIER_LABEL[tier]}</span>
-          <strong>GS {stats.gearScore}</strong>
-          <span className="char-stars" aria-label={`${hero.stars} stars`}>
-            {"★".repeat(hero.stars)}
-          </span>
+
+        <div className="char-actions">
+          <div className="char-tabs" role="tablist" aria-label="Character options">
+            {TABS.map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={activeTab === tab.id}
+                className={
+                  activeTab === tab.id ? "char-tab active" : "char-tab"
+                }
+                onClick={() => setActiveTab(tab.id)}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+          {tree && (
+            <button type="button" className="lof-btn compact" onClick={openTree}>
+              Open skill tree
+              <span className="char-tree-pts muted">
+                {pointsLeft} free
+              </span>
+            </button>
+          )}
         </div>
+
+        <section
+          className="char-panel char-panel-sticky"
+          role="tabpanel"
+          key={activeTab}
+        >
+          {activeTab === "stats" && (
+            <>
+              <h2 className="equip-heading">Stats</h2>
+              <dl className="char-stat-grid">
+                <div>
+                  <dt>HP</dt>
+                  <dd>{stats.hp}</dd>
+                </div>
+                <div>
+                  <dt>ATK</dt>
+                  <dd>{stats.atk}</dd>
+                </div>
+                <div>
+                  <dt>DEF</dt>
+                  <dd>{stats.def}</dd>
+                </div>
+                <div>
+                  <dt>SPD</dt>
+                  <dd>{stats.spd}</dd>
+                </div>
+                <div>
+                  <dt>Crit</dt>
+                  <dd>{stats.crit}%</dd>
+                </div>
+                <div>
+                  <dt>Haste</dt>
+                  <dd>{stats.haste}%</dd>
+                </div>
+                <div>
+                  <dt>Resist</dt>
+                  <dd>{stats.resist}</dd>
+                </div>
+                <div>
+                  <dt>XP</dt>
+                  <dd>
+                    {hero.level >= MAX_HERO_LEVEL
+                      ? "MAX"
+                      : `${hero.xp}/${xpToNextLevel(hero.level)}`}
+                  </dd>
+                </div>
+              </dl>
+              <p className="muted char-stat-note">
+                Derived from base stats, equipped gear score, and star
+                ascension.
+              </p>
+            </>
+          )}
+
+          {activeTab === "equip" && (
+            <>
+              <h2 className="equip-heading">
+                Equip {activeSlot ? `· ${SLOT_LABEL[activeSlot]}` : ""}
+              </h2>
+              {!activeSlot ? (
+                <p className="muted">Select a slot on the character pane.</p>
+              ) : (
+                <>
+                  <p className="char-equip-current">
+                    {wornActiveDef
+                      ? `Wearing ${wornActiveDef.name} (+${wornActiveDef.power} GS)`
+                      : "Empty slot — placeholders await relics."}
+                  </p>
+                  <div className="char-equip-actions">
+                    <p className="muted char-class-rule" style={{ margin: 0 }}>
+                      {def.className} gear rules apply — armor weight &amp;
+                      weapon type.
+                    </p>
+                    {wornActive && (
+                      <button
+                        type="button"
+                        className="lof-btn compact"
+                        onClick={() => {
+                          const res = equip(hero.instanceId, activeSlot, null);
+                          if (res.error) flash(res.error);
+                          else flash("Unequipped");
+                        }}
+                      >
+                        Unequip
+                      </button>
+                    )}
+                    {freeForActive.length === 0 &&
+                    blockedForActive.length === 0 ? (
+                      <p className="muted" style={{ margin: 0 }}>
+                        No free inventory for this slot. Win stages or summon
+                        for more relics.
+                      </p>
+                    ) : (
+                      <ul className="char-inv-list">
+                        {freeForActive.map((it) => {
+                          const d = ITEM_BY_ID[it.itemId];
+                          if (!d) return null;
+                          return (
+                            <li key={it.instanceId}>
+                              <button
+                                type="button"
+                                className="char-inv-item"
+                                onClick={() => {
+                                  const res = equip(
+                                    hero.instanceId,
+                                    activeSlot,
+                                    it.instanceId,
+                                  );
+                                  if (res.error) flash(res.error);
+                                  else flash(`Equipped ${d.name}`);
+                                }}
+                              >
+                                <span>{d.name}</span>
+                                <span className="muted">+{d.power} GS</span>
+                              </button>
+                            </li>
+                          );
+                        })}
+                        {blockedForActive.map((it) => {
+                          const d = ITEM_BY_ID[it.itemId];
+                          if (!d) return null;
+                          const reason =
+                            classEquipError(def.className, d) ??
+                            `${def.className} can't wear this`;
+                          return (
+                            <li key={it.instanceId}>
+                              <div
+                                className="char-inv-item blocked"
+                                title={reason}
+                                aria-disabled="true"
+                              >
+                                <span>
+                                  {d.name}
+                                  <em className="char-class-block">{reason}</em>
+                                </span>
+                                <span className="muted">+{d.power} GS</span>
+                              </div>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    )}
+                  </div>
+                </>
+              )}
+            </>
+          )}
+
+          {activeTab === "ascend" && (
+            <>
+              <h2 className="equip-heading">Ascend with duplicates</h2>
+              {hero.stars >= MAX_HERO_STARS ? (
+                <p className="muted">Max stars reached.</p>
+              ) : dupes.length === 0 ? (
+                <p className="muted">
+                  No spare {def.name} copies. Summon duplicates to raise stars.
+                </p>
+              ) : (
+                <div className="ascend-list">
+                  {dupes.map((d: OwnedHero) => (
+                    <button
+                      key={d.instanceId}
+                      type="button"
+                      className="lof-btn compact"
+                      onClick={() => {
+                        const res = ascend(hero.instanceId, d.instanceId);
+                        if (res.error) flash(res.error);
+                        else flash(`Ascended to ${hero.stars + 1}★`);
+                      }}
+                    >
+                      Consume spare Lv {d.level} · {"★".repeat(d.stars)}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </>
+          )}
+
+          {activeTab === "kit" && (
+            <>
+              <h2 className="equip-heading">Battle kit</h2>
+              <div className="char-skills">
+                {battleSkills.map((sid) => {
+                  const skill = resolveSkillDef(hero, sid);
+                  if (!skill) return null;
+                  const isBase = def.skills.includes(
+                    sid as (typeof def.skills)[number],
+                  );
+                  return (
+                    <div key={sid}>
+                      <strong>{skill.name}</strong>
+                      <span className="muted">
+                        {" "}
+                        · {isBase ? "Base" : "Tree"} · CD{" "}
+                        {skill.cooldown || "—"} · {skill.description}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+              {stats.treeBonus &&
+                Object.values(stats.treeBonus).some((v) => !!v) && (
+                  <p className="muted char-stat-note">
+                    Tree stats:{" "}
+                    {[
+                      stats.treeBonus.hp && `+${stats.treeBonus.hp} HP`,
+                      stats.treeBonus.atk && `+${stats.treeBonus.atk} ATK`,
+                      stats.treeBonus.def && `+${stats.treeBonus.def} DEF`,
+                      stats.treeBonus.spd && `+${stats.treeBonus.spd} SPD`,
+                      stats.treeBonus.crit &&
+                        `+${stats.treeBonus.crit}% Crit`,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </p>
+                )}
+            </>
+          )}
+        </section>
       </div>
 
-      <div className="char-pane">
-        <div className="char-slot-col">
-          {PANE_LEFT.map((slot) => (
-            <SlotCell
-              key={slot}
-              slot={slot}
-              equippedId={hero.equipped[slot]}
-              active={activeSlot === slot}
-              onSelect={setActiveSlot}
-            />
-          ))}
-        </div>
-
-        <div className="char-portrait-wrap">
-          <div
-            className="char-portrait"
-            style={{ "--hero-accent": def.accent } as React.CSSProperties}
-          >
-            <Image
-              src={def.portrait}
-              alt={def.name}
-              fill
-              sizes="(max-width: 720px) 70vw, 280px"
-              style={{ objectFit: "cover", objectPosition: "center top" }}
-              priority
-            />
-          </div>
-          {def.quote && <p className="hero-quote char-quote">“{def.quote}”</p>}
-          <div className="char-weapon-row">
-            {PANE_WEAPONS.map((slot) => (
+      <div className="char-scroll">
+        <div className="char-pane">
+          <div className="char-slot-col">
+            {PANE_LEFT.map((slot) => (
               <SlotCell
                 key={slot}
                 slot={slot}
                 equippedId={hero.equipped[slot]}
                 active={activeSlot === slot}
-                onSelect={setActiveSlot}
+                onSelect={(s) => {
+                  setActiveSlot(s);
+                  setActiveTab("equip");
+                }}
+              />
+            ))}
+          </div>
+
+          <div className="char-portrait-wrap">
+            <div
+              className="char-portrait"
+              style={{ "--hero-accent": def.accent } as React.CSSProperties}
+            >
+              <Image
+                src={def.portrait}
+                alt={def.name}
+                fill
+                sizes="(max-width: 720px) 70vw, 280px"
+                style={{ objectFit: "cover", objectPosition: "center top" }}
+                priority
+              />
+            </div>
+            {def.quote && (
+              <p className="hero-quote char-quote">“{def.quote}”</p>
+            )}
+            <div className="char-weapon-row">
+              {PANE_WEAPONS.map((slot) => (
+                <SlotCell
+                  key={slot}
+                  slot={slot}
+                  equippedId={hero.equipped[slot]}
+                  active={activeSlot === slot}
+                  onSelect={(s) => {
+                    setActiveSlot(s);
+                    setActiveTab("equip");
+                  }}
+                />
+              ))}
+            </div>
+          </div>
+
+          <div className="char-slot-col">
+            {PANE_RIGHT.map((slot) => (
+              <SlotCell
+                key={slot}
+                slot={slot}
+                equippedId={hero.equipped[slot]}
+                active={activeSlot === slot}
+                onSelect={(s) => {
+                  setActiveSlot(s);
+                  setActiveTab("equip");
+                }}
               />
             ))}
           </div>
         </div>
 
-        <div className="char-slot-col">
-          {PANE_RIGHT.map((slot) => (
-            <SlotCell
-              key={slot}
-              slot={slot}
-              equippedId={hero.equipped[slot]}
-              active={activeSlot === slot}
-              onSelect={setActiveSlot}
-            />
-          ))}
-        </div>
-      </div>
-
-      <div className="char-panels">
-        <section className="char-panel">
-          <h2 className="equip-heading">Stats</h2>
-          <dl className="char-stat-grid">
-            <div>
-              <dt>HP</dt>
-              <dd>{stats.hp}</dd>
-            </div>
-            <div>
-              <dt>ATK</dt>
-              <dd>{stats.atk}</dd>
-            </div>
-            <div>
-              <dt>DEF</dt>
-              <dd>{stats.def}</dd>
-            </div>
-            <div>
-              <dt>SPD</dt>
-              <dd>{stats.spd}</dd>
-            </div>
-            <div>
-              <dt>Crit</dt>
-              <dd>{stats.crit}%</dd>
-            </div>
-            <div>
-              <dt>Haste</dt>
-              <dd>{stats.haste}%</dd>
-            </div>
-            <div>
-              <dt>Resist</dt>
-              <dd>{stats.resist}</dd>
-            </div>
-            <div>
-              <dt>XP</dt>
-              <dd>
-                {hero.level >= MAX_HERO_LEVEL
-                  ? "MAX"
-                  : `${hero.xp}/${xpToNextLevel(hero.level)}`}
-              </dd>
-            </div>
-          </dl>
-          <p className="muted char-stat-note">
-            Derived from base stats, equipped gear score, and star ascension.
+        {tree && (
+          <p className="muted char-tree-hint">
+            {tree.title} — {tree.nodes.length} nodes · {pointsSpent} spent /{" "}
+            {pointsTotal} total. Use Open skill tree above.
           </p>
-        </section>
+        )}
 
-        <section className="char-panel">
-          <h2 className="equip-heading">
-            Equip {activeSlot ? `· ${SLOT_LABEL[activeSlot]}` : ""}
-          </h2>
-          {!activeSlot ? (
-            <p className="muted">Select a slot on the character pane.</p>
-          ) : (
-            <>
-              <p className="char-equip-current">
-                {wornActiveDef
-                  ? `Wearing ${wornActiveDef.name} (+${wornActiveDef.power} GS)`
-                  : "Empty slot — placeholders await relics."}
-              </p>
-              <div className="char-equip-actions">
-                <p className="muted char-class-rule" style={{ margin: 0 }}>
-                  {def.className} gear rules apply — armor weight & weapon type.
-                </p>
-                {wornActive && (
-                  <button
-                    type="button"
-                    className="lof-btn compact"
-                    onClick={() => {
-                      const res = equip(hero.instanceId, activeSlot, null);
-                      if (res.error) flash(res.error);
-                      else flash("Unequipped");
-                    }}
-                  >
-                    Unequip
-                  </button>
-                )}
-                {freeForActive.length === 0 && blockedForActive.length === 0 ? (
-                  <p className="muted" style={{ margin: 0 }}>
-                    No free inventory for this slot. Win stages or summon for
-                    more relics.
-                  </p>
-                ) : (
-                  <ul className="char-inv-list">
-                    {freeForActive.map((it) => {
-                      const d = ITEM_BY_ID[it.itemId];
-                      if (!d) return null;
-                      return (
-                        <li key={it.instanceId}>
-                          <button
-                            type="button"
-                            className="char-inv-item"
-                            onClick={() => {
-                              const res = equip(
-                                hero.instanceId,
-                                activeSlot,
-                                it.instanceId,
-                              );
-                              if (res.error) flash(res.error);
-                              else flash(`Equipped ${d.name}`);
-                            }}
-                          >
-                            <span>{d.name}</span>
-                            <span className="muted">+{d.power} GS</span>
-                          </button>
-                        </li>
-                      );
-                    })}
-                    {blockedForActive.map((it) => {
-                      const d = ITEM_BY_ID[it.itemId];
-                      if (!d) return null;
-                      const reason =
-                        classEquipError(def.className, d) ??
-                        `${def.className} can't wear this`;
-                      return (
-                        <li key={it.instanceId}>
-                          <div
-                            className="char-inv-item blocked"
-                            title={reason}
-                            aria-disabled="true"
-                          >
-                            <span>
-                              {d.name}
-                              <em className="char-class-block">{reason}</em>
-                            </span>
-                            <span className="muted">+{d.power} GS</span>
-                          </div>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                )}
-              </div>
-            </>
-          )}
-        </section>
-
-        <section className="char-panel">
-          <h2 className="equip-heading">Ascend with duplicates</h2>
-          {hero.stars >= MAX_HERO_STARS ? (
-            <p className="muted">Max stars reached.</p>
-          ) : dupes.length === 0 ? (
-            <p className="muted">
-              No spare {def.name} copies. Summon duplicates to raise stars.
-            </p>
-          ) : (
-            <div className="ascend-list">
-              {dupes.map((d) => (
-                <button
-                  key={d.instanceId}
-                  type="button"
-                  className="lof-btn compact"
-                  onClick={() => {
-                    const res = ascend(hero.instanceId, d.instanceId);
-                    if (res.error) flash(res.error);
-                    else flash(`Ascended to ${hero.stars + 1}★`);
-                  }}
-                >
-                  Consume spare Lv {d.level} · {"★".repeat(d.stars)}
-                </button>
-              ))}
-            </div>
-          )}
-        </section>
-
-        <section className="char-panel">
-          <h2 className="equip-heading">Battle kit</h2>
-          <div className="char-skills">
-            {battleSkills.map((sid) => {
-              const skill = resolveSkillDef(hero, sid);
-              if (!skill) return null;
-              const isBase = def.skills.includes(
-                sid as (typeof def.skills)[number],
-              );
-              return (
-                <div key={sid}>
-                  <strong>{skill.name}</strong>
-                  <span className="muted">
-                    {" "}
-                    · {isBase ? "Base" : "Tree"} · CD{" "}
-                    {skill.cooldown || "—"} · {skill.description}
-                  </span>
-                </div>
-              );
-            })}
-          </div>
-          {stats.treeBonus &&
-            Object.values(stats.treeBonus).some((v) => !!v) && (
-              <p className="muted char-stat-note">
-                Tree stats:{" "}
-                {[
-                  stats.treeBonus.hp && `+${stats.treeBonus.hp} HP`,
-                  stats.treeBonus.atk && `+${stats.treeBonus.atk} ATK`,
-                  stats.treeBonus.def && `+${stats.treeBonus.def} DEF`,
-                  stats.treeBonus.spd && `+${stats.treeBonus.spd} SPD`,
-                  stats.treeBonus.crit && `+${stats.treeBonus.crit}% Crit`,
-                ]
-                  .filter(Boolean)
-                  .join(" · ")}
-              </p>
-            )}
-        </section>
+        <button
+          type="button"
+          className="char-reset-link muted"
+          onClick={() => router.push("/play/roster")}
+        >
+          Return to roster
+        </button>
       </div>
-
-      {tree && (
-        <section className="char-skill-tree panel">
-          <div className="skill-tree-head">
-            <div>
-              <p className="eyebrow">Skill tree</p>
-              <h2 className="skill-tree-title">{tree.title}</h2>
-              <p className="muted skill-tree-lead">
-                One deep forever tree — {tree.nodes.length} nodes across{" "}
-                {Math.max(...tree.nodes.map((n) => n.row)) + 1} rows. About{" "}
-                {MAX_HERO_LEVEL} skill points by level {MAX_HERO_LEVEL}; stars
-                add a little extra. Opens in a dedicated window so the grid has
-                room to breathe.
-              </p>
-            </div>
-            <div className="skill-points-pill">
-              <span className="eyebrow">Points</span>
-              <strong>{pointsLeft} free</strong>
-              <span className="muted">
-                {pointsSpent} spent · {pointsTotal} total
-              </span>
-            </div>
-          </div>
-          <button type="button" className="lof-btn" onClick={openTree}>
-            Open skill tree
-          </button>
-        </section>
-      )}
 
       {msg && <p className="idle-toast">{msg}</p>}
-      <button
-        type="button"
-        className="char-reset-link muted"
-        onClick={() => router.push("/play/roster")}
-      >
-        Return to roster
-      </button>
 
       {tree && treeOpen && (
         <div
