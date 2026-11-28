@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useGame } from "@/components/GameProvider";
 import { DUNGEONS } from "@/content/dungeons";
@@ -107,11 +108,40 @@ export default function DungeonsPage() {
                     {readiness.clears > 0 ? "Farm again" : "Enter dungeon"}
                   </strong>
                   <p className="muted" style={{ margin: "0.2rem 0 0" }}>
-                    {dungeon.enemies.length} foes ·{" "}
-                    {dungeon.enemies
-                      .map((e) => ENEMY_BY_ID[e.enemyId]?.name ?? e.enemyId)
-                      .join(", ")}
+                    {dungeon.enemies.length} foes
                   </p>
+                  <div
+                    className="encounter-foe-row"
+                    aria-label="Dungeon foes"
+                    style={{ marginTop: "0.45rem" }}
+                  >
+                    {dungeon.enemies.map((slot, i) => {
+                      const def = ENEMY_BY_ID[slot.enemyId];
+                      const label = def?.name ?? slot.enemyId;
+                      return (
+                        <div
+                          key={`${slot.enemyId}-${i}`}
+                          className={`encounter-foe${def?.boss ? " is-boss" : ""}`}
+                        >
+                          <div className="encounter-foe-art">
+                            {def?.portrait ? (
+                              <Image
+                                src={def.portrait}
+                                alt=""
+                                width={56}
+                                height={72}
+                              />
+                            ) : (
+                              <span aria-hidden>{def?.glyph ?? "?"}</span>
+                            )}
+                          </div>
+                          <span className="encounter-foe-name" title={label}>
+                            {label}
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
                 </div>
                 {canFight ? (
                   <Link
