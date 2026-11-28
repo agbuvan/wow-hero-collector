@@ -153,10 +153,10 @@ export function BattleView({ stageId }: { stageId: string }) {
     const field = fieldRef.current;
     if (!field || events.length === 0) return;
 
-    const castMs = Math.max(220, 480 / speed);
-    const travelMs = Math.max(180, 420 / speed);
-    const hitMs = Math.max(280, 560 / speed);
-    const floatMs = Math.max(700, 1100 / speed);
+    const castMs = Math.max(280, 560 / speed);
+    const travelMs = Math.max(200, 480 / speed);
+    const hitMs = Math.max(300, 600 / speed);
+    const floatMs = Math.max(850, 1300 / speed);
 
     const casters = new Set<string>();
     const impacts: Array<{

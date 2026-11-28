@@ -1652,14 +1652,25 @@ input {
   position: absolute;
   left: 0;
   top: 0;
-  width: 12px;
-  height: 12px;
-  margin: -6px 0 0 -6px;
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
   border-radius: 50%;
   animation: battle-projectile-fly var(--travel, 420ms) linear both;
-  box-shadow: 0 0 12px currentColor;
+  box-shadow:
+    0 0 10px currentColor,
+    0 0 22px color-mix(in srgb, currentColor 55%, transparent);
   z-index: 7;
   will-change: transform, opacity;
+}
+
+.battle-projectile::after {
+  content: "";
+  position: absolute;
+  inset: -6px;
+  border-radius: 50%;
+  background: radial-gradient(circle, currentColor 0%, transparent 70%);
+  opacity: 0.45;
 }
 
 .battle-projectile-damage {
@@ -1670,9 +1681,9 @@ input {
 .battle-projectile-heal {
   background: radial-gradient(circle, #e8fff4 0%, #3ecf8e 45%, #1a7a52 100%);
   color: #3ecf8e;
-  width: 14px;
-  height: 14px;
-  margin: -7px 0 0 -7px;
+  width: 16px;
+  height: 16px;
+  margin: -8px 0 0 -8px;
 }
 
 @keyframes battle-projectile-fly {
@@ -1720,7 +1731,10 @@ input {
 
 .unit-card.casting {
   border-color: color-mix(in srgb, var(--hero-accent, #d4a84b) 70%, #fff);
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--hero-accent, #d4a84b) 45%, transparent);
+  box-shadow:
+    0 0 0 2px color-mix(in srgb, var(--hero-accent, #d4a84b) 55%, transparent),
+    0 0 22px color-mix(in srgb, var(--hero-accent, #d4a84b) 35%, transparent);
+  animation: battle-cast-pulse 0.48s ease-out;
 }
 
 .unit-card.hit-flash {
@@ -1761,11 +1775,21 @@ input {
 .unit-cast-burst {
   background:
     radial-gradient(
-      circle at 50% 60%,
-      color-mix(in srgb, var(--hero-accent, #d4a84b) 55%, transparent),
-      transparent 62%
+      circle at 50% 55%,
+      color-mix(in srgb, var(--hero-accent, #d4a84b) 72%, #fff 12%),
+      color-mix(in srgb, var(--hero-accent, #d4a84b) 28%, transparent) 48%,
+      transparent 68%
     );
   animation: battle-cast-burst 0.48s ease-out both;
+}
+
+.unit-cast-burst::after {
+  content: "";
+  position: absolute;
+  inset: 10%;
+  border: 2px solid color-mix(in srgb, var(--hero-accent, #d4a84b) 75%, #fff);
+  border-radius: 50%;
+  animation: battle-cast-ring 0.48s ease-out both;
 }
 
 .unit-hit-burst {
@@ -1832,6 +1856,29 @@ input {
   to {
     opacity: 0;
     transform: scale(1.25);
+  }
+}
+
+@keyframes battle-cast-ring {
+  from {
+    opacity: 0.95;
+    transform: scale(0.45);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.35);
+  }
+}
+
+@keyframes battle-cast-pulse {
+  0% {
+    filter: brightness(1);
+  }
+  35% {
+    filter: brightness(1.18);
+  }
+  100% {
+    filter: brightness(1);
   }
 }
 
@@ -1925,24 +1972,25 @@ input {
   justify-content: space-between;
   align-items: baseline;
   gap: 0.35rem;
-  margin-bottom: 0.12rem;
-  font-size: 0.62rem;
-  letter-spacing: 0.08em;
+  margin-bottom: 0.14rem;
+  font-size: 0.68rem;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: var(--hoh-muted);
+  color: rgba(244, 239, 230, 0.72);
 }
 
 .stat-meter-value {
   letter-spacing: 0.02em;
   text-transform: none;
   font-variant-numeric: tabular-nums;
-  color: rgba(244, 239, 230, 0.78);
+  color: rgba(244, 239, 230, 0.92);
+  font-weight: 600;
 }
 
 .hp-bar,
 .tm-bar {
-  height: 7px;
-  background: rgba(255, 255, 255, 0.08);
+  height: 8px;
+  background: rgba(255, 255, 255, 0.1);
   border-radius: 1px;
   overflow: hidden;
 }
