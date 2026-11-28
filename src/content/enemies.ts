@@ -1,3 +1,4 @@
+import { SKILL_BY_ID } from "@/content/skills";
 import type { EnemyDef, StageEnemy } from "@/game/types";
 
 /**
@@ -5,12 +6,25 @@ import type { EnemyDef, StageEnemy } from "@/game/types";
  * Soft gates stay level/GS-based — packs keep on-band GS curves from stages/dungeons.
  */
 
+/** Every foe needs a CD-0 basic; specials (often AOE) stay in the second slot. */
+function withBasic(skills: [string, string]): [string, string] {
+  const [a, b] = skills;
+  const aDef = SKILL_BY_ID[a];
+  if (aDef && aDef.cooldown === 0) return skills;
+  // Prefer keeping a non-basic signature skill in slot 2.
+  const special = [b, a].find((id) => {
+    const def = SKILL_BY_ID[id];
+    return def && def.cooldown > 0;
+  });
+  return ["mob-strike", (special ?? "mob-thrash") as string] as [string, string];
+}
+
 function e(
   partial: Omit<EnemyDef, "skills"> & { skills?: [string, string] },
 ): EnemyDef {
   return {
     ...partial,
-    skills: partial.skills ?? ["mob-strike", "mob-thrash"],
+    skills: withBasic(partial.skills ?? ["mob-strike", "mob-thrash"]),
   };
 }
 
@@ -973,9 +987,9 @@ export const DUNGEON_ENEMIES: EnemyDef[] = [
     kind: "elemental",
     essence: "flame",
     role: "tank",
-    baseHp: 1600,
-    baseAtk: 120,
-    baseDef: 146,
+    baseHp: 1380,
+    baseAtk: 112,
+    baseDef: 132,
     baseSpd: 84,
     skills: ["slag-guard", "ash-spark"],
     accent: "#8a3018",
@@ -1003,9 +1017,9 @@ export const DUNGEON_ENEMIES: EnemyDef[] = [
     kind: "dragonkin",
     essence: "flame",
     role: "tank",
-    baseHp: 2250,
-    baseAtk: 158,
-    baseDef: 168,
+    baseHp: 1980,
+    baseAtk: 148,
+    baseDef: 152,
     baseSpd: 98,
     skills: ["ash-spark", "slag-guard"],
     accent: "#701808",
@@ -1066,9 +1080,9 @@ export const DUNGEON_ENEMIES: EnemyDef[] = [
     kind: "undead",
     essence: "neutral",
     role: "tank",
-    baseHp: 2350,
-    baseAtk: 160,
-    baseDef: 172,
+    baseHp: 2050,
+    baseAtk: 150,
+    baseDef: 158,
     baseSpd: 100,
     skills: ["oath-cleave", "relic-bolt"],
     accent: "#404850",
@@ -1165,8 +1179,9 @@ function poolFor(homeId: string): EnemyDef[] {
 }
 
 /**
- * Outdoor / quest packs. GS ≈ level×32 (mid kit); tough leads run hotter.
- * Soft gate only — no hard level lock.
+ * Outdoor / quest packs. GS ≈ level×21 (below mid player kit L×32) so
+ * on-band parties clear; undergeared (~55% GS @ L−3) soft-gates. Tough leads
+ * run hotter. Soft gate only — no hard level lock.
  */
 export function packZoneFoes(
   regionId: string,
@@ -1176,16 +1191,18 @@ export function packZoneFoes(
 ): StageEnemy[] {
   const pool = poolFor(regionId).filter((enemy) => !enemy.boss);
   const n = Math.max(3, Math.min(5, count));
+  // Rotate start index by level so quests don't share identical packs.
+  const start = ((level * 3) + (tough ? 1 : 0)) % pool.length;
   return Array.from({ length: n }, (_, i) => {
     const isLead = i === 0;
     const raw = level + (isLead && tough ? 1 : 0) - (i > 2 ? 1 : 0);
     const lvl = Math.max(1, Math.min(80, raw));
-    const gsMult = tough ? 36 : 32;
-    const def = pool[(level + i * 3) % pool.length]!;
+    const gsMult = tough ? 25 : 21;
+    const def = pool[(start + i) % pool.length]!;
     return {
       enemyId: def.id,
       level: lvl,
-      gearScore: Math.round(lvl * gsMult + (isLead ? lvl * 4 : 0)),
+      gearScore: Math.round(lvl * gsMult + (isLead ? lvl * 2 : 0)),
       stars: tough && isLead ? 2 : 1,
     };
   });
@@ -1193,7 +1210,7 @@ export function packZoneFoes(
 
 /**
  * Dungeon packs — last slot is the home boss when available.
- * Instance GS sits above outdoor on-band packs.
+ * Instance GS sits above outdoor on-band packs, below overgeared player mid+.
  */
 export function packDungeonFoes(
   dungeonId: string,
@@ -1211,14 +1228,15 @@ export function packDungeonFoes(
       1,
       level + (isBoss ? bossBonus : Math.floor(i / 2)),
     );
+    // Cycle trash uniquely so packs aren't four copies of one tank.
     const def = isBoss
       ? boss
-      : trash[(level + i * 3) % Math.max(1, trash.length)]!;
+      : trash[i % Math.max(1, trash.length)]!;
     return {
       enemyId: def.id,
       level: foeLevel,
-      gearScore: Math.round(foeLevel * (isBoss ? 48 : 38)),
-      stars: isBoss ? 3 : 2,
+      gearScore: Math.round(foeLevel * (isBoss ? 30 : 22)),
+      stars: isBoss ? 2 : 1,
     };
   });
 }
