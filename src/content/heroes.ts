@@ -1,6 +1,6 @@
 import type { HeroDef } from "@/game/types";
 
-/** Glamour roster v2 — portraits match concept art crops in /public/portraits */
+/** Glamour roster v3 — unique generated portraits in /public/portraits */
 export const HEROES: HeroDef[] = [
   {
     id: "seraphine-vayne",

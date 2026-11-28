@@ -6,12 +6,12 @@ import { GameProvider, useGame } from "./GameProvider";
 import { GAME_TAGLINE, STAMINA_MAX } from "@/content/constants";
 
 const NAV = [
-  { href: "/play", label: "Bastion", exact: true },
-  { href: "/play/summon", label: "Summon" },
-  { href: "/play/roster", label: "Roster" },
-  { href: "/play/team", label: "Team" },
-  { href: "/play/campaign", label: "Campaign" },
-];
+  { href: "/play", label: "Bastion", short: "Bastion", exact: true, icon: "◆" },
+  { href: "/play/summon", label: "Summon", short: "Summon", icon: "✦" },
+  { href: "/play/roster", label: "Roster", short: "Roster", icon: "☰" },
+  { href: "/play/team", label: "Team", short: "Team", icon: "⛨" },
+  { href: "/play/campaign", label: "Campaign", short: "Campaign", icon: "⚑" },
+] as const;
 
 function CurrencyBar() {
   const { progress } = useGame();
@@ -35,21 +35,37 @@ function CurrencyBar() {
   );
 }
 
-function PlayNav() {
+function isActive(
+  pathname: string,
+  item: (typeof NAV)[number],
+): boolean {
+  if ("exact" in item && item.exact) return pathname === item.href;
+  return pathname === item.href || pathname.startsWith(item.href + "/");
+}
+
+function PlayNav({
+  variant,
+}: {
+  variant: "top" | "bottom";
+}) {
   const pathname = usePathname();
   return (
-    <nav className="lof-nav" aria-label="Play navigation">
+    <nav
+      className={variant === "top" ? "lof-nav lof-nav-top" : "lof-nav lof-nav-bottom"}
+      aria-label={variant === "top" ? "Play navigation" : "Primary play destinations"}
+    >
       {NAV.map((item) => {
-        const active = item.exact
-          ? pathname === item.href
-          : pathname === item.href || pathname.startsWith(item.href + "/");
+        const active = isActive(pathname, item);
         return (
           <Link
             key={item.href}
             href={item.href}
             className={active ? "lof-nav-link active" : "lof-nav-link"}
           >
-            {item.label}
+            <span className="lof-nav-icon" aria-hidden>
+              {item.icon}
+            </span>
+            <span className="lof-nav-label">{item.label}</span>
           </Link>
         );
       })}
@@ -68,9 +84,10 @@ function PlayChrome({ children }: { children: React.ReactNode }) {
           </Link>
           <CurrencyBar />
         </div>
-        <PlayNav />
+        <PlayNav variant="top" />
       </header>
       <main className="lof-play-main">{children}</main>
+      <PlayNav variant="bottom" />
     </div>
   );
 }
