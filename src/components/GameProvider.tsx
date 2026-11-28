@@ -20,6 +20,7 @@ import {
   refreshStamina,
   spendStamina,
   teamIsValid,
+  unlockSkillNode,
 } from "@/game/progress";
 import { applySummonToProgress, summonHero } from "@/game/summon";
 import type {
@@ -50,6 +51,7 @@ type GameContextValue = {
     keepInstanceId: string,
     sacrificeInstanceId: string,
   ) => { error?: string };
+  unlockNode: (heroInstanceId: string, nodeId: string) => { error?: string };
   reset: () => void;
   canBattle: boolean;
 };
@@ -219,6 +221,23 @@ export function GameProvider({ children }: { children: ReactNode }) {
     [],
   );
 
+  const unlockNode = useCallback(
+    (heroInstanceId: string, nodeId: string) => {
+      let error: string | undefined;
+      setProgressState((p) => {
+        if (!p) return p;
+        const next = unlockSkillNode(p, heroInstanceId, nodeId);
+        if ("error" in next) {
+          error = next.error;
+          return p;
+        }
+        return next;
+      });
+      return error ? { error } : {};
+    },
+    [],
+  );
+
   const reset = useCallback(() => {
     setProgressState(resetProgress());
   }, []);
@@ -237,6 +256,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
       claimIdle,
       equip,
       ascend,
+      unlockNode,
       reset,
       canBattle: teamIsValid(progress),
     };
@@ -252,6 +272,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
     claimIdle,
     equip,
     ascend,
+    unlockNode,
     reset,
   ]);
 

@@ -5,6 +5,7 @@ import { DEFAULT_TEAM_ROWS } from "@/content/constants";
 import { affinityMultiplier } from "./affinity";
 import { createRng, hashSeed, type Rng } from "./rng";
 import { computeGearScore } from "./gear";
+import { resolveBattleSkills } from "./skillTree";
 import { scaledStats } from "./stats";
 import type {
   BattleEvent,
@@ -39,14 +40,16 @@ function makeUnit(opts: {
   instanceId?: string;
   gearScore?: number;
   stars?: number;
+  skillIds?: string[];
 }): BattleUnit {
   const def = HERO_BY_ID[opts.heroId];
   if (!def) throw new Error(`Unknown hero ${opts.heroId}`);
   const gearScore = opts.gearScore ?? Math.round(opts.level * 15);
   const stars = opts.stars ?? 1;
   const stats = scaledStats(opts.heroId, opts.level, gearScore, stars);
+  const skillIds = opts.skillIds?.length ? opts.skillIds : [...def.skills];
   const skillCds: Record<string, number> = {};
-  for (const sid of def.skills) skillCds[sid] = 0;
+  for (const sid of skillIds) skillCds[sid] = 0;
   return {
     uid: opts.uid,
     side: opts.side,
@@ -64,7 +67,7 @@ function makeUnit(opts: {
     spd: stats.spd,
     turnMeter: 0,
     skillCds,
-    skillIds: [...def.skills],
+    skillIds,
     alive: true,
     accent: def.accent,
     glyph: def.glyph,
@@ -104,6 +107,7 @@ export function createBattle(opts: {
         instanceId: owned.instanceId,
         gearScore: computeGearScore(owned, inventory),
         stars: owned.stars,
+        skillIds: resolveBattleSkills(owned),
       }),
     );
   });

@@ -21,6 +21,7 @@ import {
   itemFitsSlot,
   newItemInstanceId,
 } from "./gear";
+import { unlockSkillNode } from "./skillTree";
 import type {
   EquipSlot,
   OwnedHero,
@@ -32,6 +33,8 @@ import type {
 import { applyXp } from "./stats";
 import { computeIdleAccrual } from "./idle";
 import { createRng, hashSeed } from "./rng";
+
+export { unlockSkillNode };
 
 function makeStarterKit(
   heroId: string,
@@ -54,6 +57,7 @@ function makeStarterKit(
       stars: 1,
       xp: 0,
       equipped,
+      unlockedNodes: [],
     },
   };
 }

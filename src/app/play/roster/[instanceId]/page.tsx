@@ -21,6 +21,16 @@ import {
   tierFromGearScore,
 } from "@/game/gear";
 import { listDuplicates } from "@/game/progress";
+import {
+  availableSkillPoints,
+  canUnlockNode,
+  getHeroTree,
+  isNodeUnlocked,
+  nodesByTier,
+  resolveBattleSkills,
+  spentSkillPoints,
+  totalSkillPoints,
+} from "@/game/skillTree";
 import { heroDisplayStats, xpToNextLevel } from "@/game/stats";
 import type { EquipSlot } from "@/game/types";
 
@@ -75,7 +85,7 @@ export default function CharacterPage() {
   const params = useParams<{ instanceId: string }>();
   const instanceId = params.instanceId;
   const router = useRouter();
-  const { progress, equip, ascend } = useGame();
+  const { progress, equip, ascend, unlockNode } = useGame();
   const [activeSlot, setActiveSlot] = useState<EquipSlot | null>("mainHand");
   const [msg, setMsg] = useState<string | null>(null);
 
@@ -87,6 +97,11 @@ export default function CharacterPage() {
   const stats = hero ? heroDisplayStats(hero, progress.inventory) : null;
   const tier = stats ? tierFromGearScore(stats.gearScore) : "uncommon";
   const dupes = hero ? listDuplicates(progress, hero.instanceId) : [];
+  const tree = hero ? getHeroTree(hero.heroId) : null;
+  const battleSkills = hero ? resolveBattleSkills(hero) : [];
+  const pointsLeft = hero ? availableSkillPoints(hero) : 0;
+  const pointsTotal = hero ? totalSkillPoints(hero) : 0;
+  const pointsSpent = hero ? spentSkillPoints(hero) : 0;
   const freeForActive = activeSlot
     ? freeItemsForSlot(progress, activeSlot)
     : [];
@@ -328,17 +343,19 @@ export default function CharacterPage() {
         </section>
 
         <section className="char-panel">
-          <h2 className="equip-heading">Abilities</h2>
+          <h2 className="equip-heading">Battle kit</h2>
           <div className="char-skills">
-            {def.skills.map((sid) => {
+            {battleSkills.map((sid) => {
               const skill = SKILL_BY_ID[sid];
               if (!skill) return null;
+              const isBase = def.skills.includes(sid as (typeof def.skills)[number]);
               return (
                 <div key={sid}>
                   <strong>{skill.name}</strong>
                   <span className="muted">
                     {" "}
-                    · CD {skill.cooldown || "—"} · {skill.description}
+                    · {isBase ? "Base" : "Tree"} · CD{" "}
+                    {skill.cooldown || "—"} · {skill.description}
                   </span>
                 </div>
               );
@@ -346,6 +363,98 @@ export default function CharacterPage() {
           </div>
         </section>
       </div>
+
+      {tree && (
+        <section className="char-skill-tree panel">
+          <div className="skill-tree-head">
+            <div>
+              <p className="eyebrow">Skill tree</p>
+              <h2 className="skill-tree-title">{tree.title}</h2>
+              <p className="muted skill-tree-lead">
+                Unique to {def.name}. Spend points from levels and stars to
+                unlock new battle abilities — free, no paywall.
+              </p>
+            </div>
+            <div className="skill-points-pill">
+              <span className="eyebrow">Points</span>
+              <strong>
+                {pointsLeft} free
+              </strong>
+              <span className="muted">
+                {pointsSpent} spent · {pointsTotal} total
+              </span>
+            </div>
+          </div>
+
+          <div className="skill-tree-tiers">
+            {nodesByTier(tree).map((tierNodes, idx) => (
+              <div key={idx} className="skill-tree-tier">
+                <p className="skill-tree-tier-label">Tier {idx + 1}</p>
+                <div className="skill-tree-row">
+                  {tierNodes.map((node) => {
+                    const unlocked = isNodeUnlocked(hero, node.id);
+                    const check = canUnlockNode(hero, node.id);
+                    const skill = SKILL_BY_ID[node.skillId];
+                    return (
+                      <div
+                        key={node.id}
+                        className={[
+                          "skill-node",
+                          unlocked ? "unlocked" : "",
+                          check.ok ? "available" : "",
+                        ]
+                          .filter(Boolean)
+                          .join(" ")}
+                      >
+                        <div className="skill-node-meta">
+                          <strong>{node.name}</strong>
+                          <span className="skill-node-cost">
+                            {node.cost} pt{node.cost === 1 ? "" : "s"}
+                          </span>
+                        </div>
+                        <p className="skill-node-blurb">{node.blurb}</p>
+                        {skill && (
+                          <p className="muted skill-node-desc">
+                            CD {skill.cooldown || "—"} · {skill.description}
+                          </p>
+                        )}
+                        {node.requires.length > 0 && (
+                          <p className="muted skill-node-req">
+                            Needs:{" "}
+                            {node.requires
+                              .map(
+                                (rid) =>
+                                  tree.nodes.find((n) => n.id === rid)?.name ??
+                                  rid,
+                              )
+                              .join(" + ")}
+                          </p>
+                        )}
+                        {unlocked ? (
+                          <span className="skill-node-status">Unlocked</span>
+                        ) : (
+                          <button
+                            type="button"
+                            className="lof-btn compact"
+                            disabled={!check.ok}
+                            onClick={() => {
+                              const res = unlockNode(hero.instanceId, node.id);
+                              if (res.error) flash(res.error);
+                              else flash(`Unlocked ${node.name}`);
+                            }}
+                          >
+                            {check.ok ? "Unlock ability" : check.reason}
+                          </button>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
       {msg && <p className="idle-toast">{msg}</p>}
       <button
