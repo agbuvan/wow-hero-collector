@@ -160,7 +160,7 @@ export function BattleView({ stageId }: { stageId: string }) {
           </p>
           <div className="skill-buttons">
             {ready.skillIds.map((sid) => {
-              const skill = SKILL_BY_ID[sid];
+              const skill = ready.skillDefs[sid] ?? SKILL_BY_ID[sid];
               const cd = ready.skillCds[sid] ?? 0;
               return (
                 <button
@@ -168,6 +168,7 @@ export function BattleView({ stageId }: { stageId: string }) {
                   type="button"
                   className="lof-btn skill"
                   disabled={cd > 0}
+                  title={skill?.description}
                   onClick={() =>
                     setBattle((b) =>
                       b ? castPlayerSkill(b, ready.uid, sid) : b,

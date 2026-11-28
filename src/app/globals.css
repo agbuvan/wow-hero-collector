@@ -1911,3 +1911,119 @@ input {
   color: #d4786e;
   margin-top: 0.15rem;
 }
+
+/* —— Branching skill tree graph —— */
+.skill-graph-wrap {
+  position: relative;
+  margin-top: 0.35rem;
+  overflow-x: auto;
+  border: 1px solid rgba(212, 168, 75, 0.22);
+  background:
+    radial-gradient(ellipse at 22% 50%, rgba(212, 168, 75, 0.06), transparent 45%),
+    radial-gradient(ellipse at 78% 50%, rgba(122, 212, 198, 0.05), transparent 45%),
+    rgba(5, 7, 12, 0.65);
+}
+
+.skill-graph-branches {
+  display: flex;
+  justify-content: space-between;
+  padding: 0.45rem 12% 0;
+  font-family: var(--font-display), Georgia, serif;
+  font-size: 0.72rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--hoh-gold-soft);
+}
+
+.skill-graph {
+  display: block;
+  width: 100%;
+  min-width: 640px;
+  height: auto;
+  max-height: 560px;
+}
+
+.skill-graph-node-bg {
+  fill: rgba(8, 11, 18, 0.95);
+  stroke: rgba(212, 168, 75, 0.28);
+  stroke-width: 1.5;
+}
+
+.skill-graph-node.available .skill-graph-node-bg {
+  stroke: rgba(212, 168, 75, 0.75);
+  stroke-width: 2;
+}
+
+.skill-graph-node.unlocked .skill-graph-node-bg {
+  stroke: rgba(122, 212, 198, 0.7);
+  fill: rgba(12, 28, 26, 0.92);
+}
+
+.skill-graph-node.kind-stat .skill-graph-kind {
+  fill: #8ec8e8;
+}
+
+.skill-graph-node.kind-enhance .skill-graph-kind {
+  fill: #e0c070;
+}
+
+.skill-graph-node.kind-mutate .skill-graph-kind {
+  fill: #c89be0;
+}
+
+.skill-graph-node.kind-ability .skill-graph-kind {
+  fill: var(--hoh-gold);
+}
+
+.skill-graph-kind {
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  fill: var(--hoh-gold);
+}
+
+.skill-graph-name {
+  font-size: 14px;
+  font-weight: 600;
+  fill: #f4efe6;
+}
+
+.skill-graph-blurb {
+  font-size: 11px;
+  line-height: 1.25;
+  color: rgba(244, 239, 230, 0.65);
+  margin: 0;
+  font-family: var(--font-body), Georgia, serif;
+}
+
+.skill-graph-unlocked {
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  fill: #7ad4c6;
+}
+
+.skill-graph-btn {
+  width: 100%;
+  min-height: 22px;
+  padding: 0.15rem 0.35rem;
+  border: 1px solid rgba(212, 168, 75, 0.45);
+  background: rgba(28, 22, 12, 0.9);
+  color: var(--hoh-gold);
+  font: inherit;
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.skill-graph-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  color: rgba(244, 239, 230, 0.55);
+  border-color: rgba(244, 239, 230, 0.2);
+}
+
+.skill-graph-btn:not(:disabled):hover {
+  background: rgba(212, 168, 75, 0.2);
+}
