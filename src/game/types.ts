@@ -1,0 +1,161 @@
+export type Essence = "flame" | "frost" | "nature" | "arcane" | "neutral";
+export type FactionId =
+  | "ember-pact"
+  | "tideborn"
+  | "thornveil"
+  | "iron-reliquary"
+  | "astral-concord";
+export type Rarity = "common" | "rare" | "epic";
+export type Role = "tank" | "damage" | "support";
+export type Row = "front" | "back";
+export type Difficulty = "normal" | "hard";
+
+export interface SkillDef {
+  id: string;
+  name: string;
+  description: string;
+  cooldown: number;
+  power: number;
+  /** Multiplier vs basic attack; higher = stronger skill */
+  multiplier: number;
+  target: "enemy" | "allEnemies" | "allyLowest" | "self" | "allAllies";
+  effect?: "heal" | "shield" | "burn" | "slow" | "empower";
+}
+
+export interface HeroDef {
+  id: string;
+  name: string;
+  title: string;
+  factionId: FactionId;
+  essence: Essence;
+  rarity: Rarity;
+  role: Role;
+  baseHp: number;
+  baseAtk: number;
+  baseDef: number;
+  baseSpd: number;
+  skills: [string, string];
+  /** CSS accent for portrait tile */
+  accent: string;
+  glyph: string;
+}
+
+export interface FactionDef {
+  id: FactionId;
+  name: string;
+  motto: string;
+  color: string;
+}
+
+export interface StageEnemy {
+  heroId: string;
+  level: number;
+}
+
+export interface StageDef {
+  id: string;
+  regionId: string;
+  regionName: string;
+  name: string;
+  index: number;
+  difficulty: Difficulty;
+  staminaCost: number;
+  enemies: StageEnemy[];
+  rewards: { gold: number; xp: number; shards?: number };
+}
+
+export interface OwnedHero {
+  instanceId: string;
+  heroId: string;
+  level: number;
+  rank: number;
+  xp: number;
+}
+
+export interface TeamSlot {
+  instanceId: string | null;
+  row: Row;
+}
+
+export interface StageProgress {
+  stars: number;
+  cleared: boolean;
+}
+
+export interface IdleChestState {
+  lastClaimAt: number;
+  lastAccrualAt: number;
+}
+
+export interface PlayerProgress {
+  version: number;
+  gold: number;
+  shards: number;
+  stamina: number;
+  staminaUpdatedAt: number;
+  heroes: OwnedHero[];
+  team: TeamSlot[];
+  stages: Record<string, StageProgress>;
+  idle: IdleChestState;
+  summonPity: number;
+  createdAt: number;
+}
+
+export type BattleSide = "player" | "enemy";
+
+export interface BattleUnit {
+  uid: string;
+  side: BattleSide;
+  heroId: string;
+  instanceId?: string;
+  name: string;
+  essence: Essence;
+  role: Role;
+  row: Row;
+  level: number;
+  hp: number;
+  maxHp: number;
+  atk: number;
+  def: number;
+  spd: number;
+  turnMeter: number;
+  skillCds: Record<string, number>;
+  skillIds: string[];
+  alive: boolean;
+  accent: string;
+  glyph: string;
+}
+
+export type BattleEvent =
+  | { type: "turn"; uid: string; name: string }
+  | {
+      type: "damage";
+      sourceUid: string;
+      targetUid: string;
+      amount: number;
+      skillId: string;
+      affinity: "strong" | "weak" | "neutral";
+    }
+  | {
+      type: "heal";
+      sourceUid: string;
+      targetUid: string;
+      amount: number;
+      skillId: string;
+    }
+  | { type: "death"; uid: string; name: string }
+  | { type: "victory" }
+  | { type: "defeat" }
+  | { type: "log"; text: string };
+
+export interface BattleState {
+  seed: number;
+  units: BattleUnit[];
+  auto: boolean;
+  speed: 1 | 2 | 3;
+  tick: number;
+  finished: boolean;
+  winner: BattleSide | null;
+  log: BattleEvent[];
+  stageId: string;
+}

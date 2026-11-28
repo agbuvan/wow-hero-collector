@@ -1,0 +1,276 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { SKILL_BY_ID } from "@/content/skills";
+import { STAGE_BY_ID } from "@/content/stages";
+import {
+  battleTick,
+  castPlayerSkill,
+  createBattle,
+  getReadyPlayer,
+  setBattleAuto,
+  setBattleSpeed,
+} from "@/game/battle";
+import type { BattleState } from "@/game/types";
+import { useGame } from "./GameProvider";
+
+export function BattleView({ stageId }: { stageId: string }) {
+  const { progress, recordVictory, canBattle, spendStaminaForStage } =
+    useGame();
+  const stage = STAGE_BY_ID[stageId];
+  const [battle, setBattle] = useState<BattleState | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [rewarded, setRewarded] = useState(false);
+  const started = useRef(false);
+
+  useEffect(() => {
+    if (started.current) return;
+    started.current = true;
+    if (!stage) {
+      setError("Unknown stage");
+      return;
+    }
+    if (!canBattle) {
+      setError("Assign at least one hero in Team Builder");
+      return;
+    }
+    if (!spendStaminaForStage(stage.staminaCost)) {
+      setError("Not enough stamina");
+      return;
+    }
+    try {
+      const b = createBattle({
+        stageId,
+        team: progress.team,
+        heroes: progress.heroes,
+      });
+      setBattle(b);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Failed to start battle");
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- start once per mount
+  }, [stageId]);
+
+  // Auto tick loop
+  useEffect(() => {
+    if (!battle || battle.finished) return;
+    const ready = getReadyPlayer(battle);
+    if (ready && !battle.auto) return; // wait for tap
+
+    const delay = 450 / battle.speed;
+    const id = window.setTimeout(() => {
+      setBattle((b) => (b ? battleTick(b) : b));
+    }, delay);
+    return () => window.clearTimeout(id);
+  }, [battle]);
+
+  // Apply rewards once on victory
+  useEffect(() => {
+    if (!battle?.finished || battle.winner !== "player" || rewarded) return;
+    const survivors = battle.units
+      .filter((u) => u.side === "player" && u.alive && u.instanceId)
+      .map((u) => u.instanceId!);
+    recordVictory(stageId, survivors);
+    setRewarded(true);
+  }, [battle, rewarded, recordVictory, stageId]);
+
+  if (error) {
+    return (
+      <div className="battle-panel">
+        <p className="error">{error}</p>
+        <Link href="/play/campaign" className="lof-btn ghost">
+          Back to Campaign
+        </Link>
+      </div>
+    );
+  }
+
+  if (!battle || !stage) {
+    return <p className="muted">Preparing battle…</p>;
+  }
+
+  const ready = getReadyPlayer(battle);
+  const players = battle.units.filter((u) => u.side === "player");
+  const enemies = battle.units.filter((u) => u.side === "enemy");
+  const recent = battle.log.slice(-8).reverse();
+
+  return (
+    <div className="battle-panel">
+      <div className="battle-top">
+        <div>
+          <p className="eyebrow">{stage.regionName}</p>
+          <h1>{stage.name}</h1>
+        </div>
+        <div className="battle-controls">
+          <button
+            type="button"
+            className={battle.auto ? "lof-btn" : "lof-btn ghost"}
+            onClick={() =>
+              setBattle((b) => (b ? setBattleAuto(b, !b.auto) : b))
+            }
+          >
+            Auto {battle.auto ? "On" : "Off"}
+          </button>
+          {([1, 2, 3] as const).map((s) => (
+            <button
+              key={s}
+              type="button"
+              className={
+                battle.speed === s ? "lof-btn compact" : "lof-btn ghost compact"
+              }
+              onClick={() => setBattle((b) => (b ? setBattleSpeed(b, s) : b))}
+            >
+              {s}x
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="battle-field">
+        <div className="battle-side enemy">
+          <h2>Foes</h2>
+          <div className="battle-row">
+            {enemies.map((u) => (
+              <UnitCard key={u.uid} unit={u} highlight={false} />
+            ))}
+          </div>
+        </div>
+        <div className="battle-side player">
+          <h2>Your Party</h2>
+          <div className="battle-row">
+            {players.map((u) => (
+              <UnitCard
+                key={u.uid}
+                unit={u}
+                highlight={ready?.uid === u.uid}
+              />
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {ready && !battle.auto && (
+        <div className="skill-bar">
+          <p>
+            Tap a skill for <strong>{ready.name}</strong>
+          </p>
+          <div className="skill-buttons">
+            {ready.skillIds.map((sid) => {
+              const skill = SKILL_BY_ID[sid];
+              const cd = ready.skillCds[sid] ?? 0;
+              return (
+                <button
+                  key={sid}
+                  type="button"
+                  className="lof-btn skill"
+                  disabled={cd > 0}
+                  onClick={() =>
+                    setBattle((b) =>
+                      b ? castPlayerSkill(b, ready.uid, sid) : b,
+                    )
+                  }
+                >
+                  <span>{skill?.name ?? sid}</span>
+                  <small>
+                    {cd > 0 ? `CD ${cd}` : skill?.cooldown ? "Ready" : "Basic"}
+                  </small>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      <div className="battle-log" aria-live="polite">
+        {recent.map((ev, i) => (
+          <div key={i} className="log-line">
+            {formatEvent(ev)}
+          </div>
+        ))}
+      </div>
+
+      {battle.finished && (
+        <div className="battle-result">
+          <h2>{battle.winner === "player" ? "Victory" : "Defeat"}</h2>
+          {battle.winner === "player" && stage && (
+            <p>
+              +{stage.rewards.gold} gold · +{stage.rewards.xp} XP
+              {stage.rewards.shards
+                ? ` · +${stage.rewards.shards} shards`
+                : ""}
+            </p>
+          )}
+          <div className="battle-result-actions">
+            <Link href="/play/campaign" className="lof-btn">
+              Campaign
+            </Link>
+            <Link href="/play" className="lof-btn ghost">
+              Bastion
+            </Link>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function UnitCard({
+  unit,
+  highlight,
+}: {
+  unit: BattleState["units"][number];
+  highlight: boolean;
+}) {
+  const pct = Math.max(0, (unit.hp / unit.maxHp) * 100);
+  return (
+    <div
+      className={[
+        "unit-card",
+        unit.alive ? "" : "dead",
+        highlight ? "ready" : "",
+      ]
+        .filter(Boolean)
+        .join(" ")}
+      style={{ "--hero-accent": unit.accent } as React.CSSProperties}
+    >
+      <div className="unit-glyph">{unit.glyph}</div>
+      <div className="unit-name">{unit.name}</div>
+      <div className="hp-bar">
+        <div className="hp-fill" style={{ width: `${pct}%` }} />
+      </div>
+      <div className="unit-hp">
+        {unit.hp}/{unit.maxHp}
+      </div>
+      <div className="tm-bar">
+        <div
+          className="tm-fill"
+          style={{
+            width: `${Math.min(100, (unit.turnMeter / 1000) * 100)}%`,
+          }}
+        />
+      </div>
+    </div>
+  );
+}
+
+function formatEvent(ev: BattleState["log"][number]): string {
+  switch (ev.type) {
+    case "damage":
+      return `Hit for ${ev.amount}${ev.affinity !== "neutral" ? ` (${ev.affinity})` : ""}`;
+    case "heal":
+      return `Healed ${ev.amount}`;
+    case "death":
+      return `${ev.name} fell`;
+    case "turn":
+      return `${ev.name}'s turn`;
+    case "victory":
+      return "Victory!";
+    case "defeat":
+      return "Defeat…";
+    case "log":
+      return ev.text;
+    default:
+      return "";
+  }
+}
