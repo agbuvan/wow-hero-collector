@@ -12,11 +12,14 @@ import {
 } from "react";
 import { SUMMON_COST } from "@/content/constants";
 import { isDungeonId } from "@/content/dungeons";
+import { isGrindId } from "@/content/stages";
 import { craftItem, enchantItem, learnTrainerRecipe } from "@/game/craft";
 import { loadProgress, resetProgress, saveProgress } from "@/game/persistence";
 import {
+  acceptQuest,
   applyBattleVictory,
   applyDungeonVictory,
+  applyGrindVictory,
   ascendWithDuplicate,
   equipItem,
   teamIsValid,
@@ -40,9 +43,11 @@ type GameContextValue = {
     | { error: string };
   setTeamSlot: (index: number, instanceId: string | null) => void;
   swapTeamSlots: (a: number, b: number) => void;
+  acceptQuestLog: (stageId: string) => { error?: string };
   recordVictory: (
     stageId: string,
     survivingIds: string[],
+    opts?: { enemyLevels?: number[] },
   ) => VictoryRewardSummary | null;
   equip: (
     heroInstanceId: string,
@@ -144,14 +149,39 @@ export function GameProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
+  const acceptQuestLog = useCallback((stageId: string) => {
+    let error: string | undefined;
+    setProgressState((p) => {
+      if (!p) return p;
+      const next = acceptQuest(p, stageId);
+      if ("error" in next) {
+        error = next.error;
+        return p;
+      }
+      return next;
+    });
+    return error ? { error } : {};
+  }, []);
+
   const recordVictory = useCallback(
-    (stageId: string, survivingIds: string[]) => {
+    (
+      stageId: string,
+      survivingIds: string[],
+      opts?: { enemyLevels?: number[] },
+    ) => {
       let summary: VictoryRewardSummary | null = null;
       setProgressState((p) => {
         if (!p) return p;
         const result = isDungeonId(stageId)
           ? applyDungeonVictory(p, stageId, survivingIds)
-          : applyBattleVictory(p, stageId, survivingIds);
+          : isGrindId(stageId)
+            ? applyGrindVictory(
+                p,
+                stageId,
+                survivingIds,
+                opts?.enemyLevels,
+              )
+            : applyBattleVictory(p, stageId, survivingIds);
         summary = result.rewards;
         return result.progress;
       });
@@ -274,6 +304,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
       summon,
       setTeamSlot,
       swapTeamSlots,
+      acceptQuestLog,
       recordVictory,
       equip,
       ascend,
@@ -291,6 +322,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
     summon,
     setTeamSlot,
     swapTeamSlots,
+    acceptQuestLog,
     recordVictory,
     equip,
     ascend,

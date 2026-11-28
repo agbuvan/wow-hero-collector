@@ -9,15 +9,27 @@ import {
   CAMPAIGN_STAGE_COUNT,
   REGIONS,
   STAGES,
+  grindsByRegion,
 } from "@/content/stages";
-import { materialCount } from "@/game/progress";
+import {
+  isQuestAccepted,
+  isQuestAvailable,
+  materialCount,
+} from "@/game/progress";
 
 export default function BastionPage() {
   const { progress, reset, canBattle } = useGame();
   const cleared = Object.values(progress.stages).filter((s) => s.cleared).length;
-  const nextQuest = STAGES.find((s) => !progress.stages[s.id]?.cleared) ?? null;
+  const nextQuest =
+    STAGES.find(
+      (s) =>
+        isQuestAccepted(progress, s.id) || isQuestAvailable(progress, s.id),
+    ) ?? null;
   const nextRegion = nextQuest
     ? REGIONS.find((r) => r.id === nextQuest.regionId)
+    : null;
+  const nextGrind = nextRegion
+    ? grindsByRegion(nextRegion.id)[0] ?? null
     : null;
   const matsOwned = materialCount(progress);
   const topMats = MATERIALS.filter(
@@ -57,10 +69,9 @@ export default function BastionPage() {
         <div className="panel">
           <h2>Zone board</h2>
           <p>
-            Campaigns are forever leveling zones with classic quest density.
-            First clear pays a slim quest purse; every farm run pays sparse
-            bounty gold, farm XP, gear chance, and area crafting mats. No
-            stamina — hard packs and undergeared losses gate the trail. Expect
+            Classic forever zones with chained one-time quests — open a quest
+            sheet, Accept, then clear. Hunt outdoor packs separately for sparse
+            XP, gold, and mats. No stamina — enemy packs gate the trail. Expect
             a long grind to 80.
           </p>
           <div className="hub-stat-row">
@@ -72,17 +83,19 @@ export default function BastionPage() {
           </div>
           {nextQuest && nextRegion ? (
             <p className="muted" style={{ marginTop: 0 }}>
-              Next trail:{" "}
+              Next quest:{" "}
               <strong>
                 {nextRegion.name} · {nextQuest.name}
               </strong>{" "}
               (Lv {nextRegion.levelMin}–{nextRegion.levelMax}) · clear +
-              {nextQuest.rewards.gold}g / +{nextQuest.rewards.xp} XP · farm +
-              {nextQuest.farmXp} XP
+              {nextQuest.rewards.gold}g / +{nextQuest.rewards.xp} XP
+              {nextGrind
+                ? ` · grind +${nextGrind.farmXp} XP in the wilds`
+                : ""}
             </p>
           ) : (
             <p className="muted" style={{ marginTop: 0 }}>
-              All trails cleared — farm any zone forever for mats and XP.
+              All quests cleared — hunt zone wilds forever for mats and XP.
             </p>
           )}
           <Link href="/play/campaign" className="lof-btn primary">

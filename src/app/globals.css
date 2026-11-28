@@ -1326,6 +1326,173 @@ input {
   letter-spacing: 0.08em;
 }
 
+.grind-block {
+  margin-bottom: 1.1rem;
+  padding-bottom: 0.85rem;
+  border-bottom: 1px solid rgba(244, 239, 230, 0.08);
+}
+
+.grind-row {
+  border-color: rgba(46, 196, 182, 0.28);
+  background: rgba(12, 28, 28, 0.55);
+}
+
+.quest-log-block {
+  margin-top: 0.25rem;
+}
+
+.quest-row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  justify-content: flex-end;
+}
+
+.quest-status-tag {
+  margin-left: 0.35rem;
+  border-color: rgba(232, 201, 122, 0.45);
+  color: #e8c97a;
+}
+
+.quest-status-tag.complete {
+  border-color: rgba(140, 160, 140, 0.45);
+  color: #a8c0a8;
+}
+
+.stage-row.quest-complete {
+  opacity: 0.72;
+}
+
+.quest-complete-details {
+  margin-top: 0.75rem;
+}
+
+.quest-complete-details summary {
+  cursor: pointer;
+  color: var(--hoh-muted, #9aa3b2);
+  font-size: 0.9rem;
+}
+
+/* Quest accept sheet */
+.quest-sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.quest-sheet.is-open {
+  pointer-events: auto;
+}
+
+.quest-sheet-backdrop {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  padding: 0;
+  background: rgba(4, 6, 12, 0.72);
+  cursor: pointer;
+}
+
+.quest-sheet-panel {
+  position: relative;
+  z-index: 1;
+  width: min(560px, 100%);
+  max-height: min(88vh, 720px);
+  overflow: auto;
+  margin: 0;
+  padding: 1.15rem 1.2rem 1.35rem;
+  border: 1px solid rgba(232, 201, 122, 0.35);
+  border-bottom: 0;
+  border-radius: 14px 14px 0 0;
+  background:
+    linear-gradient(180deg, rgba(28, 24, 18, 0.98), rgba(12, 14, 20, 0.98));
+  box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.45);
+  animation: quest-sheet-in 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes quest-sheet-in {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.quest-sheet-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  align-items: flex-start;
+  margin-bottom: 0.75rem;
+}
+
+.quest-sheet-top h2 {
+  margin: 0;
+  font-family: var(--font-display), Georgia, serif;
+  font-size: 1.35rem;
+  color: var(--hoh-gold-bright, #e8c97a);
+}
+
+.quest-flavor {
+  margin: 0 0 1rem;
+  line-height: 1.55;
+  color: var(--hoh-ink, #f4efe6);
+  font-style: italic;
+}
+
+.quest-sheet-section {
+  margin-bottom: 0.95rem;
+}
+
+.quest-sheet-section h3 {
+  margin: 0 0 0.35rem;
+  font-size: 0.78rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--hoh-muted, #9aa3b2);
+}
+
+.quest-sheet-section ul {
+  margin: 0;
+  padding-left: 1.15rem;
+}
+
+.quest-sheet-section li {
+  margin-bottom: 0.25rem;
+}
+
+.quest-sheet-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  margin-top: 0.5rem;
+}
+
+@media (min-width: 720px) {
+  .quest-sheet {
+    align-items: center;
+  }
+
+  .quest-sheet-panel {
+    border-radius: 14px;
+    border-bottom: 1px solid rgba(232, 201, 122, 0.35);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .quest-sheet-panel {
+    animation: none;
+  }
+}
+
 /* Battle */
 .battle-panel h1 {
   font-family: var(--font-display), Georgia, serif;
