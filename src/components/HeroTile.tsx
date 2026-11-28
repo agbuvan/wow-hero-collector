@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { MAX_HERO_LEVEL } from "@/content/constants";
 import { HERO_BY_ID } from "@/content/heroes";
 import { FACTION_BY_ID } from "@/content/factions";
 import {
@@ -86,7 +87,8 @@ export function HeroTile({
               {def.className} · {def.title}
             </div>
             <div className="hero-sub">
-              Lv {owned.level} · {def.role} · {faction?.name}
+              Lv {owned.level}/{MAX_HERO_LEVEL} · {def.role} ·{" "}
+              {faction?.name}
             </div>
             <div className="hero-gear">
               <span className="hero-gear-badge">{GEAR_TIER_LABEL[tier]}</span>
@@ -99,7 +101,8 @@ export function HeroTile({
         )}
         {compact && (
           <div className="hero-sub">
-            Lv {owned.level} · {"★".repeat(stars)} · GS {gearScore}
+            Lv {owned.level}/{MAX_HERO_LEVEL} · {"★".repeat(stars)} · GS{" "}
+            {gearScore}
           </div>
         )}
       </div>

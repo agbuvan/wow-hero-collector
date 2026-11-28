@@ -11,11 +11,11 @@ import type {
 } from "./types";
 
 /**
- * Deep forever-tree pacing: ~1 point per level + stars.
- * Level 40 / 6★ ≈ 50 pts — enough to fill a 30+ node tree over long play.
+ * Main pool ≈ 1 point per level (80 at L80). Stars add a little extra (+1 each
+ * after the first, up to +5 at 6★) so ascension sweetens but does not replace leveling.
  */
 export function totalSkillPoints(hero: OwnedHero): number {
-  return hero.level + Math.max(0, hero.stars - 1) * 2;
+  return hero.level + Math.max(0, hero.stars - 1);
 }
 
 export function nodeRank(hero: OwnedHero, nodeId: string): number {

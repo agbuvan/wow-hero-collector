@@ -15,7 +15,7 @@ export const STAGES: StageDef[] = [
       { heroId: "caelina-dawnshield", level: 1 },
       { heroId: "briar-hartsong", level: 1 },
     ],
-    rewards: { gold: 70, xp: 35, shards: 1 },
+    rewards: { gold: 70, xp: 70, shards: 1 },
   },
   {
     id: "campaign-02",
@@ -31,7 +31,7 @@ export const STAGES: StageDef[] = [
       { heroId: "caelina-dawnshield", level: 2 },
       { heroId: "briar-hartsong", level: 1 },
     ],
-    rewards: { gold: 90, xp: 45, shards: 1 },
+    rewards: { gold: 90, xp: 90, shards: 1 },
   },
   {
     id: "campaign-03",
@@ -48,7 +48,7 @@ export const STAGES: StageDef[] = [
       { heroId: "nyxara-veilspell", level: 2 },
       { heroId: "briar-hartsong", level: 2 },
     ],
-    rewards: { gold: 110, xp: 55, shards: 1 },
+    rewards: { gold: 110, xp: 110, shards: 1 },
   },
   {
     id: "campaign-04",
@@ -65,7 +65,7 @@ export const STAGES: StageDef[] = [
       { heroId: "caelina-dawnshield", level: 3 },
       { heroId: "seraphine-vayne", level: 3 },
     ],
-    rewards: { gold: 130, xp: 70, shards: 2 },
+    rewards: { gold: 130, xp: 140, shards: 2 },
   },
   {
     id: "campaign-05",
@@ -82,7 +82,7 @@ export const STAGES: StageDef[] = [
       { heroId: "nyxara-veilspell", level: 4 },
       { heroId: "caelina-dawnshield", level: 4 },
     ],
-    rewards: { gold: 150, xp: 85, shards: 2 },
+    rewards: { gold: 150, xp: 170, shards: 2 },
   },
   {
     id: "campaign-06",
@@ -99,7 +99,7 @@ export const STAGES: StageDef[] = [
       { heroId: "briar-hartsong", level: 4 },
       { heroId: "vespira-nyxalis", level: 4 },
     ],
-    rewards: { gold: 175, xp: 100, shards: 2 },
+    rewards: { gold: 175, xp: 200, shards: 2 },
   },
   {
     id: "campaign-07",
@@ -116,7 +116,7 @@ export const STAGES: StageDef[] = [
       { heroId: "lyrael-thornwind", level: 5 },
       { heroId: "briar-hartsong", level: 5 },
     ],
-    rewards: { gold: 200, xp: 115, shards: 3 },
+    rewards: { gold: 200, xp: 230, shards: 3 },
   },
   {
     id: "campaign-08",
@@ -133,7 +133,7 @@ export const STAGES: StageDef[] = [
       { heroId: "lyrael-thornwind", level: 6 },
       { heroId: "darius-valmont", level: 6 },
     ],
-    rewards: { gold: 230, xp: 130, shards: 3 },
+    rewards: { gold: 230, xp: 260, shards: 3 },
   },
   {
     id: "campaign-09",
@@ -150,7 +150,7 @@ export const STAGES: StageDef[] = [
       { heroId: "lyrael-thornwind", level: 7 },
       { heroId: "briar-hartsong", level: 7 },
     ],
-    rewards: { gold: 260, xp: 150, shards: 3 },
+    rewards: { gold: 260, xp: 300, shards: 3 },
   },
   {
     id: "campaign-10",
@@ -167,7 +167,7 @@ export const STAGES: StageDef[] = [
       { heroId: "darius-valmont", level: 8 },
       { heroId: "lyrael-thornwind", level: 8 },
     ],
-    rewards: { gold: 300, xp: 180, shards: 5 },
+    rewards: { gold: 300, xp: 360, shards: 5 },
   },
 ];
 
